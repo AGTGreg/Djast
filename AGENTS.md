@@ -82,10 +82,12 @@ Everything done or claimed must be grounded in something solid — a document, a
 - **This repo is public.** Nothing client-specific, no secrets, no unpublished security weaknesses in any committed file, `proto/` included.
 - **One branch per fix or feature → PR → `master`.** No dev branch. `master` is the template Copier ships; a release is a version tag on `master` (DEC-001).
 - **Keep the workspace out of generated projects.** `/AGENTS.md`, `/CLAUDE.md` and `/proto` stay in `copier.yml` → `_exclude` with the leading `/`. Without it the pattern matches at every depth and also strips `{{ project_pascal }}/CLAUDE.md` from every new project. A directory pattern takes no trailing slash: `/proto/` left an empty `proto/` folder in every new project (DEC-002).
-- **Run Python inside Docker.** `pytest`, `manage.py` and `python` run in the generated test instance's `app` container, never on the host. The host has no Python environment for the app.
-- **No `Co-Authored-By` trailer** in commit messages.
+- **Run the app's Python inside Docker.** `pytest`, `manage.py` and the app's `python` run in the generated test instance's `app` container, never on the host — the host has no Python environment for the app. Copier and its secrets task (`make dev`) are the exception: they run on the host.
 - **Push and use `gh` as AGTGreg.** The remote uses the `github.com-agtgreg` SSH alias; check `gh auth status` before any `gh` action.
 - **Record every change in `proto/WORKLOG.md`** per the worklog protocol. There is no framework changelog (DEC-003). `{{ project_pascal }}/CHANGELOG.md` is the generated project's own changelog seed — leave it in place.
+- **Worklog `Commits:` lines carry real short hashes.** Commit the work first, then commit the worklog entry naming that hash. Never write "(this commit)".
+- **Plans and specs go in `proto/docs/`**, whatever a skill's default path says (superpowers otherwise writes to a root `docs/superpowers/`). `copier.yml` excludes a root `/docs` as a safety net; the generated project's docs live in `{{ project_pascal }}/docs/`.
+- **Lessons go to OpenViking; repo facts go to `proto/memory/`.** A lesson that holds beyond this repo — a framework trap, how to work with projects built on Djast — goes to `viking://resources/djast/` through the OpenViking tools. A fact only this repo's maintainers need goes to `proto/memory/` per the memory protocol. Claude Code's auto-memory is off for this repo (`.claude/settings.local.json`).
 
 ## Working on the code
 
@@ -97,6 +99,9 @@ The template lives in `{{ project_pascal }}/`. The repo root holds maintainer fi
   `docker compose exec app python -m pytest`
   `docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest`
 - Postgres-backed test run and fixture rules: `{{ project_pascal }}/docs/testing.md`.
+- Release: tags follow `vMAJOR.MINOR.PATCH`. Before 1.0, bump MINOR for features or for changes that generated projects must act on, and PATCH for fixes only (DEC-005). After the PR merges:
+  `git switch master && git pull && git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`
+  New projects build from the latest tag from then on. Record the release in the worklog.
 
 ## Worklog tags
 

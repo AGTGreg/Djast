@@ -46,5 +46,6 @@ Env var names only, from `app/djast/settings.py.jinja`:
 ## Data model (sketch)
 
 - `auth/models.py`: `AbstractBaseUser` → `AbstractDjangoUser` (username) or `AbstractEmailUser`, chosen at build time by `AUTH_USER_MODEL_TYPE`; `EmailAddress`, `OAuthAccount`, `RefreshToken`.
+- The concrete `User` is defined once, at the bottom of `auth/models.py`: it subclasses `AbstractEmailUser` when `AUTH_USER_MODEL_TYPE == "email"`, else `AbstractDjangoUser`.
+- `admin/registry.py` registers `User` and `RefreshToken` with admin classes, and `EmailAddress` and `OAuthAccount` zero-config under "Auth". Apps register their own models in the same file.
 - Apps add their own models; the truth is each app's `models.py`.
-<!-- TODO: how the concrete User is selected and registered with the admin -->

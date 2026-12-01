@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-005 — Release tags follow semantic versioning (2026-12-01)
+**Status:** standing
+**Decision:** Release tags are `vMAJOR.MINOR.PATCH`. Before 1.0, MINOR goes up for features or for changes that generated projects must act on, and PATCH for fixes only. The tag goes on `master` after the PR merges; steps in `AGENTS.md` → "Working on the code".
+**Why:** Copier picks the latest tag by version order, so tags need a scheme it can sort; `v0.1.0` already follows this form. The agent proposed it in the 2026-12-01 integration audit; the owner approved it.
+**Alternatives considered:** Date-based tags. Not chosen: they say nothing about whether an update needs action in a generated project.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-004 — Proto's plain-language rules govern answers in this project (2026-12-01)
 **Status:** standing
 **Decision:** The plain-language block in `AGENTS.md` decides how agents answer the owner here: plain full English sentences, direct answers under 50 words, a confidence percentage on every answer. In this project it replaces the global 150-word answer rule and the terse "caveman" output mode.

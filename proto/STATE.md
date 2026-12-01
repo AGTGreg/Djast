@@ -29,4 +29,3 @@ No stages.
 ## Waiting on
 
 - Owner: the first Milestone.
-- Owner: should the 150-word answer rule also leave the global `~/.claude/CLAUDE.md`? DEC-004 settles it for this project only; the global file applies to every project.
