@@ -1,5 +1,10 @@
 # Changelog
 
+## 01-12-26
+
+ - **Fixed: `make dev` ignored the branch under test**: Copier builds from the latest release tag by default, so once `v0.1.0` was tagged, `make dev` generated v0.1.0 and silently left out every change on the checked-out branch. It now passes `--vcs-ref=HEAD`, which builds the checked-out branch, uncommitted changes included. (`Makefile`)
+ - **Added: Maintainer workspace, excluded from generated projects**: `AGENTS.md`, `CLAUDE.md` and `proto/` at the repo root hold the maintainers' decisions, worklog and state (ProtoFramework). `copier.yml` excludes all three. The patterns are root-anchored so `{{ project_pascal }}/CLAUDE.md` still ships, and `/proto` has no trailing slash because `/proto/` left an empty `proto/` folder in every generated project. (`copier.yml`, `AGENTS.md`, `CLAUDE.md`, `proto/`)
+
 ## 23-09-26
 
  - **Fixed: Taskiq worker never loaded app tasks**: The worker and scheduler imported only `djast.tasks`, so a task defined in `<app>/tasks.py` — where `CLAUDE.md` tells you to put it — was never registered. Enqueuing succeeded, the worker logged `task <module>:<name> is not found`, and the work never happened. All three compose files now run the worker and scheduler with `--fs-discover --tasks-pattern "*/tasks.py"`, so every app's tasks are imported automatically. (`docker-compose.yaml`, `docker-compose.prod.yml`, `docker-compose.dokploy.yml`, `docs/taskiq.md`)

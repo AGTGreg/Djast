@@ -81,7 +81,7 @@ Everything done or claimed must be grounded in something solid — a document, a
 
 - **This repo is public.** Nothing client-specific, no secrets, no unpublished security weaknesses in any committed file, `proto/` included.
 - **One branch per fix or feature → PR → `master`.** No dev branch. `master` is the template Copier ships; a release is a version tag on `master` (DEC-001).
-- **Keep the workspace out of generated projects.** `/AGENTS.md`, `/CLAUDE.md` and `/proto/` stay in `copier.yml` → `_exclude` with the leading `/`. Without it the pattern matches at every depth and also strips `{{ project_pascal }}/CLAUDE.md` from every new project (DEC-002).
+- **Keep the workspace out of generated projects.** `/AGENTS.md`, `/CLAUDE.md` and `/proto` stay in `copier.yml` → `_exclude` with the leading `/`. Without it the pattern matches at every depth and also strips `{{ project_pascal }}/CLAUDE.md` from every new project. A directory pattern takes no trailing slash: `/proto/` left an empty `proto/` folder in every new project (DEC-002).
 - **Run Python inside Docker.** `pytest`, `manage.py` and `python` run in the generated test instance's `app` container, never on the host. The host has no Python environment for the app.
 - **No `Co-Authored-By` trailer** in commit messages.
 - **Push and use `gh` as AGTGreg.** The remote uses the `github.com-agtgreg` SSH alias; check `gh auth status` before any `gh` action.
