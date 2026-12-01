@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-01 15:01 — Plan docs into proto/docs; worklog replaces CHANGELOG; proto answer style [tags: workspace, docs]
+**Done:** Moved [djast-fix-plan.md](docs/djast-fix-plan.md) and [djast-framework-repairs.md](docs/djast-framework-repairs.md) into `proto/docs/`, with the client project's name replaced by "the downstream project", plus date and status lines; dropped their `.gitignore` entries. Deleted the root `CHANGELOG.md` and its `copier.yml` exclude (DEC-003). Answer style per DEC-004. Deleted the two Djast facts from global auto-memory (now `AGENTS.md` hard rules).
+**Open state:** Branch `chore/proto-framework` not pushed, no PR yet — awaiting owner. Global 150-word rule: owner to confirm (STATE → Waiting on).
+**Focus:** No Milestone defined yet; direct owner request.
+**Commits:** (this commit)
+
 ## 2026-12-01 14:51 — Exclude workspace from generated projects; `make dev` builds HEAD [tags: workspace, template]
 **Done:** `copier.yml` excludes `/AGENTS.md`, `/CLAUDE.md`, `/proto`; `Makefile` `dev` passes `--vcs-ref=HEAD`, since Copier builds the latest tag by default. Verified by generating at HEAD before (leaked) and after (clean). DEC-001, DEC-002 recorded; `copier update` gap and empty `.git/` leak parked in `proto/IDEAS.md`. `CHANGELOG.md` 01-12-26.
 **Open state:** Branch `chore/proto-framework` not pushed, no PR yet — awaiting owner.

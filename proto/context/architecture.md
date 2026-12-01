@@ -16,7 +16,7 @@ Baseline stack: none set. **This file records the actuals.**
 
 ## Layout
 
-- **Repo root:** maintainer files only — `copier.yml`, `Makefile`, `CHANGELOG.md`, `README.md`, `LICENSE.md`, plus this workspace (`AGENTS.md`, `CLAUDE.md`, `proto/`). All are excluded from generated projects.
+- **Repo root:** maintainer files only — `copier.yml`, `Makefile`, `README.md`, `LICENSE.md`, plus this workspace (`AGENTS.md`, `CLAUDE.md`, `proto/`). All are excluded from generated projects.
 - **`{{ project_pascal }}/`** — the generated project:
   - `app/`
     - `djast/` — core: settings, CLI commands, database, health, rate limiting, taskiq

@@ -85,7 +85,7 @@ Everything done or claimed must be grounded in something solid — a document, a
 - **Run Python inside Docker.** `pytest`, `manage.py` and `python` run in the generated test instance's `app` container, never on the host. The host has no Python environment for the app.
 - **No `Co-Authored-By` trailer** in commit messages.
 - **Push and use `gh` as AGTGreg.** The remote uses the `github.com-agtgreg` SSH alias; check `gh auth status` before any `gh` action.
-- **Log every framework change in the root `CHANGELOG.md`** under a dated `## DD-MM-YY` heading, in the format of the existing entries.
+- **Record every change in `proto/WORKLOG.md`** per the worklog protocol. There is no framework changelog (DEC-003). `{{ project_pascal }}/CHANGELOG.md` is the generated project's own changelog seed — leave it in place.
 
 ## Working on the code
 
@@ -109,7 +109,7 @@ Project data, not protocol — proto-update never touches this section.
 - `admin` — admin registry, API, React frontend
 - `tasks` — taskiq worker and scheduler, email dispatch
 - `deploy` — compose files, Dockerfile, nginx, Granian
-- `docs` — `README.md`, `quickstart.md`, `docs/`, `CHANGELOG.md`
+- `docs` — `README.md`, `quickstart.md`, `docs/`
 
 <!-- proto:begin worklog-protocol@1.10.0 -->
 ## WORKLOG.md protocol (deterministic — follow exactly)

@@ -4,6 +4,22 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-004 — Proto's plain-language rules govern answers in this project (2026-12-01)
+**Status:** standing
+**Decision:** The plain-language block in `AGENTS.md` decides how agents answer the owner here: plain full English sentences, direct answers under 50 words, a confidence percentage on every answer. In this project it replaces the global 150-word answer rule and the terse "caveman" output mode.
+**Why:** Owner's decision: proto's rules are better defined and battle-tested.
+**Alternatives considered:** Keep the global 150-word rule and caveman mode — rejected by the owner.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-003 — Changes are recorded in the worklog; the root CHANGELOG is removed (2026-12-01)
+**Status:** standing
+**Decision:** The root `CHANGELOG.md` is deleted. Every change is recorded in `proto/WORKLOG.md` per the worklog protocol, with detail in commit messages and `DEC-###` entries. The generated project's own `{{ project_pascal }}/CHANGELOG.md` is unaffected.
+**Why:** Owner's decision: the proto worklog is the single record of changes. The old entries stay readable in git history and in the `v0.1.0` tag.
+**Alternatives considered:** Keep `CHANGELOG.md` as public release notes next to the worklog — rejected by the owner. If users need release notes, GitHub Release notes on each tag can carry them without a file in the repo.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-002 — Proto workspace lives on master, excluded from generated projects by Copier (2026-12-01)
 **Status:** standing
 **Decision:** `AGENTS.md`, `CLAUDE.md` and `proto/` are committed on `master` and listed root-anchored in `copier.yml` → `_exclude` as `/AGENTS.md`, `/CLAUDE.md`, `/proto`.
