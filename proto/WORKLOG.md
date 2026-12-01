@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-01 15:33 — Proto integration audit: conflicts and gaps closed [tags: workspace, template, docs]
+**Done:** Audit fixes in `AGENTS.md`, `copier.yml` (`/docs` exclude, verified with a probe file before and after), `proto/docs/README.md`, `architecture.md`, DEC-005 (release scheme). Outside the repo: `autoMemoryEnabled: false` in `.claude/settings.local.json`; a precedence line in global `~/.claude/CLAUDE.md` so proto's answer rules win in proto projects; OpenViking project card updated. Co-Authored-By allowed again (owner). The three earlier entries' "(this commit)" lines are 7fbb4e5, e559993, f4a987c (newest last).
+**Open state:** Branch `chore/proto-framework` not pushed, no PR yet — awaiting owner. Caveman hooks still run from global `~/.claude/settings.json` although the plugin was removed — owner to confirm removing them.
+**Focus:** No Milestone defined yet; direct owner request.
+**Commits:** 3e398e4
+
 ## 2026-12-01 15:01 — Plan docs into proto/docs; worklog replaces CHANGELOG; proto answer style [tags: workspace, docs]
 **Done:** Moved [djast-fix-plan.md](docs/djast-fix-plan.md) and [djast-framework-repairs.md](docs/djast-framework-repairs.md) into `proto/docs/`, with the client project's name replaced by "the downstream project", plus date and status lines; dropped their `.gitignore` entries. Deleted the root `CHANGELOG.md` and its `copier.yml` exclude (DEC-003). Answer style per DEC-004. Deleted the two Djast facts from global auto-memory (now `AGENTS.md` hard rules).
 **Open state:** Branch `chore/proto-framework` not pushed, no PR yet — awaiting owner. Global 150-word rule: owner to confirm (STATE → Waiting on).
