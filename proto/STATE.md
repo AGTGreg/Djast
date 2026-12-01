@@ -6,7 +6,7 @@
 
 ## Next
 
-Push `chore/proto-framework` and open its PR to `master` (owner's go-ahead), then the owner defines the first Milestone below.
+Owner reviews and merges [PR #8](https://github.com/AGTGreg/Djast/pull/8), then defines the first Milestone below. No release tag is needed for it: generated projects are unchanged.
 
 ## Goal
 

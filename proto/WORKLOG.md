@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-01 15:36 — Branch pushed, PR #8 opened; caveman hooks removed [tags: workspace]
+**Done:** Pushed `chore/proto-framework` as AGTGreg and opened [PR #8](https://github.com/AGTGreg/Djast/pull/8) to `master`. Removed the two caveman hooks from global `~/.claude/settings.json` (owner request). `proto/STATE.md` → Next points at the PR.
+**Open state:** PR #8 awaiting owner review and merge. Unused caveman scripts remain in `~/.claude/hooks/`.
+**Focus:** No Milestone defined yet; direct owner request.
+**Commits:** none (push, PR and global settings only)
+
 ## 2026-12-01 15:33 — Proto integration audit: conflicts and gaps closed [tags: workspace, template, docs]
 **Done:** Audit fixes in `AGENTS.md`, `copier.yml` (`/docs` exclude, verified with a probe file before and after), `proto/docs/README.md`, `architecture.md`, DEC-005 (release scheme). Outside the repo: `autoMemoryEnabled: false` in `.claude/settings.local.json`; a precedence line in global `~/.claude/CLAUDE.md` so proto's answer rules win in proto projects; OpenViking project card updated. Co-Authored-By allowed again (owner). The three earlier entries' "(this commit)" lines are 7fbb4e5, e559993, f4a987c (newest last).
 **Open state:** Branch `chore/proto-framework` not pushed, no PR yet — awaiting owner. Caveman hooks still run from global `~/.claude/settings.json` although the plugin was removed — owner to confirm removing them.
