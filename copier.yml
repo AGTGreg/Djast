@@ -2,10 +2,16 @@ _min_copier_version: "9.0.0"
 _templates_suffix: ".jinja"
 
 _exclude:
-  # Leading / = root-relative. The framework's own CHANGELOG stays behind;
-  # {{ project_pascal }}/CHANGELOG.md ships as the generated project's seed,
-  # because CLAUDE.md tells developers to keep it up to date.
-  - "/CHANGELOG.md"
+  # Leading / = root-relative.
+  # The maintainers' ProtoFramework workspace (decisions, worklog, state).
+  # Root-anchored: an unanchored "CLAUDE.md" would also strip
+  # {{ project_pascal }}/CLAUDE.md from every generated project.
+  - "/AGENTS.md"
+  - "/CLAUDE.md"
+  - "/proto"
+  # Safety net: skills such as superpowers write plans to a root docs/ by
+  # default. The project's own docs live in {{ project_pascal }}/docs/.
+  - "/docs"
   - "/LICENSE.md"
   - ".claude/"
   - ".specs/"
