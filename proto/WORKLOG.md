@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 22:21 — C6: smoke test list [tags: docs]
+**Done:** P7 (G6): `app/smoke_tests.txt` with the 18 Djast test ids from the downstream list (its project-specific header replaced); `docs/testing.md` → "Smoke tests" gives the inner-loop command (`sh -c`, so the `grep` runs in the container). Generated instance: all 18 ids collect; the documented command with a throwaway `myapp` passes in both auth modes (18 passed each). Stage C done.
+**Correction:** the C5 entry's time is wrong: its commit was 22:16, not 22:25.
+**Open state:** Reviews running: C3 fix (`wf_70bf20d4-d60`), C5 (`wf_dda62630-06b`), C6 (`wf_14aba76b-033`). C6 was committed on `feat/api-docs-switch` by mistake; that branch was moved back to 6b0f2d7 and `test/smoke-list` holds C6 (no commit rewritten). Branches local, not pushed.
+**Commits:** 560b382
+
 ## 2026-12-03 22:25 — C5: API docs off unless API_DOCS_ENABLED is set [tags: core, docs]
 **Done:** P6 applied and adapted (G10): `API_DOCS_ENABLED` (default off) in `settings.py.jinja`; `main.py` serves `/docs`, `/redoc`, `/openapi.json` only when on. `djast/tests/test_api_docs.py` checks the class default and both directions (fails on the old `main.py`). `dev.env.jinja` switches it on (so `dev.env.example` too), `prod.env.example.jinja` has it commented out; `docs/production-deployment.md` Environment Reference and `quickstart.md` updated. Generated instance: 200 on all three with dev.env, 404 without. Suite green on SQLite, both modes (django 304/1, email 296/9).
 **Open state:** Reviews running: C5 (run `wf_dda62630-06b`) and the C3 fix (run `wf_70bf20d4-d60`). Branch `feat/api-docs-switch` moved to the C4 tip before this commit (it held no own commits). Branches local, not pushed.
