@@ -299,6 +299,7 @@ See `prod.env.example` for the full list with comments. Key settings:
 | `EMAIL_BACKEND` | If sending email | SMTP backend path |
 | `EMAIL_HOST` / `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | If sending email | SMTP credentials |
 | `PROXY_TRUSTED_HOSTS` | No (default: `"*"`) | Restrict proxy header trust |
+| `API_DOCS_ENABLED` | No (default: off) | Serve the interactive API docs at `/docs`, `/redoc` and `/openapi.json`. `dev.env` switches them on; leave them off in production unless the API schema may be public |
 
 For the full security checklist, see [Security: Production Checklist](security.md#production-checklist).
 

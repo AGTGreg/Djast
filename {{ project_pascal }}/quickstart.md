@@ -16,7 +16,7 @@ cd blog/MyProject                           # the name in PascalCase: "My Projec
 docker compose up --build
 ```
 
-API is live at `http://localhost:8001/api/v1`. Docs at `/docs`.
+API is live at `http://localhost:8001/api/v1`. Docs at `/docs`: `dev.env` sets `API_DOCS_ENABLED=1`; without it the docs are off.
 
 ---
 
