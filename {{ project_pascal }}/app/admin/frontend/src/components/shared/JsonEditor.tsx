@@ -5,9 +5,12 @@ import { linter, lintGutter } from '@codemirror/lint';
 
 // Loaded lazily by DetailScreen: list screens never download the editor.
 
+const parseLinter = jsonParseLinter();
+
 const extensions = [
   json(),
-  linter(jsonParseLinter()), // red mark on broken JSON while typing
+  // Red mark on broken JSON while typing. Empty text is no value, not broken JSON.
+  linter(view => (view.state.doc.toString().trim() === '' ? [] : parseLinter(view))),
   lintGutter(),
   EditorView.lineWrapping,
 ];

@@ -1,5 +1,8 @@
 """JSON columns through the admin's create and update paths."""
+import pytest
 import pytest_asyncio
+from pydantic import ValidationError
+from sqlalchemy import func, select
 
 from admin.tests.test_registry import _TestJsonDoc
 from admin.utils.crud import create_record, update_record
@@ -35,3 +38,34 @@ async def test_a_plain_string_is_stored_as_given(json_entry):
     entry, session = json_entry
     created = await create_record(session, entry, {"data": "just text"})
     assert created["data"] == "just text"
+
+
+async def test_any_json_value_is_stored(json_entry):
+    """A list, a number or a boolean saves like an object, whatever the SQLAlchemy 2.x minor."""
+    entry, session = json_entry
+    for value in ([1, "two", {"three": 3}], 42, 1.5, True):
+        created = await create_record(session, entry, {"data": value})
+        assert created["data"] == value
+        updated = await update_record(session, entry, str(created["id"]), {"data": [value]})
+        assert updated["data"] == [value]
+
+
+async def test_null_is_rejected_in_a_not_null_json_column(json_entry):
+    entry, session = json_entry
+    with pytest.raises(ValidationError):
+        await create_record(session, entry, {"data": None})
+    created = await create_record(session, entry, {"data": {}})
+    with pytest.raises(ValidationError):
+        await update_record(session, entry, str(created["id"]), {"data": None})
+
+
+async def test_null_in_a_nullable_json_column_is_sql_null(json_entry):
+    """As in Django: an emptied nullable JSON field stores SQL NULL, not the JSON value null."""
+    entry, session = json_entry
+    await create_record(session, entry, {"data": {}, "extra": None})
+    other = await create_record(session, entry, {"data": {}, "extra": {"a": 1}})
+    await update_record(session, entry, str(other["id"]), {"data": {}, "extra": None})
+    sql_nulls = await session.scalar(
+        select(func.count()).select_from(_TestJsonDoc).where(_TestJsonDoc.extra.is_(None))
+    )
+    assert sql_nulls == 2
