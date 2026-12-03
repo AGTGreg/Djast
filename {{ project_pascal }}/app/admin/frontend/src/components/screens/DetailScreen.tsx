@@ -130,12 +130,20 @@ export default function DetailScreen() {
       if (Array.isArray(err.detail)) {
         const perField: Record<string, string> = {};
         const general: string[] = [];
+        // Put each error on the first field its location names. The rest of
+        // the location says where inside that field (e.g. a JSON key). An error
+        // that names no field on this form is shown at the top, never dropped.
+        const formFields = new Set(fields.map(f => f.name));
         for (const e of err.detail) {
-          const field = e.loc?.slice(-1)[0];
-          if (field) {
-            perField[field] = e.msg;
+          const loc: (string | number)[] = (e.loc ?? []).filter((part: unknown) => part !== 'body');
+          const at = loc.findIndex(part => formFields.has(String(part)));
+          const path = (parts: (string | number)[]) => parts.length ? `${parts.join(' → ')}: ` : '';
+          if (at >= 0) {
+            const field = String(loc[at]);
+            const message = `${path(loc.slice(at + 1))}${e.msg}`;
+            perField[field] = perField[field] ? `${perField[field]}\n${message}` : message;
           } else {
-            general.push(e.msg);
+            general.push(`${path(loc)}${e.msg}`);
           }
         }
         setFieldErrors(perField);
@@ -346,7 +354,7 @@ function FormRow({ field, value, isNew, error }: { field: SchemaField; value: un
       <div className="flex-1">
         <FieldInput field={field} value={value} isNew={isNew} error={error} />
         {error && (
-          <p className="text-sm text-brand-red mt-1">{error}</p>
+          <p className="text-sm text-brand-red mt-1 whitespace-pre-line">{error}</p>
         )}
       </div>
     </div>
