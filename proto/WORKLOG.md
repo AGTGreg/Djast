@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 19:51 — C2 done; C3 half-done; paused by owner [tags: admin]
+**Done:** C2 (P2): admin form shows every save error, nested ones under their field (B11); browser-checked with mocked and real 422s; rebuilt, two builds same names. C3 started on `wip/c3-json-field` (29a0bf4, unverified): P1 + P3 applied; `ColumnMeta.is_json` detects a TypeDecorator over JSON (new test failed first, passes); `docs/admin.md` notes the JSON number round trip; JSON tests 52 passed.
+**Open state:** C2 review workflow (run `wf_81136c60-b76`) still running at pause: read its journal before building on C2. C3 not verified: the browser check ran against a stale generate (old build), so regenerate, then do plan C3 Step 4 and the full suite; also check the listener `ValidationError` case (expect 500 until C4/P5). Then rebase `wip/c3-json-field` onto this commit, squash into one C3 commit on `fix/admin-json-field`, delete the wip branch. All branches local, not pushed.
+**Commits:** 041f085
+
 ## 2026-12-03 19:38 — C1: reproducible admin build [tags: admin]
 **Done:** P4 applied: `app/admin/frontend/src/index.css` excludes `build_output/` from Tailwind's sources (B10). A class planted only in the old build leaked into the new CSS without the line, not with it; two builds give the same names, equal to the committed `build_output/` (unchanged). Host Node v24.11.0, `npm ci`. One-line change verified by that experiment, so no review workflow.
 **Open state:** Branch `fix/admin-build-reproducible`, not pushed.
