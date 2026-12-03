@@ -1,0 +1,21 @@
+# Djast smoke tests: a short list (keep it under 20) covering the framework's
+# main paths. Run them with your feature's own tests while you work; run the
+# full suite before a release. How: docs/testing.md -> "Smoke tests".
+djast/tests/test_health.py::test_health_liveness_returns_200
+djast/tests/test_health.py::test_health_ready_all_services_up
+djast/tests/test_health.py::test_health_endpoints_not_under_api_prefix
+djast/tests/test_discovery.py::test_discovers_setup_app_hook
+djast/tests/test_taskiq.py::TestResetBroker::test_reset_replaces_with_in_memory
+djast/tests/test_taskiq.py::TestSendEmailTask::test_calls_backend_with_correct_message
+djast/tests/test_email.py::TestSendEmail::test_send_template_email
+auth/tests/test_model_isolation.py::test_probe_table_is_created_with_the_schema
+auth/tests/test_views.py::test_login_success_returns_access_and_sets_refresh_cookie
+auth/tests/test_views.py::test_refresh_success_rotates_refresh_cookie
+auth/tests/test_views.py::test_invalid_access_token_returns_401
+admin/tests/test_views.py::test_admin_login_staff_user_succeeds
+admin/tests/test_views.py::test_schema_non_staff_returns_403
+admin/tests/test_views.py::test_schema_returns_apps
+admin/tests/test_views.py::test_list_returns_paginated
+admin/tests/test_views.py::test_create_user_record
+admin/tests/test_views.py::test_update_record
+admin/tests/test_views.py::test_create_rejects_invalid_field_type
