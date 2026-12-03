@@ -23,10 +23,8 @@ Defined in `app/conftest.py`, available to every test under `app/`:
 | `schema` | function | Creates the whole schema, drops it afterwards |
 | `auth_mode` | session | `"django"` or `"email"` — the mode this process runs under |
 | `redis_lifecycle` | function, autouse | Reconnects the shared Redis client on the current event loop |
-
-`app/auth/tests/conftest.py` adds `auth_client` (app + `AsyncClient`, yields
-`(client, mode, db_session)`) and `redis_cleanup` (autouse, flushes both Redis
-DBs).
+| `redis_cleanup` | function, autouse | Flushes the auth Redis DB and the rate-limit Redis DB before and after each test |
+| `auth_client` | function | The app and an `AsyncClient`; yields `(client, mode, db_session)`. Use it for anything that needs an authenticated request |
 
 ### `db_engine` manages no schema — on purpose
 
@@ -108,7 +106,7 @@ docker compose exec \
   app python -m pytest
 ```
 
-Worth doing in CI. A whole class of bug — teardown deadlocks, stale table shapes,
+Run it before calling a database change done, and in CI. A whole class of bug — teardown deadlocks, stale table shapes,
 foreign-key ordering — is invisible on per-test in-memory SQLite and certain on a
 real database.
 

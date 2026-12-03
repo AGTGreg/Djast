@@ -4,8 +4,8 @@ _templates_suffix: ".jinja"
 _exclude:
   # Leading / = root-relative.
   # The maintainers' ProtoFramework workspace (decisions, worklog, state).
-  # Root-anchored: an unanchored "CLAUDE.md" would also strip
-  # {{ project_pascal }}/CLAUDE.md from every generated project.
+  # Root-anchored: an unanchored pattern matches at every depth, so it
+  # would also strip a same-named file inside {{ project_pascal }}/.
   - "/AGENTS.md"
   - "/CLAUDE.md"
   - "/proto"
@@ -26,7 +26,7 @@ _exclude:
   - "copier.yml"
   - "/README.md"
   # docs/ and quickstart.md live inside {{ project_pascal }}/ so they ship with
-  # every generated project: CLAUDE.md points at them, and an agent working in
+  # every generated project: its README.md indexes them, and anyone working in
   # the project needs to be able to read them.
   # Root .gitignore only (leading / = root-relative);
   # the project .gitignore inside {{ project_pascal }}/ is preserved
