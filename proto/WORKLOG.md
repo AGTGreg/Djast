@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 19:05 — Owner approved the round 2 plan; Milestone set [tags: workspace]
+**Done:** Owner took D1–D6 as recommended: DEC-007 (write endpoints commit before the response), DEC-008 (rate limits fail open), DEC-009 (`dev.env.example`). First Milestone = plan stages A–D + `v0.2.0` (`proto/STATE.md`). Plan states the execution order and stacked branches; host Node v24.11.0 for admin builds (owner did not choose).
+**Open state:** Implementation starts on stacked branches off `docs/fix-plan-round-2`.
+**Commits:** d805236
+
 ## 2026-12-03 18:39 — Round 2 fix plan from a downstream project's findings; DEC-006 [tags: workspace, template, docs]
 **Done:** Triaged a downstream project's findings log against `master`: [proto/docs/djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md) (stages A–D as tasks, E needs design, decisions D1–D6). Template code unchanged since `c89aadf`; B1, B2, Q1, Q2 confirmed by a generate; patches P1–P6 apply in the plan's order to a clean worktree. DEC-006: stop shipping `CLAUDE.md`/`CHANGELOG.md` (owner). B3 dropped (owner). Committed the 2026-12-01 record edits on this branch (6074911), which settles that entry's open state.
 **Open state:** Branch `docs/fix-plan-round-2` not pushed, no PR. Plan awaits owner review and D1–D6. DEC-006 not built: `AGENTS.md:84`, `:87` and `:270` still state the old rule until task A1. No code changed.
