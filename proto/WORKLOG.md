@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 18:39 — Round 2 fix plan from a downstream project's findings; DEC-006 [tags: workspace, template, docs]
+**Done:** Triaged a downstream project's findings log against `master`: [proto/docs/djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md) (stages A–D as tasks, E needs design, decisions D1–D6). Template code unchanged since `c89aadf`; B1, B2, Q1, Q2 confirmed by a generate; patches P1–P6 apply in the plan's order to a clean worktree. DEC-006: stop shipping `CLAUDE.md`/`CHANGELOG.md` (owner). B3 dropped (owner). Committed the 2026-12-01 record edits on this branch (6074911), which settles that entry's open state.
+**Open state:** Branch `docs/fix-plan-round-2` not pushed, no PR. Plan awaits owner review and D1–D6. DEC-006 not built: `AGENTS.md:84`, `:87` and `:270` still state the old rule until task A1. No code changed.
+**Focus:** No Milestone defined yet; direct owner request. The plan is the proposed first Milestone.
+**Commits:** 6074911, 263b0f9
+
 ## 2026-12-01 15:41 — PR #8 merged; branch and caveman leftovers deleted [tags: workspace]
 **Done:** Owner merged PR #8 (6fd0517). Deleted `chore/proto-framework` locally and on GitHub. Deleted `~/.claude/hooks/` (caveman scripts only) and `~/.claude/.caveman-active` (owner request). `proto/STATE.md` → Next and Standing updated.
 **Open state:** These record updates sit on `master` uncommitted; the branch-per-change rule has no exception for record-only commits — owner to decide.
