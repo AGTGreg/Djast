@@ -1,6 +1,6 @@
 # Djast fix plan — round 2
 
-**Date:** 2026-12-03 · **Status:** draft, waiting for the owner's review and the decisions below.
+**Date:** 2026-12-03 · **Status:** active. The owner approved the plan on 2026-12-03 and took every decision below as recommended (DEC-007, DEC-008, DEC-009).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -20,7 +20,7 @@
 
 ## Decisions for the owner
 
-Each line gives the recommended default. Tasks that depend on a decision say so.
+Decided 2026-12-03: the owner took all six as recommended. Tasks that depend on a decision say so.
 
 - **D1, branches (DEC-001):** one branch and one PR per task below. Recommended: each task already groups one coherent fix.
 - **D2, G16, commit timing:** `get_async_session` commits after the response has gone out, so a client can get "201 Created" before the row exists. Recommended: Djast's own write endpoints use `Depends(get_async_session, scope="function")` and the docs teach it. The alternative is to change the docs only.
@@ -28,6 +28,8 @@ Each line gives the recommended default. Tasks that depend on a decision say so.
 - **D4, G24, admin update method:** recommended: fix `docs/admin.md` to say PUT with the full record. The alternative is to add a real PATCH route with a partial schema.
 - **D5, Q1, `dev.env` once it is git-ignored:** recommended: the template also writes `dev.env.example` with `GENERATE_ME` placeholders, which is committed. A teammate copies it to `dev.env` and fills it in. The settings guard already refuses `GENERATE_ME` at start-up (`app/djast/settings.py.jinja:15-22`).
 - **D6, B1, project folder name:** recommended: fix the default expression and keep the question hidden. The alternative is to show the question.
+
+**Execution order.** The tasks run as A1–A4, C1–C6, A5, B1, B2, D1. The patches go in before A5 and Stage B because P5 and P6 touch `admin/views.py` and `settings.py.jinja`, which those tasks also edit. Each task's branch stacks on the previous one, because every branch adds a worklog entry at the top of the same file. The PRs merge bottom-up with merge commits; a squash would break the stack.
 
 ## Global Constraints
 
@@ -167,7 +169,7 @@ B2 cause: `copier.yml` sets `_exclude`, which replaces Copier's defaults (those 
 
 Source: `P1.patch`–`P6.patch` in the downstream repo's port folder (path via the OpenViking file above). Apply each from this repo's root with `git apply -3 -p3 --directory='{{ project_pascal }}' <folder>/<P>.patch`. The patches contain only generic Djast code: no project names in their bodies (checked).
 
-Rebuild the admin after each frontend patch with `npm ci && npm run build` in `app/admin/frontend`, then commit `build_output/`. **Assumption — confirm:** no doc in this repo says where Node runs for that build (on the host, or in a `node` container).
+Rebuild the admin after each frontend patch with `npm ci && npm run build` in `app/admin/frontend`, then commit `build_output/`. Node runs on the host (v24.11.0). No doc in this repo says where; the owner did not choose, and `npm ci` from the lockfile keeps the build independent of that choice. Name the Node version in each build commit.
 
 ### Task C1: Reproducible admin build (P4 → B10) — first in Stage C, so later builds compare cleanly
 

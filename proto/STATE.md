@@ -6,7 +6,7 @@
 
 ## Next
 
-The owner reviews [the round 2 fix plan](docs/djast-fix-plan-2026-12.md), answers its decisions D1–D6, and defines the first Milestone. The agent proposed a draft: Stages A–D of the plan, then `v0.2.0`.
+Implement [the round 2 fix plan](docs/djast-fix-plan-2026-12.md) in its execution order (A1–A4, C1–C6, A5, B1, B2, D1), one stacked branch and PR per task.
 
 ## Goal
 
@@ -18,7 +18,13 @@ No stages.
 
 ## Milestone
 
-- [ ] <!-- TODO --> Owner to define.
+Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12-03.
+
+- [ ] Stage A: generation, env files, docs, commit timing (A1–A5)
+- [ ] Stage B: SQL echo and logged parameters, rate-limit fail-open (B1–B2)
+- [ ] Stage C: admin patches, API docs switch, smoke test list (C1–C6)
+- [ ] Stage D: Dokploy compose file, verified by a real Dokploy deploy (D1)
+- [ ] All PRs merged and `v0.2.0` tagged
 
 ## Standing
 
@@ -26,8 +32,7 @@ No stages.
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-006 (stop shipping `CLAUDE.md`/`CHANGELOG.md`) is decided but not built: `AGENTS.md` still describes the old rule until task A1 lands.
-- Branch `docs/fix-plan-round-2` (plan, DEC-006, record commits) is local only: not pushed, no PR.
 
 ## Waiting on
 
-- Owner: the plan review, decisions D1–D6, the first Milestone, and whether to push `docs/fix-plan-round-2` and open a PR.
+- Owner: merging the stacked PRs bottom-up with merge commits (no squash), and the real Dokploy deploy before `v0.2.0`.
