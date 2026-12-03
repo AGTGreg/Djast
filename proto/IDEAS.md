@@ -12,3 +12,6 @@ The template has no `{{ _copier_conf.answers_file }}.jinja`, so new projects get
 
 ## Bump react-router in the admin frontend (2026-12-03)
 `npm audit --omit=dev` reports two high-severity advisories against the locked `react-router` (range 6.0.0–7.18.4), present before and after P3. Own branch: bump, rebuild, browser-check the admin (worklog 2026-12-03 19:51).
+
+## Two misleading admin answers (2026-12-03)
+Set-password with a record id that cannot be cast answers 200 "Password changed successfully." and changes nothing (`admin/utils/crud.py` `admin_set_password` returns early; should raise `LookupError` → 404). A create or update rejected by a missing foreign-key target answers 409 "A record with the given values already exists.". Both pre-existing; found by the C4 review (worklog 2026-12-03).

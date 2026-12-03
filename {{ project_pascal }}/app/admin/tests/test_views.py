@@ -711,16 +711,19 @@ async def test_delete_blocked_by_a_reference_returns_409(admin_client, monkeypat
 
 def test_write_errors_from_a_model_validator_are_json():
     """A ValueError raised in a Pydantic model_validator lands in the error's
-    ctx as an exception object; the 422 detail must still be plain JSON."""
+    ctx as an exception object, and its input holds Python values (here
+    datetimes, as a listener validating a record would see them); the 422
+    detail must still be plain JSON."""
     import json
+    from datetime import datetime
     from fastapi import HTTPException
     from pydantic import BaseModel, model_validator
 
     from admin.views import _handle_write_errors
 
     class Range(BaseModel):
-        low: int
-        high: int
+        low: datetime
+        high: datetime
 
         @model_validator(mode="after")
         def _order(self):
@@ -730,6 +733,6 @@ def test_write_errors_from_a_model_validator_are_json():
 
     with pytest.raises(HTTPException) as exc:
         with _handle_write_errors():
-            Range(low=5, high=1)
+            Range(low=datetime(2026, 1, 2), high=datetime(2026, 1, 1))
     assert exc.value.status_code == 422
     assert "low must not be above high" in json.dumps(exc.value.detail)

@@ -75,9 +75,13 @@ def _handle_write_errors(
     except ValidationError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            # No ctx/url: a model_validator's ValueError sits in ctx as an
-            # exception object, which cannot be sent as JSON.
-            detail=e.errors(include_url=False, include_context=False),
+            # Only type, loc and msg: a model_validator's ValueError sits in
+            # ctx as an exception object, and input holds the values as given
+            # (datetimes, Decimals, a record): neither is always JSON. It also
+            # keeps submitted values, such as a password, out of the reply.
+            detail=e.errors(
+                include_url=False, include_context=False, include_input=False
+            ),
         )
     except (PasswordIsWeak, ValueError) as e:
         raise HTTPException(400, str(e))
