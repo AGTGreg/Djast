@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../build_output"; /* built files are not sources: scanning them made every build depend on the last one */
 
 @theme {
   --font-sans: "Google Sans", system-ui, sans-serif;
