@@ -134,8 +134,12 @@ export default function DetailScreen() {
         // the location says where inside that field (e.g. a JSON key). An error
         // that names no field on this form is shown at the top, never dropped.
         const formFields = new Set(fields.map(f => f.name));
+        // The password input of a new user is on the form but not in the schema.
+        if (isNew && hasPasswordChange) formFields.add('password');
         for (const e of err.detail) {
-          const loc: (string | number)[] = (e.loc ?? []).filter((part: unknown) => part !== 'body');
+          // Drop FastAPI's leading "body" marker, unless a field is named body.
+          const raw: (string | number)[] = e.loc ?? [];
+          const loc = raw[0] === 'body' && !formFields.has('body') ? raw.slice(1) : raw;
           const at = loc.findIndex(part => formFields.has(String(part)));
           const path = (parts: (string | number)[]) => parts.length ? `${parts.join(' → ')}: ` : '';
           if (at >= 0) {
@@ -270,7 +274,7 @@ export default function DetailScreen() {
                     placeholder="Enter password"
                   />
                   {fieldErrors.password && (
-                    <p className="text-sm text-brand-red mt-1">{fieldErrors.password}</p>
+                    <p className="text-sm text-brand-red mt-1 whitespace-pre-line">{fieldErrors.password}</p>
                   )}
                 </div>
               </div>
