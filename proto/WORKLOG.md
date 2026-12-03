@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 21:13 — C4: admin writes never 500; 422 constant renamed [tags: admin]
+**Done:** P5 applied: delete and bulk delete inside `_handle_write_errors` (ValueError → 400, blocked by a foreign key → 409, B9); 422 details without ctx/url (B12); `HTTP_422_UNPROCESSABLE_CONTENT` (B4). The 5 new tests fail on the old `views.py`. Postgres real path with a throwaway RESTRICT FK: 409 for both deletes. A field validator's error now serialises, so C3's listener case is a 422 from here on. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9); warnings 6 → 1.
+**Open state:** C3 and C4 review workflows running (runs `wf_bf4c5ee9-a25`, and C4's). Branches local, not pushed.
+**Commits:** 594d240
+
 ## 2026-12-03 21:05 — C3: admin json field type and JSON editor [tags: admin, core, docs]
 **Done:** P1 + P3 rebuilt on C2's fixes (G1): `ColumnMeta.is_json` (also a TypeDecorator over JSON; its test failed first), `json` admin type, lazy CodeMirror editor, parse-on-save, compact list, three pinned deps; `docs/admin.md` notes the number round trip. Browser check found a P3 bug: a new record's editor showed `""`; fixed (empty editor). Suite green on SQLite and Postgres, both modes (django 293/1, email 285/9). `wip/c3-json-field` squashed in and deleted.
 **Open state:** C3 review workflow (run `wf_bf4c5ee9-a25`) running. A listener's Pydantic `ValidationError` returns 500 until C4 (B12), seen in the browser. Branches local, not pushed.
