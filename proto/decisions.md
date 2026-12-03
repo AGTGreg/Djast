@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-006 — Generated projects no longer ship CLAUDE.md or CHANGELOG.md (2026-12-03)
+**Status:** standing
+**Decision:** `{{ project_pascal }}/CLAUDE.md.jinja` and `{{ project_pascal }}/CHANGELOG.md` are deleted from the template. The rules they carried move into the project's `docs/` (a new `docs/conventions.md`, plus `docs/testing.md`), and the generated `README.md` takes over the docs index. This lands as task A1 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md). It replaces three things: the `AGENTS.md` hard rule that keeps the `CHANGELOG.md` seed, the convention pointer to `CLAUDE.md.jinja`, and DEC-003's sentence "The generated project's own `{{ project_pascal }}/CHANGELOG.md` is unaffected". The `AGENTS.md` lines and the `copier.yml` comments change in the A1 branch, so the rules keep matching what ships. DEC-003's body stays frozen.
+**Why:** Owner's decision, 2026-12-03, on finding B6 of a downstream findings report: a generated project should not carry these two files, and the project that reported it deleted both by hand. Consequence: a generated project has no agent rules file by default; whoever works in it reads `README.md` and `docs/`. What would change our mind: agents in generated projects repeatedly missing the docs.
+**Alternatives considered:** Keep shipping both (the rule until now). Exclude them in `copier.yml` instead of deleting them: rejected, because excluded files stay in the template as dead text to maintain.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-005 — Release tags follow semantic versioning (2026-12-01)
 **Status:** standing
 **Decision:** Release tags are `vMAJOR.MINOR.PATCH`. Before 1.0, MINOR goes up for features or for changes that generated projects must act on, and PATCH for fixes only. The tag goes on `master` after the PR merges; steps in `AGENTS.md` → "Working on the code".
