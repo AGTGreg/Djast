@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 22:10 — C3 review: JSON schema type, nulls, linter; merged up [tags: admin, core, docs]
+**Done:** C3 review (run `wf_bf4c5ee9-a25`) findings fixed forward on `fix/admin-json-field`: `get_schema` types JSON columns as `JsonValue`, not `python_type` (dict on SQLAlchemy 2.0, object on 2.1; on 2.0.58 lists and strings failed, now the full suite passes there too); NOT NULL JSON rejects null ("Input should not be null", shown under the field); an emptied nullable JSON field stores SQL NULL; no lint mark on an empty editor; `docs/admin.md` corrected. Browser-checked on Postgres. Merged into `fix/admin-writes-no-500` with a merge commit (logged hashes kept). Suite green on SQLite and Postgres, both modes, on both tips (merged: django 301/1, email 293/9). Callable defaults parked in `proto/IDEAS.md`.
+**Open state:** Review of c055d00 (run `wf_70bf20d4-d60`) running. Branches local, not pushed.
+**Commits:** c055d00, merge 55e5a7a
+
 ## 2026-12-03 21:56 — C4 review: 422 detail drops input; Starlette floor [tags: admin]
 **Done:** C4 review workflow upheld 2 findings, fixed forward: the 422 detail also leaves out `input` (datetimes, Decimals or a record are not always JSON, and it echoed submitted values); the model-validator test now uses datetimes and fails on 594d240. `requirements.txt` floors `starlette>=0.48.0` (first release with `HTTP_422_UNPROCESSABLE_CONTENT`). Two pre-existing misleading admin answers parked in `proto/IDEAS.md`. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9). Closes the C4 review.
 **Open state:** C3 review (run `wf_bf4c5ee9-a25`) upheld 9 findings: the JSON schema type depends on the SQLAlchemy minor version (2.0.x types it `dict`), and an empty editor saves JSON null into NOT NULL columns. Fix on `fix/admin-json-field` next, then merge it up the stack. Branches local, not pushed.
