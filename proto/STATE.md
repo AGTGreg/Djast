@@ -6,7 +6,7 @@
 
 ## Next
 
-Owner reviews and merges [PR #8](https://github.com/AGTGreg/Djast/pull/8), then defines the first Milestone below. No release tag is needed for it: generated projects are unchanged.
+Owner defines the first Milestone below.
 
 ## Goal
 
@@ -22,7 +22,7 @@ No stages.
 
 ## Standing
 
-- `master` = 565de36 (PR #7, taskiq pin), tagged `v0.1.0` on 2026-12-01 — the first release tag. `copier copy gh:AGTGreg/Djast` now builds from it.
+- `master` = 6fd0517 (PR #8: proto workspace live, excluded from generated projects). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it. PR #8 needs no release tag: generated projects are unchanged.
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known open framework defects are tracked in OpenViking, `viking://resources/djast/djast-framework-traps.md` §10 (snapshot 2026-10-23, not re-verified against the code).
 

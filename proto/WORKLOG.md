@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-01 15:41 — PR #8 merged; branch and caveman leftovers deleted [tags: workspace]
+**Done:** Owner merged PR #8 (6fd0517). Deleted `chore/proto-framework` locally and on GitHub. Deleted `~/.claude/hooks/` (caveman scripts only) and `~/.claude/.caveman-active` (owner request). `proto/STATE.md` → Next and Standing updated.
+**Open state:** These record updates sit on `master` uncommitted; the branch-per-change rule has no exception for record-only commits — owner to decide.
+**Focus:** No Milestone defined yet; direct owner request.
+**Commits:** none
+
 ## 2026-12-01 15:36 — Branch pushed, PR #8 opened; caveman hooks removed [tags: workspace]
 **Done:** Pushed `chore/proto-framework` as AGTGreg and opened [PR #8](https://github.com/AGTGreg/Djast/pull/8) to `master`. Removed the two caveman hooks from global `~/.claude/settings.json` (owner request). `proto/STATE.md` → Next points at the PR.
 **Open state:** PR #8 awaiting owner review and merge. Unused caveman scripts remain in `~/.claude/hooks/`.
