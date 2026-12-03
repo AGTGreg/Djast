@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 19:35 — A3: dev.env.example committed, dev.env ignored [tags: template, docs]
+**Done:** DEC-009 built. `_generate_secrets.py` writes `dev.env.example` before filling `dev.env`, only on a fresh copy (an automated security review flagged that a re-run over a filled `dev.env` would copy real secrets into it; guarded and tested), and its anchored patterns leave the commented `# DB_PASSWORD` line alone (Q2). Generated `.gitignore` ignores `dev.env` (Q1); `prod.env.example` sets `AUTH_USER_MODEL_TYPE` (G28); README Quick Start for a fresh clone. Review workflow: 1 finding upheld 3/3 by all three lenses (README overstated the guard), fixed before commit. `proto/IDEAS.md` answers-file idea notes the update-time task.
+**Correction:** three earlier entries carry wrong times. Per their commits: "Owner approved" was by 18:49 (not 19:05), A1 18:59 (not 20:05), A2 19:01–19:14 (not 20:40).
+**Open state:** Branch `fix/env-files`, not pushed.
+**Commits:** 77886c0
+
 ## 2026-12-03 20:40 — A2: folder name keeps inner capitals; no empty .git [tags: template]
 **Done:** `copier.yml`: `project_pascal` default capitalises each word's first letter only (B1; "GameHub" was `Gamehub/`); `.git/`, `.claude/`, `.specs/` lose the trailing slash that left an empty folder (B2, same mechanism as DEC-002). Generates for three names checked. Review workflow: no finding upheld. `proto/IDEAS.md` still lists the empty `.git/` idea: for the owner's sweep when the Milestone completes.
 **Open state:** Branch `fix/copier-output`, not pushed.
