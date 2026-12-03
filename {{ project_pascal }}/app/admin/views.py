@@ -58,22 +58,33 @@ def _resolve_entry(app: str, model: str):
     return entry
 
 
+_DELETE_CONFLICT = "This record is still used by other records."
+
+
 @contextmanager
-def _handle_write_errors():
-    """Shared error handling for create/update operations."""
+def _handle_write_errors(
+    conflict_detail: str = "A record with the given values already exists.",
+):
+    """Shared error handling for create, update and delete operations.
+
+    A refusal (validation error, ValueError from the model, database
+    constraint) is a client error with a message, never a 500.
+    """
     try:
         yield
     except ValidationError as e:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=e.errors(),
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            # No ctx/url: a model_validator's ValueError sits in ctx as an
+            # exception object, which cannot be sent as JSON.
+            detail=e.errors(include_url=False, include_context=False),
         )
     except (PasswordIsWeak, ValueError) as e:
         raise HTTPException(400, str(e))
     except IntegrityError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A record with the given values already exists.",
+            detail=conflict_detail,
         )
 
 
@@ -233,7 +244,8 @@ async def admin_delete(
 ) -> None:
     """Delete a record."""
     entry = _resolve_entry(app, model)
-    deleted = await delete_record(session, entry, record_id)
+    with _handle_write_errors(_DELETE_CONFLICT):
+        deleted = await delete_record(session, entry, record_id)
     if not deleted:
         raise HTTPException(404, "Record not found.")
 
@@ -248,7 +260,8 @@ async def admin_bulk_delete(
 ) -> BulkDeleteResponse:
     """Delete multiple records by ids."""
     entry = _resolve_entry(app, model)
-    count = await bulk_delete_records(session, entry, body.ids)
+    with _handle_write_errors(_DELETE_CONFLICT):
+        count = await bulk_delete_records(session, entry, body.ids)
     return BulkDeleteResponse(deleted=count)
 
 
