@@ -7,7 +7,7 @@ from datetime import datetime
 
 from pydantic import create_model
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import DateTime, exists as sa_exists, func, inspect, select, delete as sa_delete
+from sqlalchemy import JSON, DateTime, TypeDecorator, exists as sa_exists, func, inspect, select, delete as sa_delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession
 from sqlalchemy.orm import (
@@ -37,6 +37,7 @@ class ColumnMeta:
     has_server_default: bool
     has_onupdate: bool
     max_length: int | None
+    is_json: bool = False  # SQLAlchemy JSON column (also JSONB, with_variant, a TypeDecorator over JSON)
 
 
 class Manager(Generic[T]):
@@ -446,6 +447,10 @@ class Model(Base):
                 has_server_default=column.server_default is not None,
                 has_onupdate=getattr(column, "onupdate", None) is not None,
                 max_length=getattr(column.type, "length", None),
+                is_json=isinstance(column.type, JSON) or (
+                    isinstance(column.type, TypeDecorator)
+                    and isinstance(column.type.impl_instance, JSON)
+                ),
             ))
 
         return result

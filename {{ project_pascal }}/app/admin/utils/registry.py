@@ -25,7 +25,7 @@ from djast.db.models import ColumnMeta
 class FieldMeta:
     """Metadata for a single model field, derived from SQLAlchemy column."""
     name: str
-    type: str  # integer, string, email, boolean, datetime, decimal, select
+    type: str  # integer, string, email, boolean, datetime, decimal, select, json
     editable: bool
     required: bool
     default: Any = None
@@ -85,6 +85,9 @@ def _resolve_admin_type(col: ColumnMeta, admin_config: ModelAdmin) -> str:
 
     if col.name == "email" and col.python_type is str:
         return "email"
+
+    if col.is_json:
+        return "json"
 
     if isinstance(col.python_type, type) and issubclass(col.python_type, enum.Enum):
         return "select"

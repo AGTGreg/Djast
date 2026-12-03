@@ -8,7 +8,8 @@ from typing import Optional
 
 import enum
 
-from sqlalchemy import String, DateTime, ForeignKey, Enum as SAEnum
+from sqlalchemy import JSON, String, DateTime, ForeignKey, TypeDecorator, Enum as SAEnum
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -144,6 +145,43 @@ def test_field_type_datetime(fresh_registry):
     entry = fresh_registry.get_model_entry("TestApp", "_TestItem")
     created_field = next(f for f in entry.fields if f.name == "created_at")
     assert created_field.type == "datetime"
+
+
+class _TestJsonDoc(Model):
+    __tablename__ = "test_json_doc"
+
+    data: Mapped[dict] = mapped_column(JSON)
+    extra: Mapped[Optional[dict]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True, default=None
+    )
+
+
+def test_field_type_json(fresh_registry):
+    """JSON columns, including JSONB variants, get the json field type."""
+    fresh_registry.register(_TestJsonDoc, "TestApp")
+    entry = fresh_registry.get_model_entry("TestApp", "_TestJsonDoc")
+    types = {f.name: f.type for f in entry.fields}
+    assert types["data"] == "json"
+    assert types["extra"] == "json"
+
+
+class _JsonDecorator(TypeDecorator):
+    impl = JSON
+    cache_ok = True
+
+
+class _TestJsonDecoratedDoc(Model):
+    __tablename__ = "test_json_decorated_doc"
+
+    payload: Mapped[Optional[dict]] = mapped_column(_JsonDecorator, nullable=True)
+
+
+def test_field_type_json_typedecorator(fresh_registry):
+    """A TypeDecorator whose impl is JSON is also a json field."""
+    fresh_registry.register(_TestJsonDecoratedDoc, "TestApp")
+    entry = fresh_registry.get_model_entry("TestApp", "_TestJsonDecoratedDoc")
+    types = {f.name: f.type for f in entry.fields}
+    assert types["payload"] == "json"
 
 
 # ---------------------------------------------------------------------------
