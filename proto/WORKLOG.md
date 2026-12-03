@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 21:56 — C4 review: 422 detail drops input; Starlette floor [tags: admin]
+**Done:** C4 review workflow upheld 2 findings, fixed forward: the 422 detail also leaves out `input` (datetimes, Decimals or a record are not always JSON, and it echoed submitted values); the model-validator test now uses datetimes and fails on 594d240. `requirements.txt` floors `starlette>=0.48.0` (first release with `HTTP_422_UNPROCESSABLE_CONTENT`). Two pre-existing misleading admin answers parked in `proto/IDEAS.md`. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9). Closes the C4 review.
+**Open state:** C3 review (run `wf_bf4c5ee9-a25`) upheld 9 findings: the JSON schema type depends on the SQLAlchemy minor version (2.0.x types it `dict`), and an empty editor saves JSON null into NOT NULL columns. Fix on `fix/admin-json-field` next, then merge it up the stack. Branches local, not pushed.
+**Commits:** 7bebabf
+
 ## 2026-12-03 21:13 — C4: admin writes never 500; 422 constant renamed [tags: admin]
 **Done:** P5 applied: delete and bulk delete inside `_handle_write_errors` (ValueError → 400, blocked by a foreign key → 409, B9); 422 details without ctx/url (B12); `HTTP_422_UNPROCESSABLE_CONTENT` (B4). The 5 new tests fail on the old `views.py`. Postgres real path with a throwaway RESTRICT FK: 409 for both deletes. A field validator's error now serialises, so C3's listener case is a 422 from here on. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9); warnings 6 → 1.
 **Open state:** C3 and C4 review workflows running (runs `wf_bf4c5ee9-a25`, and C4's). Branches local, not pushed.
