@@ -4,6 +4,38 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-009 — Generated projects commit dev.env.example and git-ignore dev.env (2026-12-03)
+**Status:** standing
+**Decision:** The secrets task writes `dev.env.example` (with the `GENERATE_ME` placeholders) before it fills `dev.env`, and the generated `.gitignore` ignores `dev.env`. A teammate who clones a project copies the example to `dev.env` and fills it in. Task A3 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md).
+**Why:** The owner approved recommendation D5 on 2026-12-03. Today the filled `dev.env` (a fresh `SECRET_KEY` and database password) is not ignored (finding Q1), and the secrets task also writes the database password into a commented line (Q2); both were confirmed by a generate. The settings guard already refuses `GENERATE_ME` at start-up (`app/djast/settings.py.jinja:15-22`), so a copy left unfilled fails loudly.
+**Alternatives considered:** Keep committing `dev.env`. Ship a script that teammates run to regenerate the secrets: more code for the same result.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-008 — Rate limits fail open when Redis is unreachable (2026-12-03)
+**Status:** standing
+**Decision:** A `RATE_LIMIT_FAIL_OPEN` setting, on by default, is passed to slowapi as `swallow_errors`. With Redis down, rate-limited endpoints serve requests without limits instead of answering 500. Task B2 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md).
+**Why:** The owner approved recommendation D3 on 2026-12-03. The limiter is built with no `swallow_errors` today (`app/djast/rate_limit.py:6-10`), so a Redis outage turns every rate-limited endpoint into a 500 (finding G17, as reported; B2 reproduces it first). A rate limit is a throttle, not an access check. A project that wants fail-closed turns the setting off.
+**Alternatives considered:** Default off, which keeps today's 500s. No setting at all.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-007 — Djast's own write endpoints commit before the response is sent (2026-12-03)
+**Status:** standing
+**Decision:** Djast's own endpoints that write get their session with `scope="function"`, so the commit runs when the endpoint returns, before the response goes out. `docs/models.md` teaches the same for application endpoints. Task A5 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md).
+**Why:** The owner approved recommendation D2 on 2026-12-03. With a request-scoped yield dependency the response can leave before the dependency's commit, so a client can receive "201 Created" before the row exists and a follow-up request may not see it (finding G16, seen downstream in dev logs; A5 reproduces it first). Django developers expect a write to be durable once the response arrives. What would change our mind: a test showing the installed FastAPI already commits before sending.
+**Alternatives considered:** Change the docs only and leave Djast's endpoints as they are.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-006 — Generated projects no longer ship CLAUDE.md or CHANGELOG.md (2026-12-03)
+**Status:** standing
+**Decision:** `{{ project_pascal }}/CLAUDE.md.jinja` and `{{ project_pascal }}/CHANGELOG.md` are deleted from the template. The rules they carried move into the project's `docs/` (a new `docs/conventions.md`, plus `docs/testing.md`), and the generated `README.md` takes over the docs index. This lands as task A1 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md). It replaces three things: the `AGENTS.md` hard rule that keeps the `CHANGELOG.md` seed, the convention pointer to `CLAUDE.md.jinja`, and DEC-003's sentence "The generated project's own `{{ project_pascal }}/CHANGELOG.md` is unaffected". The `AGENTS.md` lines and the `copier.yml` comments change in the A1 branch, so the rules keep matching what ships. DEC-003's body stays frozen.
+**Why:** Owner's decision, 2026-12-03, on finding B6 of a downstream findings report: a generated project should not carry these two files, and the project that reported it deleted both by hand. Consequence: a generated project has no agent rules file by default; whoever works in it reads `README.md` and `docs/`. What would change our mind: agents in generated projects repeatedly missing the docs.
+**Alternatives considered:** Keep shipping both (the rule until now). Exclude them in `copier.yml` instead of deleting them: rejected, because excluded files stay in the template as dead text to maintain.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-005 — Release tags follow semantic versioning (2026-12-01)
 **Status:** standing
 **Decision:** Release tags are `vMAJOR.MINOR.PATCH`. Before 1.0, MINOR goes up for features or for changes that generated projects must act on, and PATCH for fixes only. The tag goes on `master` after the PR merges; steps in `AGENTS.md` → "Working on the code".

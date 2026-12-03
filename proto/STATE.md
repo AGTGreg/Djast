@@ -2,11 +2,11 @@
 
 > Protocol: `AGENTS.md` → "STATE.md protocol". One screen, rewritten in place — history lives in [WORKLOG.md](WORKLOG.md), reasoning in [decisions.md](decisions.md).
 
-**As of:** 2026-12-01
+**As of:** 2026-12-03
 
 ## Next
 
-Owner reviews and merges [PR #8](https://github.com/AGTGreg/Djast/pull/8), then defines the first Milestone below. No release tag is needed for it: generated projects are unchanged.
+Implement [the round 2 fix plan](docs/djast-fix-plan-2026-12.md) in its execution order (A1–A4, C1–C6, A5, B1, B2, D1), one stacked branch and PR per task.
 
 ## Goal
 
@@ -18,14 +18,21 @@ No stages.
 
 ## Milestone
 
-- [ ] <!-- TODO --> Owner to define.
+Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12-03.
+
+- [ ] Stage A: generation, env files, docs, commit timing (A1–A5)
+- [ ] Stage B: SQL echo and logged parameters, rate-limit fail-open (B1–B2)
+- [ ] Stage C: admin patches, API docs switch, smoke test list (C1–C6)
+- [ ] Stage D: Dokploy compose file, verified by a real Dokploy deploy (D1)
+- [ ] All PRs merged and `v0.2.0` tagged
 
 ## Standing
 
-- `master` = 565de36 (PR #7, taskiq pin), tagged `v0.1.0` on 2026-12-01 — the first release tag. `copier copy gh:AGTGreg/Djast` now builds from it.
+- `master` = 6fd0517 (PR #8: proto workspace live, excluded from generated projects). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it. PR #8 needs no release tag: generated projects are unchanged.
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
-- Known open framework defects are tracked in OpenViking, `viking://resources/djast/djast-framework-traps.md` §10 (snapshot 2026-10-23, not re-verified against the code).
+- Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
+- DEC-006 (stop shipping `CLAUDE.md`/`CHANGELOG.md`) is decided but not built: `AGENTS.md` still describes the old rule until task A1 lands.
 
 ## Waiting on
 
-- Owner: the first Milestone.
+- Owner: merging the stacked PRs bottom-up with merge commits (no squash), and the real Dokploy deploy before `v0.2.0`.
