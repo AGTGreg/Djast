@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     API_DOCS_ENABLED: bool = False
     TIME_ZONE: str = "UTC"
 
+    # Print every SQL statement and its values to stdout. Off unless switched on.
+    DB_ECHO: bool = False
     DATABASES: dict = {
         "default": {
             "ENGINE": os.getenv("DB_ENGINE", "sqlite"),

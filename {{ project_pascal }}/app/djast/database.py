@@ -10,7 +10,11 @@ from djast.db.engine import build_engine
 from djast.settings import settings
 
 
-engine = build_engine(settings.DATABASES["default"], echo=settings.DEBUG)
+engine = build_engine(
+    settings.DATABASES["default"],
+    echo=settings.DB_ECHO,
+    hide_parameters=not settings.DEBUG,
+)
 async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
 
