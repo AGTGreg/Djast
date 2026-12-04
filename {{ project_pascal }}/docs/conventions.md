@@ -15,7 +15,7 @@ This project is a web application built with [Djast](https://github.com/AGTGreg/
 - **main.py** — App factory: `create_app()` sets up middleware (CORS, rate limiting), mounts the router with `APP_PREFIX`, and calls each app's `setup_app()` hook.
 - **settings.py** — Centralized Pydantic `BaseSettings` config. All env vars, auth settings, CORS, rate limits defined here. Instantiated as singleton `settings`. Never hardcode values that could change per environment.
 - **urls.py** — APIRouter aggregation point. All app routers are registered here.
-- **database.py** — AsyncSession factory and `get_async_session` FastAPI dependency. Auto-commits on success, rolls back on exception. Views never manage transactions directly.
+- **database.py** — AsyncSession factory and `get_async_session` FastAPI dependency. Commits when the endpoint returns (before the response is sent), rolls back on exception. Views never manage transactions directly.
 - **rate_limit.py** — SlowAPI rate limiter with Redis storage.
 - **db/models.py** — ORM base classes: `Base` (auto-tablename from module + class in snake_case, e.g. `auth_user`; `AsyncAttrs`), `Model` (adds int PK, Manager, instance save/update/delete), `TimestampMixin`, `Manager` (Django-style async query API: `.get()`, `.filter()`, `.create()`, `.get_or_create()`, etc. — flushes but does NOT commit, the session dependency handles that).
 - **db/engine.py** — `build_engine()` reads `settings.DATABASES` and constructs the async engine. PostgreSQL is configured in `dev.env` and in production; SQLite is available by setting `DB_ENGINE=sqlite`.
@@ -130,7 +130,7 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 - **views.py** — Thin request handlers: parse input, call business logic, return response. Keep complex logic out of views.
 - **schemas.py** — Pydantic models for request/response serialization. No business logic or database access.
 - **utils/** — Business logic, helpers, and integrations. This is where domain logic lives when it doesn't belong in models or views.
-- Keep database session management in FastAPI dependencies (`get_async_session`), not manually in views or utils.
+- Keep database session management in FastAPI dependencies (`get_async_session`), not manually in views or utils. The exception is code that runs after the response (a `BackgroundTasks` function, a streaming body, an endpoint that uses `yield`): the request's session is already committed and closed by then, so it opens its own with `djast.database.async_session_factory()` and commits it itself ([Models → Sessions](models.md#sessions)).
 - Don't mix transport concerns (HTTP status codes, request parsing) with domain logic. A utility function should not know it's being called from an endpoint.
 
 ### Performance & Async
