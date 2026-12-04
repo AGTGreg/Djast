@@ -59,13 +59,23 @@ async def test_null_is_rejected_in_a_not_null_json_column(json_entry):
         await update_record(session, entry, str(created["id"]), {"data": None})
 
 
-async def test_null_in_a_nullable_json_column_is_sql_null(json_entry):
-    """As in Django: an emptied nullable JSON field stores SQL NULL, not the JSON value null."""
+async def test_an_emptied_json_field_reaches_the_model_as_none(json_entry):
+    """None, not a SQL expression: a MutableDict column accepts it, and so does
+    a model listener that checks `is None`."""
     entry, session = json_entry
-    await create_record(session, entry, {"data": {}, "extra": None})
-    other = await create_record(session, entry, {"data": {}, "extra": {"a": 1}})
-    await update_record(session, entry, str(other["id"]), {"data": {}, "extra": None})
-    sql_nulls = await session.scalar(
-        select(func.count()).select_from(_TestJsonDoc).where(_TestJsonDoc.extra.is_(None))
+    created = await create_record(session, entry, {"data": {}, "tracked": {"a": 1}})
+    updated = await update_record(
+        session, entry, str(created["id"]), {"data": {}, "tracked": None}
     )
-    assert sql_nulls == 2
+    assert updated["tracked"] is None
+
+
+async def test_none_as_null_column_stores_sql_null(json_entry):
+    """docs/admin.md: declare JSON(none_as_null=True) to store an emptied field as SQL NULL."""
+    entry, session = json_entry
+    created = await create_record(session, entry, {"data": {}, "cleared": {"a": 1}})
+    await update_record(session, entry, str(created["id"]), {"data": {}, "cleared": None})
+    sql_nulls = await session.scalar(
+        select(func.count()).select_from(_TestJsonDoc).where(_TestJsonDoc.cleared.is_(None))
+    )
+    assert sql_nulls == 1

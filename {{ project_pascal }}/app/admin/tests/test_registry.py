@@ -10,6 +10,7 @@ import enum
 
 from sqlalchemy import JSON, String, DateTime, ForeignKey, TypeDecorator, Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -154,6 +155,8 @@ class _TestJsonDoc(Model):
     extra: Mapped[Optional[dict]] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"), nullable=True, default=None
     )
+    tracked: Mapped[Optional[dict]] = mapped_column(MutableDict.as_mutable(JSON), nullable=True)
+    cleared: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True), nullable=True)
 
 
 def test_field_type_json(fresh_registry):
@@ -182,6 +185,17 @@ def test_field_type_json_typedecorator(fresh_registry):
     entry = fresh_registry.get_model_entry("TestApp", "_TestJsonDecoratedDoc")
     types = {f.name: f.type for f in entry.fields}
     assert types["payload"] == "json"
+
+
+def test_read_schema_keeps_a_typedecorator_python_value():
+    """Only the admin's write schemas narrow JSON columns to JSON values:
+    get_schema still accepts whatever Python object a TypeDecorator returns."""
+    class Point:
+        pass
+
+    schema = _TestJsonDecoratedDoc.get_schema(exclude={"id"})
+    point = Point()
+    assert schema.model_validate({"payload": point}).payload is point
 
 
 # ---------------------------------------------------------------------------
