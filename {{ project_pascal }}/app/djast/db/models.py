@@ -151,7 +151,7 @@ class Manager(Generic[T]):
 
         Note: This method flushes to the database but does NOT commit.
         When used with FastAPI's `get_async_session` dependency, the session
-        commits automatically on successful request completion.
+        commits automatically when the endpoint returns.
         If using outside of the dependency injection context, you must call
         `await session.commit()` manually.
 

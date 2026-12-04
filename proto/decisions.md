@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-010 — get_async_session itself commits before the response, for every caller (2026-12-03)
+**Status:** standing
+**Decision:** `get_async_session` becomes a plain dependency over a private generator taken with `scope="function"`. Every `Depends(get_async_session)`, in Djast or in a project, with or without a scope, shares one session per request, which commits when the endpoint returns and before the response is sent. No call site changes. Replaces DEC-007's mechanism (a `scope="function"` at each of Djast's own sites). Task A5.
+**Why:** Building DEC-007 showed a conflict with it. FastAPI caches a dependency per request by callable and scope (checked in FastAPI 0.149.0's source and by a probe), so `Depends(get_async_session)` and `Depends(get_async_session, scope="function")` in one request give two sessions. `get_current_user` is shared with project endpoints, so DEC-007 would have handed any project endpoint written the usual way a second session: changes to the loaded user would be silently left uncommitted. The wrapper makes that impossible, and probes showed it keeps `dependency_overrides[get_async_session]` working (all test fixtures use it) and works at the FastAPI floor 0.135.1. Wider effect, for the owner to accept at PR review: project endpoints also commit before the response, and anything written to the session after the response starts (background tasks, streaming bodies, teardown of a project's own yield dependency) is lost; `docs/models.md` says so.
+**Alternatives considered:** DEC-007 as written plus a `SessionDep` alias at all 23 sites and in the docs: still silently wrong for the plain spelling FastAPI's docs teach. Docs only (D2's other option): leaves G16 in Djast's own endpoints.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-009 — Generated projects commit dev.env.example and git-ignore dev.env (2026-12-03)
 **Status:** standing
 **Decision:** The secrets task writes `dev.env.example` (with the `GENERATE_ME` placeholders) before it fills `dev.env`, and the generated `.gitignore` ignores `dev.env`. A teammate who clones a project copies the example to `dev.env` and fills it in. Task A3 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md).
@@ -21,7 +29,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-007 — Djast's own write endpoints commit before the response is sent (2026-12-03)
-**Status:** standing
+**Status:** replaced by DEC-010
 **Decision:** Djast's own endpoints that write get their session with `scope="function"`, so the commit runs when the endpoint returns, before the response goes out. `docs/models.md` teaches the same for application endpoints. Task A5 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md).
 **Why:** The owner approved recommendation D2 on 2026-12-03. With a request-scoped yield dependency the response can leave before the dependency's commit, so a client can receive "201 Created" before the row exists and a follow-up request may not see it (finding G16, seen downstream in dev logs; A5 reproduces it first). Django developers expect a write to be durable once the response arrives. What would change our mind: a test showing the installed FastAPI already commits before sending.
 **Alternatives considered:** Change the docs only and leave Djast's endpoints as they are.

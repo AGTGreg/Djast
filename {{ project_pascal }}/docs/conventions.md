@@ -15,7 +15,7 @@ This project is a web application built with [Djast](https://github.com/AGTGreg/
 - **main.py** — App factory: `create_app()` sets up middleware (CORS, rate limiting), mounts the router with `APP_PREFIX`, and calls each app's `setup_app()` hook.
 - **settings.py** — Centralized Pydantic `BaseSettings` config. All env vars, auth settings, CORS, rate limits defined here. Instantiated as singleton `settings`. Never hardcode values that could change per environment.
 - **urls.py** — APIRouter aggregation point. All app routers are registered here.
-- **database.py** — AsyncSession factory and `get_async_session` FastAPI dependency. Auto-commits on success, rolls back on exception. Views never manage transactions directly.
+- **database.py** — AsyncSession factory and `get_async_session` FastAPI dependency. Commits when the endpoint returns (before the response is sent), rolls back on exception. Views never manage transactions directly.
 - **rate_limit.py** — SlowAPI rate limiter with Redis storage.
 - **db/models.py** — ORM base classes: `Base` (auto-tablename from module + class in snake_case, e.g. `auth_user`; `AsyncAttrs`), `Model` (adds int PK, Manager, instance save/update/delete), `TimestampMixin`, `Manager` (Django-style async query API: `.get()`, `.filter()`, `.create()`, `.get_or_create()`, etc. — flushes but does NOT commit, the session dependency handles that).
 - **db/engine.py** — `build_engine()` reads `settings.DATABASES` and constructs the async engine. PostgreSQL is configured in `dev.env` and in production; SQLite is available by setting `DB_ENGINE=sqlite`.
