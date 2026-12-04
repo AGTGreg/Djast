@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-011 — Rate limits count in process memory while Redis is down (2026-12-04)
+**Status:** standing
+**Decision:** A `RATE_LIMIT_MEMORY_FALLBACK` setting, on by default, is passed to slowapi as `in_memory_fallback_enabled`. With the limiter's Redis down, rate-limited endpoints keep serving and keep limiting, counted per process; slowapi logs a warning and moves back to Redis once it answers. `build_limiter` also removes the handler slowapi adds that drops its log records, so the warning shows without any logging setup. Replaces DEC-008's mechanism (`swallow_errors`, setting `RATE_LIMIT_FAIL_OPEN`). Task B2.
+**Why:** B2's test showed DEC-008 does not work. In slowapi 0.1.10, a decorated endpoint answers 500 with `swallow_errors=True` too: after the swallowed storage error the decorator reads `request.state.view_rate_limit`, which was never set (probe: 500 on all five calls). The in-memory fallback serves (probe: 200, 200, 200, 429) and still throttles, which is closer to D3's intent than serving without limits. Cost: with N worker processes a client can make up to N times the limit during the outage; `docs/security.md` says so. What would change our mind: a slowapi release that fixes `swallow_errors`, or a need to share counts across processes during an outage.
+**Alternatives considered:** `swallow_errors` as DEC-008 decided: still 500. Both flags together: same result as the fallback alone (probe). Catching the storage error in Djast's own middleware: more code for the same outcome.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-010 — get_async_session itself commits before the response, for every caller (2026-12-03)
 **Status:** standing
 **Decision:** `get_async_session` becomes a plain dependency over a private generator taken with `scope="function"`. Every `Depends(get_async_session)`, in Djast or in a project, with or without a scope, shares one session per request, which commits when the endpoint returns and before the response is sent. No call site changes. Replaces DEC-007's mechanism (a `scope="function"` at each of Djast's own sites). Task A5.
@@ -21,7 +29,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-008 — Rate limits fail open when Redis is unreachable (2026-12-03)
-**Status:** standing
+**Status:** replaced by DEC-011
 **Decision:** A `RATE_LIMIT_FAIL_OPEN` setting, on by default, is passed to slowapi as `swallow_errors`. With Redis down, rate-limited endpoints serve requests without limits instead of answering 500. Task B2 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md).
 **Why:** The owner approved recommendation D3 on 2026-12-03. The limiter is built with no `swallow_errors` today (`app/djast/rate_limit.py:6-10`), so a Redis outage turns every rate-limited endpoint into a 500 (finding G17, as reported; B2 reproduces it first). A rate limit is a throttle, not an access check. A project that wants fail-closed turns the setting off.
 **Alternatives considered:** Default off, which keeps today's 500s. No setting at all.

@@ -249,6 +249,8 @@ All auth endpoints are rate-limited via SlowAPI with Redis storage. Limits are p
 
 Adjust limits in settings based on your traffic patterns. Rate limiting uses a separate Redis database (`RATE_LIMIT_REDIS_URL`, default: `redis://redis:6379/2`) to isolate it from session/token storage.
 
+If that Redis is unreachable, the limiter counts in each process's memory instead and logs a warning; it checks Redis again from time to time and switches back once it answers (`RATE_LIMIT_MEMORY_FALLBACK`, default: on). While it counts in memory, each worker process counts on its own, so with two workers a client can make up to twice the limit. Set `RATE_LIMIT_MEMORY_FALLBACK=0` to answer 500 instead while Redis is down.
+
 ---
 
 ## CORS Configuration

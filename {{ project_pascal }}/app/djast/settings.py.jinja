@@ -52,6 +52,8 @@ class Settings(BaseSettings):
 
     REDIS_URL: str = "redis://redis:6379/1"
     RATE_LIMIT_REDIS_URL: str = "redis://redis:6379/2"
+    # With that Redis unreachable: count in process memory (True) or answer 500 (False).
+    RATE_LIMIT_MEMORY_FALLBACK: bool = True
 
     # Proxy headers (Granian behind Nginx/reverse proxy)
     # Trusted hosts for X-Forwarded-For / X-Forwarded-Proto headers.
