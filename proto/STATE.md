@@ -6,9 +6,8 @@
 
 ## Next
 
-1. Close the B2 (`wf_a6b57e6d-41a`) and D1 (`wf_b9ef77c1-0e8`) reviews: fix forward any upheld finding on its branch and merge up.
-2. Confirm the stack-tip suite (SQLite and Postgres, both auth modes) is green.
-3. Check `gh auth status` (AGTGreg), push every branch, open the stacked PRs (base = previous branch; PR #9 is the plan, the base of the stack). Do not tag `v0.2.0`.
+1. Check `gh auth status` (AGTGreg), push every branch, open the stacked PRs (base = previous branch; PR #9 is the plan, the base of the stack). Do not tag `v0.2.0`.
+2. After the owner merges the stack: the real Dokploy deploy, then tag `v0.2.0` (owner's go-ahead).
 
 ## Goal
 
@@ -33,7 +32,7 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - `master` = 6fd0517 (PR #8: proto workspace live, excluded from generated projects). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it. PR #8 needs no release tag: generated projects are unchanged.
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
-- Round 2 done on local stacked branches, not pushed: A1–A5, B1–B2, C1–C6, D1 (real Dokploy deploy still open). Stack from C3 up: `fix/admin-json-field` 30024f3 → `fix/admin-writes-no-500` f6b1cc6 → `feat/api-docs-switch` 14777cb → `test/smoke-list` 67c3613 → `fix/session-commit-timing` aa3ecda → `fix/sql-echo-params` 64261d4 → `fix/rate-limit-fail-open` 1b92143 → `fix/dokploy-compose` (D1 543a362 + logs). Branches below C3 unchanged.
+- Round 2 done on local stacked branches, not pushed: A1–A5, B1–B2, C1–C6, D1 (real Dokploy deploy still open). Stack from C3 up: `fix/admin-json-field` 30024f3 → `fix/admin-writes-no-500` f6b1cc6 → `feat/api-docs-switch` 14777cb → `test/smoke-list` 67c3613 → `fix/session-commit-timing` aa3ecda → `fix/sql-echo-params` 64261d4 → `fix/rate-limit-fail-open` 019c453 → `fix/dokploy-compose` (D1 543a362, 8cae9fe + logs). Branches below C3 unchanged.
 - Owner to accept at PR review: DEC-010 (project endpoints also commit before the response) and DEC-011 (in-memory rate-limit fallback instead of DEC-008's `swallow_errors`, which does not work in slowapi 0.1.10).
 
 ## Waiting on
