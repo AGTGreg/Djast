@@ -130,7 +130,7 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 - **views.py** — Thin request handlers: parse input, call business logic, return response. Keep complex logic out of views.
 - **schemas.py** — Pydantic models for request/response serialization. No business logic or database access.
 - **utils/** — Business logic, helpers, and integrations. This is where domain logic lives when it doesn't belong in models or views.
-- Keep database session management in FastAPI dependencies (`get_async_session`), not manually in views or utils.
+- Keep database session management in FastAPI dependencies (`get_async_session`), not manually in views or utils. The exception is code that runs after the response (a `BackgroundTasks` function, a streaming body, an endpoint that uses `yield`): the request's session is already committed and closed by then, so it opens its own with `djast.database.async_session_factory()` and commits it itself ([Models → Sessions](models.md#sessions)).
 - Don't mix transport concerns (HTTP status codes, request parsing) with domain logic. A utility function should not know it's being called from an endpoint.
 
 ### Performance & Async
