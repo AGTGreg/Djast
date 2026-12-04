@@ -22,9 +22,11 @@
 # Setup:
 #   1. Create a new Docker Compose project in Dokploy
 #   2. Paste or link this compose file
-#   3. Fill in prod.env.example and paste its values into Dokploy's
-#      Environment tab. Dokploy writes them to .env next to this file,
-#      which every service reads (a change needs Save, then Deploy).
+#   3. Copy prod.env.example to prod.env (git-ignored), fill in the copy,
+#      and paste its values into Dokploy's Environment tab. Never commit the
+#      filled-in values. Dokploy writes them to .env next to this file: db,
+#      app and the taskiq services read it, and compose takes the ${...}
+#      values below from it (a change needs Save, then Deploy).
 #   4. Set the domain for the "nginx" service in Dokploy (port 80)
 #   5. Enable Let's Encrypt SSL in Dokploy's domain settings
 #   6. Deploy
@@ -90,7 +92,7 @@ services:
       default:
         aliases:
           # nginx's upstream; unique per project on Dokploy's shared network
-          - {{ project_slug | replace('_', '-') }}-app
+          - {{ project_host }}-app
     env_file:
       - .env
     volumes:
