@@ -1,4 +1,4 @@
-"""Engine defaults: no SQL echo, and bound values kept out of error messages."""
+"""Engine defaults: no SQL echo, and SQLAlchemy's listing of bound values kept out of error messages."""
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError

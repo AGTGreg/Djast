@@ -231,7 +231,7 @@ DB_PASSWORD=mypassword
 
 The engine is built once at startup in `djast/database.py`. SQLite uses `aiosqlite`, PostgreSQL uses `asyncpg`. Both are fully async.
 
-Set `DB_ECHO=1` to print every SQL statement and its values to stdout; it is off by default, in dev too. With `DEBUG` off, the message of a failed statement leaves out its bound values (SQLAlchemy's `hide_parameters`), so password hashes and tokens stay out of the logs. With `DEBUG` on, the values are shown to help debugging.
+Set `DB_ECHO=1` to print every SQL statement to stdout; it is off by default, in dev too. With `DEBUG` off, SQLAlchemy leaves the bound values out of its echo output and out of the message of a failed statement (`hide_parameters`); with `DEBUG` on, it shows them to help debugging. This covers only SQLAlchemy's own listing of the values: the database driver's error text can still quote one (asyncpg does for a value it cannot convert), so do not count on it to keep secrets out of the logs.
 
 ---
 
