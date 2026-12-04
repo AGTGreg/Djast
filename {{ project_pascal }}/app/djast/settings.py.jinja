@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     APP_PREFIX: str = "/api/v1"
 
     DEBUG: bool = True
+    # Interactive API docs (/docs, /redoc, /openapi.json). Off unless switched on.
+    API_DOCS_ENABLED: bool = False
     TIME_ZONE: str = "UTC"
 
     DATABASES: dict = {

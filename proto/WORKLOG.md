@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 22:25 — C5: API docs off unless API_DOCS_ENABLED is set [tags: core, docs]
+**Done:** P6 applied and adapted (G10): `API_DOCS_ENABLED` (default off) in `settings.py.jinja`; `main.py` serves `/docs`, `/redoc`, `/openapi.json` only when on. `djast/tests/test_api_docs.py` checks the class default and both directions (fails on the old `main.py`). `dev.env.jinja` switches it on (so `dev.env.example` too), `prod.env.example.jinja` has it commented out; `docs/production-deployment.md` Environment Reference and `quickstart.md` updated. Generated instance: 200 on all three with dev.env, 404 without. Suite green on SQLite, both modes (django 304/1, email 296/9).
+**Open state:** Reviews running: C5 (run `wf_dda62630-06b`) and the C3 fix (run `wf_70bf20d4-d60`). Branch `feat/api-docs-switch` moved to the C4 tip before this commit (it held no own commits). Branches local, not pushed.
+**Commits:** 1541775
+
 ## 2026-12-03 22:10 — C3 review: JSON schema type, nulls, linter; merged up [tags: admin, core, docs]
 **Done:** C3 review (run `wf_bf4c5ee9-a25`) findings fixed forward on `fix/admin-json-field`: `get_schema` types JSON columns as `JsonValue`, not `python_type` (dict on SQLAlchemy 2.0, object on 2.1; on 2.0.58 lists and strings failed, now the full suite passes there too); NOT NULL JSON rejects null ("Input should not be null", shown under the field); an emptied nullable JSON field stores SQL NULL; no lint mark on an empty editor; `docs/admin.md` corrected. Browser-checked on Postgres. Merged into `fix/admin-writes-no-500` with a merge commit (logged hashes kept). Suite green on SQLite and Postgres, both modes, on both tips (merged: django 301/1, email 293/9). Callable defaults parked in `proto/IDEAS.md`.
 **Open state:** Review of c055d00 (run `wf_70bf20d4-d60`) running. Branches local, not pushed.
