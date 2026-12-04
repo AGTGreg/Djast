@@ -31,7 +31,7 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - `master` = 6fd0517 (PR #8: proto workspace live, excluded from generated projects). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it. PR #8 needs no release tag: generated projects are unchanged.
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
-- Round 2 tasks done so far (local stacked branches, not pushed): A1.
+- Round 2 tasks done so far (local stacked branches, not pushed): A1, A2.
 
 ## Waiting on
 

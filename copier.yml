@@ -13,8 +13,10 @@ _exclude:
   # default. The project's own docs live in {{ project_pascal }}/docs/.
   - "/docs"
   - "/LICENSE.md"
-  - ".claude/"
-  - ".specs/"
+  # No trailing slash on directory patterns: "x/" excludes the contents but
+  # still creates an empty x/ in every generated project (DEC-002).
+  - ".claude"
+  - ".specs"
   - "Makefile"
   - "__pycache__/"
   - "*.pyc"
@@ -31,7 +33,7 @@ _exclude:
   # Root .gitignore only (leading / = root-relative);
   # the project .gitignore inside {{ project_pascal }}/ is preserved
   - "/.gitignore"
-  - ".git/"
+  - ".git"
 
 _tasks:
   - "python3 {{ project_pascal }}/_generate_secrets.py && rm {{ project_pascal }}/_generate_secrets.py"
@@ -51,7 +53,9 @@ project_slug:
 project_pascal:
   type: str
   help: "PascalCase project folder name"
-  default: "{{ project_name | title | replace(' ', '') | replace('-', '') | replace('_', '') }}"
+  # Capitalise the first letter of each word and keep the rest as typed:
+  # "GameHub" stays GameHub ("title" would give Gamehub), "my-blog_app" -> MyBlogApp.
+  default: "{% for w in project_name.replace('-', ' ').replace('_', ' ').split() %}{{ w[0] | upper }}{{ w[1:] }}{% endfor %}"
   when: false
 
 project_description:

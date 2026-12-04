@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 20:40 — A2: folder name keeps inner capitals; no empty .git [tags: template]
+**Done:** `copier.yml`: `project_pascal` default capitalises each word's first letter only (B1; "GameHub" was `Gamehub/`); `.git/`, `.claude/`, `.specs/` lose the trailing slash that left an empty folder (B2, same mechanism as DEC-002). Generates for three names checked. Review workflow: no finding upheld. `proto/IDEAS.md` still lists the empty `.git/` idea: for the owner's sweep when the Milestone completes.
+**Open state:** Branch `fix/copier-output`, not pushed.
+**Commits:** 3871b44
+
 ## 2026-12-03 20:05 — A1: generated projects stop shipping CLAUDE.md and CHANGELOG.md [tags: template, docs]
 **Done:** DEC-006 built. Deleted `{{ project_pascal }}/CLAUDE.md.jinja` and `CHANGELOG.md`; rules moved to `docs/conventions.md`; `docs/testing.md` fixture table fixed (B5); `README.md.jinja` holds the one docs index; `AGENTS.md` and `copier.yml` comments updated. Review workflow (3 lenses, 3 skeptics each): 1 finding upheld (a duplicate Documentation section), fixed before commit.
 **Open state:** Branch `fix/stop-shipping-agent-files` (stacked on `docs/fix-plan-round-2`), not pushed.
