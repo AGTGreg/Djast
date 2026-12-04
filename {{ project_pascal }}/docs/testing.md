@@ -12,6 +12,23 @@ docker compose exec app python -m pytest -k signup
 
 ---
 
+## Smoke tests
+
+`app/smoke_tests.txt` lists a few Djast tests that cover the framework's main
+paths: health checks, app discovery, the task queue, email, login and token
+refresh, and the admin API. Run them with your own app's tests while you work:
+
+```bash
+docker compose exec app sh -c 'python -m pytest -q $(grep -v "^#" smoke_tests.txt) myapp/tests'
+```
+
+`sh -c` makes the `grep` run inside the container, where the file sits next to
+the tests.
+
+Run the full suite, in both auth modes, before you consider the work done.
+
+---
+
 ## Shared fixtures
 
 Defined in `app/conftest.py`, available to every test under `app/`:

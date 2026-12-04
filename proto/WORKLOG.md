@@ -4,6 +4,17 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-04 10:23 — C3 second fix, merged up; C5/C6 reviews closed [tags: admin, docs]
+**Done:** Review of c055d00 (run `wf_70bf20d4-d60`) upheld 2 regressions: JSON typing in `get_schema` broke read schemas (TypeDecorator objects, JSON null), and `null()` broke MutableDict columns and listeners. Fixed in 90a5b6d: `get_schema` restored; JSON types and the null rule live in the admin write schema only (`registry.py`); None passes through, `docs/admin.md` points to `JSON(none_as_null=True)` for SQL NULL. New tests fail on c055d00; admin tests pass on SQLAlchemy 2.0.58 too. Merged up C4 f0bafdb, C5 8603e86, C6 6516bbe. C5 review (`wf_dda62630-06b`): nothing upheld. C6 review (`wf_14aba76b-033`): nothing upheld by majority; its 1-of-2 point (conventions.md still demanded the full suite after every change) fixed in 7d3d800. C6 tip suite green on SQLite and Postgres, both modes (django 306/1, email 298/9).
+**Open state:** Not yet reviewed: 90a5b6d; C5's completeness lens and C6's correctness lens (both failed on a usage limit). A5 work stashed, suite green, not committed. Branches local, not pushed.
+**Commits:** 90a5b6d, 7d3d800; merges f0bafdb, 8603e86, 6516bbe
+
+## 2026-12-03 22:21 — C6: smoke test list [tags: docs]
+**Done:** P7 (G6): `app/smoke_tests.txt` with the 18 Djast test ids from the downstream list (its project-specific header replaced); `docs/testing.md` → "Smoke tests" gives the inner-loop command (`sh -c`, so the `grep` runs in the container). Generated instance: all 18 ids collect; the documented command with a throwaway `myapp` passes in both auth modes (18 passed each). Stage C done.
+**Correction:** the C5 entry's time is wrong: its commit was 22:16, not 22:25.
+**Open state:** Reviews running: C3 fix (`wf_70bf20d4-d60`), C5 (`wf_dda62630-06b`), C6 (`wf_14aba76b-033`). C6 was committed on `feat/api-docs-switch` by mistake; that branch was moved back to 6b0f2d7 and `test/smoke-list` holds C6 (no commit rewritten). Branches local, not pushed.
+**Commits:** 560b382
+
 ## 2026-12-03 22:25 — C5: API docs off unless API_DOCS_ENABLED is set [tags: core, docs]
 **Done:** P6 applied and adapted (G10): `API_DOCS_ENABLED` (default off) in `settings.py.jinja`; `main.py` serves `/docs`, `/redoc`, `/openapi.json` only when on. `djast/tests/test_api_docs.py` checks the class default and both directions (fails on the old `main.py`). `dev.env.jinja` switches it on (so `dev.env.example` too), `prod.env.example.jinja` has it commented out; `docs/production-deployment.md` Environment Reference and `quickstart.md` updated. Generated instance: 200 on all three with dev.env, 404 without. Suite green on SQLite, both modes (django 304/1, email 296/9).
 **Open state:** Reviews running: C5 (run `wf_dda62630-06b`) and the C3 fix (run `wf_70bf20d4-d60`). Branch `feat/api-docs-switch` moved to the C4 tip before this commit (it held no own commits). Branches local, not pushed.
