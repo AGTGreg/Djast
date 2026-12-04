@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-04 10:23 — C3 second fix, merged up; C5/C6 reviews closed [tags: admin, docs]
+**Done:** Review of c055d00 (run `wf_70bf20d4-d60`) upheld 2 regressions: JSON typing in `get_schema` broke read schemas (TypeDecorator objects, JSON null), and `null()` broke MutableDict columns and listeners. Fixed in 90a5b6d: `get_schema` restored; JSON types and the null rule live in the admin write schema only (`registry.py`); None passes through, `docs/admin.md` points to `JSON(none_as_null=True)` for SQL NULL. New tests fail on c055d00; admin tests pass on SQLAlchemy 2.0.58 too. Merged up C4 f0bafdb, C5 8603e86, C6 6516bbe. C5 review (`wf_dda62630-06b`): nothing upheld. C6 review (`wf_14aba76b-033`): nothing upheld by majority; its 1-of-2 point (conventions.md still demanded the full suite after every change) fixed in 7d3d800. C6 tip suite green on SQLite and Postgres, both modes (django 306/1, email 298/9).
+**Open state:** Not yet reviewed: 90a5b6d; C5's completeness lens and C6's correctness lens (both failed on a usage limit). A5 work stashed, suite green, not committed. Branches local, not pushed.
+**Commits:** 90a5b6d, 7d3d800; merges f0bafdb, 8603e86, 6516bbe
+
 ## 2026-12-03 22:21 — C6: smoke test list [tags: docs]
 **Done:** P7 (G6): `app/smoke_tests.txt` with the 18 Djast test ids from the downstream list (its project-specific header replaced); `docs/testing.md` → "Smoke tests" gives the inner-loop command (`sh -c`, so the `grep` runs in the container). Generated instance: all 18 ids collect; the documented command with a throwaway `myapp` passes in both auth modes (18 passed each). Stage C done.
 **Correction:** the C5 entry's time is wrong: its commit was 22:16, not 22:25.
