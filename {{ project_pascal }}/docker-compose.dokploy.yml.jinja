@@ -22,10 +22,19 @@
 # Setup:
 #   1. Create a new Docker Compose project in Dokploy
 #   2. Paste or link this compose file
-#   3. Add your prod.env variables in Dokploy's environment settings
+#   3. Fill in prod.env.example and paste its values into Dokploy's
+#      Environment tab. Dokploy writes them to .env next to this file,
+#      which every service reads (a change needs Save, then Deploy).
 #   4. Set the domain for the "nginx" service in Dokploy (port 80)
 #   5. Enable Let's Encrypt SSL in Dokploy's domain settings
 #   6. Deploy
+#   7. After the first deploy, and after any deploy with new migrations, run
+#      `python manage.py migrate` in the app container (Dokploy does not).
+#
+# Dokploy re-clones the repo on every deploy, so the nginx config is baked
+# into its image (nginx/Dockerfile.dokploy) rather than bind-mounted.
+# nginx reaches the app through a project-unique alias, because Dokploy's
+# network is shared with other projects' containers.
 # =============================================================================
 
 services:
@@ -35,7 +44,7 @@ services:
     expose:
       - "5432"
     env_file:
-      - prod.env
+      - .env
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -77,8 +86,13 @@ services:
         condition: service_healthy
     expose:
       - "8000"
+    networks:
+      default:
+        aliases:
+          # nginx's upstream; unique per project on Dokploy's shared network
+          - {{ project_slug | replace('_', '-') }}-app
     env_file:
-      - prod.env
+      - .env
     volumes:
       - app_static:/vol/app/static
       - app_media:/vol/app/media
@@ -104,7 +118,7 @@ services:
       redis:
         condition: service_healthy
     env_file:
-      - prod.env
+      - .env
     volumes:
       - app_static:/vol/app/static
       - app_media:/vol/app/media
@@ -130,7 +144,7 @@ services:
       redis:
         condition: service_healthy
     env_file:
-      - prod.env
+      - .env
     volumes:
       - app_static:/vol/app/static
       - app_media:/vol/app/media
@@ -146,21 +160,31 @@ services:
           memory: 256M
 
   nginx:
-    image: "nginx:1.27-alpine"
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile.dokploy
     depends_on:
       app:
         condition: service_healthy
     expose:
       - "80"
     volumes:
-      - ./nginx/nginx.dokploy.conf:/etc/nginx/conf.d/default.conf:ro
       - app_static:/vol/app/static:ro
       - app_media:/vol/app/media:ro
+    networks:
+      - default
+      - dokploy-network
+    labels:
+      - traefik.docker.network=dokploy-network
     restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 128M
+
+networks:
+  dokploy-network:
+    external: true
 
 volumes:
   db_data:
