@@ -9,9 +9,10 @@ from __future__ import annotations
 import enum
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import Field, create_model
+from pydantic import AfterValidator, Field, JsonValue, create_model
+from pydantic_core import PydanticCustomError
 from sqlalchemy import inspect as sa_inspect
 
 from djast.db.models import ColumnMeta
@@ -100,6 +101,36 @@ def _enum_options(col: ColumnMeta) -> list[str] | None:
     if isinstance(col.python_type, type) and issubclass(col.python_type, enum.Enum):
         return [member.value for member in col.python_type]
     return None
+
+
+def _reject_json_null(value: Any) -> Any:
+    if value is None:
+        raise PydanticCustomError("json_null", "Input should not be null")
+    return value
+
+
+# Any JSON value except null: the admin type of a NOT NULL JSON column.
+_NotNullJson = Annotated[JsonValue, AfterValidator(_reject_json_null)]
+
+
+def _admin_json_fields(model_class: type, exclude: set[str]) -> dict[str, Any]:
+    """Admin write types for JSON columns: any JSON value, null only if nullable.
+
+    `get_schema` types a JSON column from SQLAlchemy's python_type: dict on
+    2.0 (so lists and strings fail), object on 2.1 (so null passes a NOT
+    NULL column). Only the admin's write schemas are overridden; read
+    schemas from `get_schema` keep what a TypeDecorator returns.
+    """
+    fields: dict[str, Any] = {}
+    for col in model_class.columns_meta(exclude):
+        if not col.is_json:
+            continue
+        if col.nullable:
+            fields[col.name] = (JsonValue, None)
+        else:
+            default = col.default_value if col.default_value is not None else ...
+            fields[col.name] = (_NotNullJson, default)
+    return fields
 
 
 def _get_pk_names(model_class: type) -> tuple[str, ...]:
@@ -235,6 +266,13 @@ class AdminSite:
         base_schema = model_class.get_schema(
             exclude=schema_exclude,
         )
+        json_fields = _admin_json_fields(model_class, schema_exclude)
+        if json_fields:
+            base_schema = create_model(
+                f"{model_class.__name__}AdminSchema",
+                __base__=base_schema,
+                **json_fields,
+            )
         if is_user:
             write_schema = create_model(
                 f"{model_class.__name__}AdminWrite",
