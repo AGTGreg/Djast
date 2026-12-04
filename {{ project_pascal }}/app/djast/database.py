@@ -38,8 +38,9 @@ async def get_async_session(
     Commits when the endpoint returns, before the response is sent, so a
     client never gets a 201 for a row it cannot read yet. Rolls back if the
     endpoint raises. Writes made to it after the response starts are never
-    committed: a background task or a streaming body opens its own session
-    with `async_session_factory()`.
+    committed: a background task, a streaming body or an endpoint that uses
+    `yield` (its body runs after the commit) opens its own session with
+    `async_session_factory()`.
 
     A plain function over the scoped generator, so `Depends(get_async_session)`
     with or without a scope gives every dependency of a request the same
