@@ -2,12 +2,11 @@ from __future__ import annotations
 import re
 
 from dataclasses import dataclass
-from typing import Annotated, Any, Optional, Self, TypeVar, Generic, TYPE_CHECKING, Sequence
+from typing import Any, Optional, Self, TypeVar, Generic, TYPE_CHECKING, Sequence
 from datetime import datetime
 
 from pydantic import create_model
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import JSON, DateTime, TypeDecorator, exists as sa_exists, func, inspect, select, delete as sa_delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession
@@ -24,16 +23,6 @@ if TYPE_CHECKING:
     from sqlalchemy.sql import Select
 
 T = TypeVar("T", bound="Base")
-
-
-def _reject_json_null(value: Any) -> Any:
-    if value is None:
-        raise PydanticCustomError("json_null", "Input should not be null")
-    return value
-
-
-# Any JSON value except null: the schema type of a NOT NULL JSON column.
-_NotNullJson = Annotated[JsonValue, AfterValidator(_reject_json_null)]
 
 
 @dataclass
@@ -482,14 +471,9 @@ class Model(Base):
         fields = {}
 
         for col in cls.columns_meta(exclude):
-            if col.is_json:
-                # Any JSON value. Not python_type: SQLAlchemy 2.0 gives dict,
-                # 2.1 gives object, so lists and strings would depend on it.
-                python_type = JsonValue if col.nullable else _NotNullJson
-            else:
-                python_type = (
-                    Optional[col.python_type] if col.nullable else col.python_type
-                )
+            python_type = (
+                Optional[col.python_type] if col.nullable else col.python_type
+            )
 
             if col.nullable:
                 default = None

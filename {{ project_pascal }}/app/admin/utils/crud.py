@@ -5,7 +5,7 @@ import math
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete as sa_delete, func, null, or_, select
+from sqlalchemy import delete as sa_delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from admin.utils.registry import ModelAdminEntry
@@ -142,17 +142,6 @@ async def get_record(
 # Create / Update / Delete
 # ---------------------------------------------------------------------------
 
-def _json_none_as_sql_null(entry: ModelAdminEntry, clean: dict[str, Any]) -> None:
-    """Store an emptied JSON field as SQL NULL, as Django does.
-
-    SQLAlchemy writes None in a JSON column as the JSON value null, which
-    `IS NULL` does not match. Only a nullable column gets here with None.
-    """
-    for f in entry.fields:
-        if f.type == "json" and f.name in clean and clean[f.name] is None:
-            clean[f.name] = null()
-
-
 async def create_record(
     session: AsyncSession,
     entry: ModelAdminEntry,
@@ -162,7 +151,6 @@ async def create_record(
     model = entry.model_class
     validated = entry.write_schema.model_validate(data)
     clean = validated.model_dump(exclude_unset=True)
-    _json_none_as_sql_null(entry, clean)
 
     if entry.is_user_model:
         password = clean.pop("password")
@@ -194,7 +182,6 @@ async def update_record(
 
     validated = entry.update_schema.model_validate(data)
     clean = validated.model_dump(exclude_unset=True)
-    _json_none_as_sql_null(entry, clean)
 
     if clean:
         for key, value in clean.items():
