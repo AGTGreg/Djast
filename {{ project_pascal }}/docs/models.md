@@ -164,7 +164,7 @@ Use `get_async_session` as a dependency. It gives the endpoint an `AsyncSession`
 
 The commit happens before the response is sent, so a client that gets "201 Created" can read the new row at once. Every `Depends(get_async_session)` in one request, including the one inside `get_current_user`, gets the same session.
 
-By the time the response starts, the session has been committed and closed, and anything written to it afterwards is never committed. Code that runs later (a `BackgroundTasks` function, a `StreamingResponse` body, the teardown of your own `yield` dependency) opens its own session with `async with async_session_factory() as session:` (from `djast.database`) and commits it itself.
+By the time the response starts, the session has been committed and closed, and anything written to it afterwards is never committed. Code that runs later (a `BackgroundTasks` function, a `StreamingResponse` body, the teardown of your own `yield` dependency) opens its own session with `async with async_session_factory() as session:` (from `djast.database`) and commits it itself. So does an endpoint that itself uses `yield` to stream JSON lines or server-sent events: its whole body runs after the commit.
 
 ```python
 from fastapi import APIRouter, Depends
