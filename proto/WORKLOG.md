@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-04 21:40 — Round 2 pushed; stacked PRs #10–#23 opened [tags: workspace]
+**Done:** Pushed the 14 round 2 branches to origin as AGTGreg. Opened PRs #10 (A1) → #23 (D1), each based on the branch below it; #10 sits on #9 (the plan). Each PR body states its task, what changed, what was checked and the review outcome; #20 and #22 ask the owner to decide on DEC-010 and DEC-011; #23 names the open real Dokploy deploy. Private-name sweep of master..fix/dokploy-compose and the PR bodies: no hits. `v0.2.0` not tagged.
+**Open state:** PRs await owner review and merge in order with merge commits. The repo does not delete merged branches, so the owner deletes each merged branch to move the next PR's base to `master`. Real Dokploy deploy not done. DEC-010 and DEC-011 not yet accepted.
+**Commits:** none (push and PRs only; last log commit b2315b1)
+
 ## 2026-12-04 21:15 — B2 and D1 reviews closed; stack-tip suite green [tags: core, deploy, template, docs]
 **Done:** Stack-tip suite at b3c3602 green on SQLite and Postgres, both modes (django 316/1, email 308/9). B2 review (`wf_a6b57e6d-41a`): 1 finding upheld by two lenses. Removing slowapi's handler also prints one "ratelimit ... exceeded" line with the client IP per 429 (probe confirmed); documented in `docs/security.md` and the comment (019c453, merged 6f56883); kept, not filtered: projects with logging configured got these lines before, and access logs already carry the IP. D1 review (`wf_b9ef77c1-0e8`): 3 upheld. Step 3 sent secrets into the tracked `prod.env.example`; the alias broke for names like "[Beta] App" or "Foo;Bar"; the header said every service reads `.env`. Fixed in 8cae9fe: hidden copier variable `project_host` (a-z, 0-9, hyphens), checked on nine names. Project-name validation parked in `proto/IDEAS.md`.
 **Open state:** Suite after 8cae9fe green on SQLite, both modes (316/1, 308/9); alias renders in both Dokploy files. Real Dokploy deploy: owner, before `v0.2.0`. Owner to accept DEC-010 and DEC-011 at PR review. Branches local, not pushed.
