@@ -15,7 +15,8 @@ Security behavior is controlled by the `DEBUG` setting. Set `DEBUG=false` in pro
 | Cookie `Secure` flag | Off (works over HTTP) | On (HTTPS only) |
 | CORS origins | Localhost variants auto-populated | Empty list (must be configured explicitly) |
 | CORS credentials | Allowed | Disabled (unless explicitly enabled) |
-| Database query logging | Enabled (`echo=True`) | Disabled |
+| SQL echo to stdout | Off unless `DB_ECHO=1` | Off unless `DB_ECHO=1` |
+| Bound values in SQLAlchemy's database error messages and echo | Shown | Left out (`hide_parameters`) |
 | CSRF cookie (if used) | Sent over HTTP | Sent only over HTTPS |
 
 ### What you must configure for production
@@ -301,7 +302,8 @@ All settings are in `app/djast/settings.py`, overridable via environment variabl
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `DEBUG` | `true` | Development mode — controls cookies, CORS, logging |
+| `DEBUG` | `true` | Development mode — controls cookies, CORS, and whether SQLAlchemy shows bound values |
+| `DB_ECHO` | `false` | Print every SQL statement to stdout |
 | `SECRET_KEY` | *(template value — rejected at startup)* | JWT signing key. Must be unique and secret; the app refuses to start while it is a template default |
 | `CSRF_COOKIE_NAME` | `"csrf_token"` | Name of the CSRF cookie |
 | `CSRF_HEADER_NAME` | `"X-CSRF-Token"` | Expected header name for CSRF token |

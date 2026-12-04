@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-04 10:34 — B1: DB_ECHO; SQL values hidden unless DEBUG [tags: core, docs]
+**Done:** G19/G26: `DB_ECHO` (default off) drives engine echo instead of `DEBUG`; `build_engine(..., hide_parameters=True)` by default, app engine `hide_parameters=not settings.DEBUG`; `docs/models.md` documents both. `djast/tests/test_database.py` (4 tests) fails on the old code, including a failed statement whose message carried its value. Dev app log: no SQL lines. Suite green on SQLite and Postgres, both modes (django 312/1, email 304/9). C5 review closed: nothing upheld (completeness lens rerun).
+**Open state:** Reviews running: B1, A5, 90a5b6d, C6's correctness lens. Branches local, not pushed.
+**Commits:** ae4cbe8
+
 ## 2026-12-04 10:29 — A5: session commits before the response; G14 documented [tags: core, docs]
 **Done:** G16 reproduced (no row at `http.response.start`), then fixed in `djast/database.py`: `get_async_session` is a plain dependency over a `scope="function"` generator, so every spelling shares one session that commits before the response (DEC-010, replaces DEC-007: per-site scopes would give mixed spellings two sessions, proven by a probe). No call sites changed; overrides still work; FastAPI 0.135.1 floor probed. G14 probed on SQLAlchemy 2.0.58 and 2.1.9: savepoint ends fire `after_commit`/`after_rollback`; documented in `docs/models.md` with timing and the closed-session limit. Real path on the dev app: signup→login, change-password saved. Suite green on SQLite and Postgres, both modes (django 308/1, email 300/9). Installed: fastapi 0.149.0, SQLAlchemy 2.1.9, starlette 1.10.0. Stage A done.
 **Open state:** A5 review (run started after this commit) running; reviews of 90a5b6d and the two failed C5/C6 lenses running. DEC-010 widens D2 (project endpoints commit before the response too): owner to accept at PR review. Branches local, not pushed.
