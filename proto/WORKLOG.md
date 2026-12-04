@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 19:38 — C1: reproducible admin build [tags: admin]
+**Done:** P4 applied: `app/admin/frontend/src/index.css` excludes `build_output/` from Tailwind's sources (B10). A class planted only in the old build leaked into the new CSS without the line, not with it; two builds give the same names, equal to the committed `build_output/` (unchanged). Host Node v24.11.0, `npm ci`. One-line change verified by that experiment, so no review workflow.
+**Open state:** Branch `fix/admin-build-reproducible`, not pushed.
+**Commits:** 37241ed
+
 ## 2026-12-03 19:35 — A4: quickstart, admin update, deploy notes [tags: docs]
 **Done:** `quickstart.md` step 1 generates with copier (B7); `docs/admin.md` routes table matches `admin/views.py`, update is PUT with every required field (G24); `docs/production-deployment.md` notes the first-`up` static volume race (G13) and basic auth blocking the admin, with an nginx exemption example (G30). Review workflow: no findings from any of the three lenses. Generated at this point: `MyProject/` with `dev.env.example`; suite green (django 288 passed/1 skipped, email 280/9).
 **Open state:** Branch `docs/quickstart-and-deploy`, not pushed.
