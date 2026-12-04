@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 20:05 — A1: generated projects stop shipping CLAUDE.md and CHANGELOG.md [tags: template, docs]
+**Done:** DEC-006 built. Deleted `{{ project_pascal }}/CLAUDE.md.jinja` and `CHANGELOG.md`; rules moved to `docs/conventions.md`; `docs/testing.md` fixture table fixed (B5); `README.md.jinja` holds the one docs index; `AGENTS.md` and `copier.yml` comments updated. Review workflow (3 lenses, 3 skeptics each): 1 finding upheld (a duplicate Documentation section), fixed before commit.
+**Open state:** Branch `fix/stop-shipping-agent-files` (stacked on `docs/fix-plan-round-2`), not pushed.
+**Commits:** 1e34539
+
 ## 2026-12-03 19:05 — Owner approved the round 2 plan; Milestone set [tags: workspace]
 **Done:** Owner took D1–D6 as recommended: DEC-007 (write endpoints commit before the response), DEC-008 (rate limits fail open), DEC-009 (`dev.env.example`). First Milestone = plan stages A–D + `v0.2.0` (`proto/STATE.md`). Plan states the execution order and stacked branches; host Node v24.11.0 for admin builds (owner did not choose).
 **Open state:** Implementation starts on stacked branches off `docs/fix-plan-round-2`.
