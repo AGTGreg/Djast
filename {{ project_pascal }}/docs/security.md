@@ -252,6 +252,8 @@ Adjust limits in settings based on your traffic patterns. Rate limiting uses a s
 
 If that Redis is unreachable, the limiter counts in each process's memory instead and logs a warning; it checks Redis again from time to time and switches back once it answers (`RATE_LIMIT_MEMORY_FALLBACK`, default: on). While it counts in memory, each worker process counts on its own, so with two workers a client can make up to twice the limit. Set `RATE_LIMIT_MEMORY_FALLBACK=0` to answer 500 instead while Redis is down.
 
+slowapi's log messages reach stderr even when the project configures no logging. Besides the fallback warning, that is one warning per rejected request, with the client's IP (`ratelimit 5 per 1 minute (203.0.113.7) exceeded at endpoint: /api/v1/auth/token`), the same address the server's access log already records. To drop those lines, add a `logging.Filter` to the `slowapi` logger.
+
 ---
 
 ## CORS Configuration

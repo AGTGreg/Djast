@@ -20,7 +20,8 @@ def build_limiter(storage_uri: str, memory_fallback: bool) -> Limiter:
     )
     # slowapi adds a handler that drops every record to its logger, which
     # also stops Python's last-resort stderr output. Remove it so its
-    # warnings show like any other library's.
+    # warnings show like any other library's: the fallback warning, and one
+    # "ratelimit ... exceeded" line with the client IP per rejected request.
     limiter.logger.handlers = [
         h for h in limiter.logger.handlers if type(h).__name__ != "BlackHoleHandler"
     ]
