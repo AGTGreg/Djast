@@ -4,6 +4,21 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 22:10 — C3 review: JSON schema type, nulls, linter; merged up [tags: admin, core, docs]
+**Done:** C3 review (run `wf_bf4c5ee9-a25`) findings fixed forward on `fix/admin-json-field`: `get_schema` types JSON columns as `JsonValue`, not `python_type` (dict on SQLAlchemy 2.0, object on 2.1; on 2.0.58 lists and strings failed, now the full suite passes there too); NOT NULL JSON rejects null ("Input should not be null", shown under the field); an emptied nullable JSON field stores SQL NULL; no lint mark on an empty editor; `docs/admin.md` corrected. Browser-checked on Postgres. Merged into `fix/admin-writes-no-500` with a merge commit (logged hashes kept). Suite green on SQLite and Postgres, both modes, on both tips (merged: django 301/1, email 293/9). Callable defaults parked in `proto/IDEAS.md`.
+**Open state:** Review of c055d00 (run `wf_70bf20d4-d60`) running. Branches local, not pushed.
+**Commits:** c055d00, merge 55e5a7a
+
+## 2026-12-03 21:56 — C4 review: 422 detail drops input; Starlette floor [tags: admin]
+**Done:** C4 review workflow upheld 2 findings, fixed forward: the 422 detail also leaves out `input` (datetimes, Decimals or a record are not always JSON, and it echoed submitted values); the model-validator test now uses datetimes and fails on 594d240. `requirements.txt` floors `starlette>=0.48.0` (first release with `HTTP_422_UNPROCESSABLE_CONTENT`). Two pre-existing misleading admin answers parked in `proto/IDEAS.md`. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9). Closes the C4 review.
+**Open state:** C3 review (run `wf_bf4c5ee9-a25`) upheld 9 findings: the JSON schema type depends on the SQLAlchemy minor version (2.0.x types it `dict`), and an empty editor saves JSON null into NOT NULL columns. Fix on `fix/admin-json-field` next, then merge it up the stack. Branches local, not pushed.
+**Commits:** 7bebabf
+
+## 2026-12-03 21:13 — C4: admin writes never 500; 422 constant renamed [tags: admin]
+**Done:** P5 applied: delete and bulk delete inside `_handle_write_errors` (ValueError → 400, blocked by a foreign key → 409, B9); 422 details without ctx/url (B12); `HTTP_422_UNPROCESSABLE_CONTENT` (B4). The 5 new tests fail on the old `views.py`. Postgres real path with a throwaway RESTRICT FK: 409 for both deletes. A field validator's error now serialises, so C3's listener case is a 422 from here on. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9); warnings 6 → 1.
+**Open state:** C3 and C4 review workflows running (runs `wf_bf4c5ee9-a25`, and C4's). Branches local, not pushed.
+**Commits:** 594d240
+
 ## 2026-12-03 21:05 — C3: admin json field type and JSON editor [tags: admin, core, docs]
 **Done:** P1 + P3 rebuilt on C2's fixes (G1): `ColumnMeta.is_json` (also a TypeDecorator over JSON; its test failed first), `json` admin type, lazy CodeMirror editor, parse-on-save, compact list, three pinned deps; `docs/admin.md` notes the number round trip. Browser check found a P3 bug: a new record's editor showed `""`; fixed (empty editor). Suite green on SQLite and Postgres, both modes (django 293/1, email 285/9). `wip/c3-json-field` squashed in and deleted.
 **Open state:** C3 review workflow (run `wf_bf4c5ee9-a25`) running. A listener's Pydantic `ValidationError` returns 500 until C4 (B12), seen in the browser. Branches local, not pushed.

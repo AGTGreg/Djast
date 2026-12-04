@@ -663,3 +663,76 @@ async def test_update_rejects_invalid_field_type(admin_client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Delete errors: refusals are client errors with a message, never a 500
+# ---------------------------------------------------------------------------
+
+def _refuse(exc: Exception):
+    async def refuse(*_args, **_kwargs):
+        raise exc
+    return refuse
+
+
+@pytest.mark.parametrize("endpoint", ["delete", "bulk-delete"])
+async def test_delete_refused_by_the_model_returns_400(admin_client, monkeypatch, endpoint):
+    import admin.views
+    client, mode = admin_client
+    user_id, token = await _create_admin_user(client, mode)
+    monkeypatch.setattr(admin.views, "delete_record", _refuse(ValueError("Still needed by the order flow.")))
+    monkeypatch.setattr(admin.views, "bulk_delete_records", _refuse(ValueError("Still needed by the order flow.")))
+    headers = {"Authorization": f"Bearer {token}"}
+    if endpoint == "delete":
+        resp = await client.delete(f"{_admin_prefix()}/Auth/User/{user_id}/", headers=headers)
+    else:
+        resp = await client.post(f"{_admin_prefix()}/Auth/User/bulk-delete/", json={"ids": [user_id]}, headers=headers)
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Still needed by the order flow."
+
+
+@pytest.mark.parametrize("endpoint", ["delete", "bulk-delete"])
+async def test_delete_blocked_by_a_reference_returns_409(admin_client, monkeypatch, endpoint):
+    import admin.views
+    from sqlalchemy.exc import IntegrityError
+    client, mode = admin_client
+    user_id, token = await _create_admin_user(client, mode)
+    blocked = IntegrityError("DELETE ...", {}, Exception("violates foreign key constraint"))
+    monkeypatch.setattr(admin.views, "delete_record", _refuse(blocked))
+    monkeypatch.setattr(admin.views, "bulk_delete_records", _refuse(blocked))
+    headers = {"Authorization": f"Bearer {token}"}
+    if endpoint == "delete":
+        resp = await client.delete(f"{_admin_prefix()}/Auth/User/{user_id}/", headers=headers)
+    else:
+        resp = await client.post(f"{_admin_prefix()}/Auth/User/bulk-delete/", json={"ids": [user_id]}, headers=headers)
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "This record is still used by other records."
+
+
+def test_write_errors_from_a_model_validator_are_json():
+    """A ValueError raised in a Pydantic model_validator lands in the error's
+    ctx as an exception object, and its input holds Python values (here
+    datetimes, as a listener validating a record would see them); the 422
+    detail must still be plain JSON."""
+    import json
+    from datetime import datetime
+    from fastapi import HTTPException
+    from pydantic import BaseModel, model_validator
+
+    from admin.views import _handle_write_errors
+
+    class Range(BaseModel):
+        low: datetime
+        high: datetime
+
+        @model_validator(mode="after")
+        def _order(self):
+            if self.low > self.high:
+                raise ValueError("low must not be above high")
+            return self
+
+    with pytest.raises(HTTPException) as exc:
+        with _handle_write_errors():
+            Range(low=datetime(2026, 1, 2), high=datetime(2026, 1, 1))
+    assert exc.value.status_code == 422
+    assert "low must not be above high" in json.dumps(exc.value.detail)
