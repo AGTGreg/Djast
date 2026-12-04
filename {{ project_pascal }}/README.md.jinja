@@ -6,6 +6,17 @@ By **{{ author_name }}**
 {% endif %}
 ## Quick Start
 
+On a fresh clone, create your own `dev.env` first. It holds secrets and is not
+in the repository. Copy the template, then replace `GENERATE_ME` in
+`SECRET_KEY`, `DB_PASSWORD` and `POSTGRES_PASSWORD`. `SECRET_KEY` gets one
+generated value; the two passwords share a second one. The app refuses to start
+while `SECRET_KEY` or `DB_PASSWORD` is still `GENERATE_ME`.
+
+```bash
+cp dev.env.example dev.env
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # run twice: SECRET_KEY, then both passwords
+```
+
 ```bash
 # Start the development server
 docker compose up --build
