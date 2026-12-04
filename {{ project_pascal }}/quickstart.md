@@ -6,9 +6,13 @@ Build a simple blog API with Posts and Authors in 10 minutes.
 
 ## 1. Setup
 
+Djast is a [Copier](https://copier.readthedocs.io/) template: you generate a
+project from it, you don't clone it.
+
 ```bash
-git clone https://github.com/AGTGreg/Djast.git
-cd Djast
+pip install copier
+copier copy --trust gh:AGTGreg/Djast blog   # asks for the project name
+cd blog/MyProject                           # the name in PascalCase: "My Project" -> MyProject
 docker compose up --build
 ```
 

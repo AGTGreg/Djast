@@ -79,16 +79,16 @@ The admin API is mounted at `{APP_PREFIX}/admin`. All endpoints except `/admin/c
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/admin/login` | Admin login (verifies staff status) |
+| POST | `/admin/login/` | Admin login (verifies staff status) |
 | GET | `/admin/config/` | Auth mode config for the login form |
 | GET | `/admin/schema/` | Full registry schema (apps, models, fields) |
 | GET | `/admin/{app}/{model}/` | Paginated list with search and sort |
-| GET | `/admin/{app}/{model}/{pk}` | Single record detail |
+| GET | `/admin/{app}/{model}/{pk}/` | Single record detail |
 | POST | `/admin/{app}/{model}/` | Create a record |
-| PATCH | `/admin/{app}/{model}/{pk}` | Update a record |
-| DELETE | `/admin/{app}/{model}/{pk}` | Delete a record |
-| POST | `/admin/{app}/{model}/bulk-delete` | Bulk delete (max 500) |
-| POST | `/admin/{app}/{model}/{pk}/set-password` | Change password (user models only) |
+| PUT | `/admin/{app}/{model}/{pk}/` | Update a record. Not a partial update: send every required field (a missing one is a 422); optional fields left out keep their value |
+| DELETE | `/admin/{app}/{model}/{pk}/` | Delete a record |
+| POST | `/admin/{app}/{model}/bulk-delete/` | Bulk delete (max 500) |
+| POST | `/admin/{app}/{model}/{pk}/set-password/` | Change password (user models only) |
 
 ---
 

@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 19:35 — A4: quickstart, admin update, deploy notes [tags: docs]
+**Done:** `quickstart.md` step 1 generates with copier (B7); `docs/admin.md` routes table matches `admin/views.py`, update is PUT with every required field (G24); `docs/production-deployment.md` notes the first-`up` static volume race (G13) and basic auth blocking the admin, with an nginx exemption example (G30). Review workflow: no findings from any of the three lenses. Generated at this point: `MyProject/` with `dev.env.example`; suite green (django 288 passed/1 skipped, email 280/9).
+**Open state:** Branch `docs/quickstart-and-deploy`, not pushed.
+**Commits:** 68fe2a5
+
 ## 2026-12-03 19:35 — A3: dev.env.example committed, dev.env ignored [tags: template, docs]
 **Done:** DEC-009 built. `_generate_secrets.py` writes `dev.env.example` before filling `dev.env`, only on a fresh copy (an automated security review flagged that a re-run over a filled `dev.env` would copy real secrets into it; guarded and tested), and its anchored patterns leave the commented `# DB_PASSWORD` line alone (Q2). Generated `.gitignore` ignores `dev.env` (Q1); `prod.env.example` sets `AUTH_USER_MODEL_TYPE` (G28); README Quick Start for a fresh clone. Review workflow: 1 finding upheld 3/3 by all three lenses (README overstated the guard), fixed before commit. `proto/IDEAS.md` answers-file idea notes the update-time task.
 **Correction:** three earlier entries carry wrong times. Per their commits: "Owner approved" was by 18:49 (not 19:05), A1 18:59 (not 20:05), A2 19:01–19:14 (not 20:40).
