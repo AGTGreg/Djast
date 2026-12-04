@@ -9,3 +9,6 @@ The template has no `{{ _copier_conf.answers_file }}.jinja`, so new projects get
 
 ## Every generated project ships an empty `.git/` folder (2026-12-01)
 `copier.yml` excludes `.git/` with a trailing slash, which drops the folder's contents but not the folder — the same bug DEC-002 hit with `/proto/`. Seen in the v0.1.0 output too, so it is shipped. Fix on its own branch: `.git/` → `.git`, then regenerate and check (worklog 2026-12-01).
+
+## Bump react-router in the admin frontend (2026-12-03)
+`npm audit --omit=dev` reports two high-severity advisories against the locked `react-router` (range 6.0.0–7.18.4), present before and after P3. Own branch: bump, rebuild, browser-check the admin (worklog 2026-12-03 19:51).
