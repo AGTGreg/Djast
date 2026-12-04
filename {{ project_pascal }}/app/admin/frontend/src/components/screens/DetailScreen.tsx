@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, Trash2, Check, Key } from 'lucide-react';
 import {
@@ -15,6 +15,9 @@ import { useToast } from '../../context/ToastContext';
 import { useModal } from '../../context/ModalContext';
 import TopBar from '../layout/TopBar';
 import Spinner from '../shared/Spinner';
+
+// The JSON editor is a separate chunk, loaded only when a form has a json field.
+const JsonEditor = lazy(() => import('../shared/JsonEditor'));
 
 export default function DetailScreen() {
   const { app = '', model = '', id } = useParams();
@@ -110,6 +113,24 @@ export default function DetailScreen() {
     setError('');
     setFieldErrors({});
     const values = getFormValues();
+
+    // json fields arrive as text: parse them, and stop here on invalid JSON.
+    const jsonErrors: Record<string, string> = {};
+    for (const field of fields) {
+      if (field.type !== 'json' || !(field.name in values)) continue;
+      const text = String(values[field.name] ?? '').trim();
+      try {
+        values[field.name] = text === '' ? null : JSON.parse(text);
+      } catch (e) {
+        jsonErrors[field.name] = `Not valid JSON: ${(e as Error).message}`;
+      }
+    }
+    if (Object.keys(jsonErrors).length) {
+      setFieldErrors(jsonErrors);
+      setSaving(false);
+      showToast('Validation failed', 'error');
+      return;
+    }
 
     try {
       if (isNew) {
@@ -388,6 +409,15 @@ function FieldInput({ field, value, isNew, error }: { field: SchemaField; value:
 
   if (field.type === 'boolean') {
     return <BooleanField field={field} initialValue={!!value} />;
+  }
+
+  if (field.type === 'json') {
+    // A new record passes '' for every field; for JSON that would show "".
+    return (
+      <Suspense fallback={<div className="form-field form-field-readonly">Loading editor…</div>}>
+        <JsonEditor name={field.name} initialValue={isNew ? null : value} readOnly={!field.editable} hasError={!!error} />
+      </Suspense>
+    );
   }
 
   const inputType = field.type === 'email' ? 'email'

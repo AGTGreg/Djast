@@ -60,7 +60,11 @@ class ArticleAdmin(ModelAdmin):
 
 ### Field types
 
-Field widgets are derived from the column type: `integer`, `string`, `boolean`, `decimal`, `datetime`, `email` (any column named `email`), and `select`.
+Field widgets are derived from the column type: `integer`, `string`, `boolean`, `decimal`, `datetime`, `email` (any column named `email`), `select`, and `json`.
+
+A SQLAlchemy `JSON` column (also `JSONB`, `JSON().with_variant(JSONB(), "postgresql")`, and a `TypeDecorator` whose `impl` is `JSON`) becomes a `json` field, edited in a JSON code editor on the detail screen. The editor checks that the text is valid JSON before saving; what the JSON must contain is the model's job. Validate it in the model (e.g. a Pydantic model called from a `before_insert`/`before_update` listener): a `ValueError` or Pydantic `ValidationError` raised there is shown on the form. Any JSON value is accepted: an object, a list, a string, a number or a boolean. An empty editor saves `None`, which a column that is not nullable rejects. In a nullable column SQLAlchemy stores `None` as the JSON value `null`, which `IS NULL` does not match; declare the column `JSON(none_as_null=True)` to store SQL `NULL` instead. A variant replaces the type on its database, so it needs the flag as well: `JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")`.
+
+JSON values pass through the browser's JavaScript on the way, so two kinds of number change: a float with no fractional part comes back as an integer (`1.0` is saved as `1`), and integers above 2^53 (9007199254740992) lose precision. Saving a record sends every editable JSON field, edited or not. Keep such numbers out of JSON columns edited in the admin, or store them as strings.
 
 A column typed with a Python `Enum` becomes a `select` automatically, with the enum's member values as its options — you do not need `field_options` for it. Setting `field_options` for that column still wins, so you can narrow the choices the admin offers without changing the model. See [Enum Columns](models.md#enum-columns).
 

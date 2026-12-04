@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-03 21:05 — C3: admin json field type and JSON editor [tags: admin, core, docs]
+**Done:** P1 + P3 rebuilt on C2's fixes (G1): `ColumnMeta.is_json` (also a TypeDecorator over JSON; its test failed first), `json` admin type, lazy CodeMirror editor, parse-on-save, compact list, three pinned deps; `docs/admin.md` notes the number round trip. Browser check found a P3 bug: a new record's editor showed `""`; fixed (empty editor). Suite green on SQLite and Postgres, both modes (django 293/1, email 285/9). `wip/c3-json-field` squashed in and deleted.
+**Open state:** C3 review workflow (run `wf_bf4c5ee9-a25`) running. A listener's Pydantic `ValidationError` returns 500 until C4 (B12), seen in the browser. Branches local, not pushed.
+**Commits:** 2d1667e
+
 ## 2026-12-03 20:57 — C2 review: two misplaced errors fixed [tags: admin]
 **Done:** C2 review workflow (run `wf_81136c60-b76`) upheld 2 findings 3/3: a new user's password error and errors on a column named `body` went to the top box. Fixed forward in `DetailScreen.tsx` (the reviewers' suggested fix); browser-checked both with real backend 422s, plus a "body"-prefixed error; rebuilt (Node v24.11.0). 5 skeptic calls failed on a usage limit; their two findings were duplicates of the upheld ones. This closes the previous entry's open C2 review.
 **Open state:** C3 still half-done on `wip/c3-json-field` (see the previous entry): rebase onto this branch next. Branches local, not pushed.
