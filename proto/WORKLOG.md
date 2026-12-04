@@ -4,6 +4,16 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-04 11:15 — C3 and B1 review fixes; paused before D1 [tags: admin, core, docs]
+**Done:** Review of 90a5b6d (`wf_5da2d9da-00a`): 1 doc finding upheld 3/3. `none_as_null` on the base JSON is ignored by a `with_variant(JSONB())` column (probe: asyncpg binds `'null'`). Fixed in `docs/admin.md` (30024f3), merged up C4 f6b1cc6, C5 14777cb, C6 67c3613, A5 70ccfb7, B1 a171f81. C6 correctness lens (`wf_14aba76b-033`): nothing upheld. B1 review (`wf_819c65c6-4ad`): 3 doc findings upheld 3/3. security.md said DEBUG turns on SQL echo; DB_ECHO prints values only while DEBUG is on; `hide_parameters` does not cover the driver's own error text (probe: asyncpg quotes the value). Fixed in 46d93b4: security.md, models.md, the settings comment, and the engine and test docstrings.
+**Open state:** 46d93b4 changes only docs, comments and docstrings; suite not re-run. `fix/sql-echo-params` NOT yet merged into `fix/rate-limit-fail-open` (held back while the B2 review reads the tree). A5 review `wf_5b11ca93-d73`: result not read yet (session dir `subagents/workflows/wf_5b11ca93-d73/journal.jsonl`). B2 review running. D1 not started. Branches local, not pushed.
+**Commits:** 30024f3, 46d93b4; merges f6b1cc6, 14777cb, 67c3613, 70ccfb7, a171f81
+
+## 2026-12-04 11:08 — B2: rate limits count in process memory while Redis is down [tags: core, docs]
+**Done:** G17: with Redis down every limited endpoint answered 500. DEC-008's `swallow_errors` still answers 500 in slowapi 0.1.10 (missing `view_rate_limit`), so DEC-011 replaces it: `RATE_LIMIT_MEMORY_FALLBACK` (default on) turns on `in_memory_fallback_enabled`, which keeps serving and limiting, counted per process. `build_limiter` removes slowapi's record-dropping handler so the fallback warning reaches stderr. `docs/security.md` updated. `djast/tests/test_rate_limit_fallback.py` (4 tests; the stderr test fails without the handler fix). Dev app with Redis stopped: login 401×5 then 429, warning in the app log. Suite green on SQLite, both modes (django 316/1, email 308/9); no DB change, so no Postgres run.
+**Open state:** B2 review `wf_a6b57e6d-41a` running. DEC-011 departs from what the owner approved as D3 (`swallow_errors`): owner to accept at PR review. Branches local, not pushed.
+**Commits:** e921eb3
+
 ## 2026-12-04 10:34 — B1: DB_ECHO; SQL values hidden unless DEBUG [tags: core, docs]
 **Done:** G19/G26: `DB_ECHO` (default off) drives engine echo instead of `DEBUG`; `build_engine(..., hide_parameters=True)` by default, app engine `hide_parameters=not settings.DEBUG`; `docs/models.md` documents both. `djast/tests/test_database.py` (4 tests) fails on the old code, including a failed statement whose message carried its value. Dev app log: no SQL lines. Suite green on SQLite and Postgres, both modes (django 312/1, email 304/9). C5 review closed: nothing upheld (completeness lens rerun).
 **Open state:** Reviews running: B1, A5, 90a5b6d, C6's correctness lens. Branches local, not pushed.
