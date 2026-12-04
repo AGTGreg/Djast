@@ -1,6 +1,6 @@
 # Djast smoke tests: a short list (keep it under 20) covering the framework's
 # main paths. Run them with your feature's own tests while you work; run the
-# full suite before a release. How: docs/testing.md -> "Smoke tests".
+# full suite before you consider the work done. How: docs/testing.md -> "Smoke tests".
 djast/tests/test_health.py::test_health_liveness_returns_200
 djast/tests/test_health.py::test_health_ready_all_services_up
 djast/tests/test_health.py::test_health_endpoints_not_under_api_prefix

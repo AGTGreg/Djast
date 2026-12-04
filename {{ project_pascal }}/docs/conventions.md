@@ -162,13 +162,12 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 
 - **Read the existing code** in the affected modules before making changes.
 - **Write tests first or alongside the feature** — tests go in `<app>/tests/`. Every new endpoint needs at least: a success case, an auth/permission failure case, and an invalid input case. Every utility or model method needs unit tests covering expected behaviour and edge cases.
-- **Run the full test suite after every change**, once per auth mode:
+- **Run the smoke tests with your app's tests after every change** ([Testing → Smoke tests](testing.md#smoke-tests)), and **the full test suite before considering work done**, once per auth mode:
   ```bash
   docker compose exec app python -m pytest
   docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest
   ```
 - **Generate and apply migrations** if models changed: `python manage.py makemigrations && python manage.py migrate`
 - **Start the dev server** (`fastapi dev main.py`) and verify end-to-end. Docker: `docker compose up --build`.
-- Confirm the full test suite still passes before considering work done.
 
 Testing rules and fixtures: [Testing](testing.md).
