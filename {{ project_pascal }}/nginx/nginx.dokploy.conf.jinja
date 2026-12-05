@@ -3,8 +3,10 @@ map $http_upgrade $connection_upgrade {
     ''      close;
 }
 
+# A project-unique alias (see docker-compose.dokploy.yml): Dokploy's network
+# is shared, and a plain "app" could resolve to another project's container.
 upstream app {
-    server app:8000;
+    server {{ project_host }}-app:8000;
 }
 
 # HTTP only — Traefik (managed by Dokploy) handles SSL termination.

@@ -21,3 +21,6 @@ Set-password with a record id that cannot be cast answers 200 "Password changed 
 
 ## Keep bound values out of database driver error text too (2026-12-04)
 `hide_parameters` removes only SQLAlchemy's own listing of the values; a driver's message can still quote one. A stronger guarantee would need an error handler that scrubs the driver message before it is logged. Found by the B1 review (worklog 2026-12-04 11:15).
+
+## Validate the project name in copier.yml (2026-12-04)
+Copier accepts any project name. "Tom's Blog" fails at generation (the secrets task's shell command breaks on the quote) and "---" renders no files at all (empty folder name). A validator allowing letters, digits, spaces, hyphens and underscores would stop both. Found by the D1 review; the Dokploy alias already uses a sanitised `project_host` (worklog 2026-12-04).
