@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 15:35 — Signup: a taken email answers 400 [tags: auth]
+**Done:** Owner said fix it on this branch. `app/auth/utils/auth_backend.py` → `create_user` also refuses an email that already has an `EmailAddress` row (lowercased), with the usual "This user already exists." `auth/tests/test_views.py` → `test_signup_rejects_an_email_another_account_has`, exact and upper-case spelling, both modes. It failed first in django mode (500, both spellings). Full suite green on SQLite and Postgres, both modes (django 341/4, email 336/9).
+**Open state:** Branch `fix/oauth-linking-email-case` still not pushed: waiting on the owner's go.
+**Focus:** Owner request; not a milestone item.
+**Commits:** c0c463d
+
 ## 2026-12-07 15:16 — Docs: accounts without an email record [tags: auth, docs]
 **Done:** Owner request. `docs/auth.md` → "Account linking": two cases never link (a provider that doesn't vouch for the address; an account with no `EmailAddress` record, as `createsuperuser` and the admin make), what resend and forgot-password do for the latter, and the fix (add a verified `EmailAddress` row in the admin). `docs/admin.md`: one line after `createsuperuser` pointing there. Admin create route checked in code (`docs/admin.md` routes, `ModelAdmin` has no create switch), not tried live.
 **Open state:** Branch `fix/oauth-linking-email-case` still not pushed: waiting on the owner's go. Owner asked whether to fix the django-mode signup 500; answer pending their decision.

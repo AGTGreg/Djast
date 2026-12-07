@@ -4,6 +4,9 @@ Protocol: `AGENTS.md` → "IDEAS.md protocol" (capture format, promote/reject li
 
 ---
 
+## Fix the OAuth username example in `docs/auth.md` (2026-12-07)
+It says django-mode OAuth usernames get a numeric suffix if taken (`alice1`); `_generate_username` in `auth/utils/oauth.py` always appends `_` plus 8 hex characters. Seen while editing the linking docs (worklog 2026-12-07).
+
 ## A "connect a provider" flow for logged-in users (approach B) (2026-12-07)
 A logged-in user links Google or GitHub from their settings, so linking no longer depends on matching emails. Parked as the larger alternative to DEC-013: a new endpoint plus frontend work in every project.
 
