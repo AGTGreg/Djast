@@ -71,7 +71,8 @@ class Settings(BaseSettings):
     # Allow a short window where a refresh token that was just rotated may be
     # presented again (e.g., concurrent requests / retries). Within this
     # window, the server treats it as a duplicate and returns the replacement
-    # refresh token.
+    # refresh token. 0 turns the window off: any second use then counts as a
+    # replay and revokes every session of the user.
     REFRESH_TOKEN_REUSE_GRACE_SECONDS: int = 5
     # What is_blacklisted should return if the blacklist system is down.
     FALLBACK_IS_BLACKLISTED: bool = True

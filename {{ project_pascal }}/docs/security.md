@@ -111,6 +111,8 @@ Djast uses a two-token JWT system with multiple defense layers.
 - If a refresh token is reused after rotation:
   - Within the grace period (default: 5 seconds): The same replacement token is returned (handles concurrent requests)
   - Outside the grace period: All sessions for the user are revoked immediately (stolen token assumed)
+  - Setting `REFRESH_TOKEN_REUSE_GRACE_SECONDS` to `0` turns the grace period off: any second use of a refresh token then counts as a replay, so a retry or two tabs refreshing at the same moment can log the user out on every device.
+  - If Redis is down at the moment of the replay, the refresh tokens are still revoked, but the access tokens cannot be blacklisted: the client gets a 500, the failure is logged as an error, and access tokens already issued stay valid until they expire, up to `ACCESS_TOKEN_EXPIRE_MINUTES` (30 minutes by default). While Redis stays down, `FALLBACK_IS_BLACKLISTED` decides whether access tokens are accepted at all.
 - Tokens track `used_at`, `revoked_at`, and `replaced_by_key` for full audit trails
 
 ---
@@ -319,7 +321,7 @@ All settings are in `app/djast/settings.py`, overridable via environment variabl
 | `PASSWORD_VALIDATION_REGEX` | *(8-100 chars, mixed case, digit, special)* | Password strength regex |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Access token lifetime |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token lifetime |
-| `REFRESH_TOKEN_REUSE_GRACE_SECONDS` | `5` | Grace period for concurrent refresh requests |
+| `REFRESH_TOKEN_REUSE_GRACE_SECONDS` | `5` | Grace period for concurrent refresh requests. `0` turns it off: any second use of a refresh token revokes every session |
 | `OAUTH_CODE_TTL` | `60` | One-time OAuth authorization code TTL (seconds) |
 
 ---

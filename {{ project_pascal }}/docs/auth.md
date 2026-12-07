@@ -395,6 +395,10 @@ If a refresh token is reused after it has already been rotated:
 - Within the grace period (default: 5 seconds) — the previously issued replacement is returned. This handles concurrent requests from the same client.
 - Outside the grace period — all sessions for the user are revoked. This indicates the token was likely stolen.
 
+Setting `REFRESH_TOKEN_REUSE_GRACE_SECONDS` to `0` turns the grace period off: any second use of a refresh token then counts as a replay, so a retry or two tabs refreshing at the same moment can log the user out on every device.
+
+If Redis is down at the moment of the replay, the refresh tokens are still revoked, but the access tokens cannot be blacklisted: the client gets a 500, the failure is logged as an error, and access tokens already issued stay valid until they expire, up to `ACCESS_TOKEN_EXPIRE_MINUTES` (30 minutes by default). While Redis stays down, `FALLBACK_IS_BLACKLISTED` decides whether access tokens are accepted at all.
+
 ---
 
 ## Password Requirements
@@ -500,7 +504,7 @@ All settings are in `app/djast/settings.py` and can be overridden via environmen
 | `JWT_ALGORITHM` | `"HS256"` | JWT signing algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Access token lifetime in minutes |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token lifetime in days |
-| `REFRESH_TOKEN_REUSE_GRACE_SECONDS` | `5` | Grace period for concurrent refresh requests |
+| `REFRESH_TOKEN_REUSE_GRACE_SECONDS` | `5` | Grace period for concurrent refresh requests. `0` turns it off: any second use of a refresh token revokes every session |
 | `ALLOW_SIGNUP` | `true` | Enable/disable public registration |
 | `PASSWORD_HASHER` | `"pbkdf2_sha256"` | Password hashing algorithm |
 | `PASSWORD_VALIDATION_REGEX` | *(see above)* | Regex for password strength validation |

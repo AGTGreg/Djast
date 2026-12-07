@@ -6,8 +6,9 @@
 
 ## Next
 
-1. Owner: the real Dokploy deploy of a project generated from `master`.
-2. Then tag `v0.2.0` on `master` (owner's go-ahead).
+1. Owner: merge PR #26 (`fix/refresh-reuse-revocation`) before `v0.2.0`.
+2. Owner: the real Dokploy deploy of a project generated from `master`.
+3. Then tag `v0.2.0` on `master` (owner's go-ahead).
 
 ## Goal
 
@@ -29,11 +30,13 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Standing
 
-- `master` = 79c48ca: round 2 merged (PR #24 carried #10–#23). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
+- `master` = 01ee147: round 2 merged (PR #24 carried #10–#23, 79c48ca), then the models docs examples (PR #25). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
+- `fix/refresh-reuse-revocation` (DEC-012): refresh-token reuse keeps its revocation, logs it, and is documented for grace 0; reviewed; PR #26 open.
 
 ## Waiting on
 
+- Owner: merge PR #26.
 - Owner: the real Dokploy deploy before `v0.2.0`.

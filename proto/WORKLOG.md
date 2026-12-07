@@ -4,6 +4,24 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 13:01 — Refresh-token reuse: Redis-down note, pushed as PR #26 [tags: auth, docs]
+**Done:** Owner decided the docs state the Redis-down case. `docs/auth.md` and `docs/security.md` (replay sections): if Redis is down at the replay, the refresh tokens are still revoked, the client gets a 500, the error is logged, and issued access tokens stay valid until they expire (`ACCESS_TOKEN_EXPIRE_MINUTES`, 30 by default). Owner said go to publish: branch pushed, PR #26 opened to `master` (DEC-012).
+**Open state:** PR #26 awaiting the owner's merge, before `v0.2.0` is tagged. Projects generated from `v0.1.0` must port the change by hand.
+**Focus:** Owner request (audit fix); not a milestone item.
+**Commits:** e235436
+
+## 2026-12-07 12:57 — Refresh-token reuse: logging, access-token test, grace 0 docs [tags: auth, docs]
+**Done:** Owner's follow-ups to DEC-012, on the same branch. `app/auth/utils/auth_backend.py`: a replay logs a warning with the user id; a failed access-token blacklist logs an error with the exception type only and still answers 500; the user id is kept in a local before the commit. `auth/tests/test_views.py`: the reuse test now checks both devices' access tokens get 401 and another user's still gets 200, and both reuse tests check the log lines. `docs/auth.md`, `docs/security.md`, `settings.py.jinja`: a grace period of 0 makes any second use revoke every session. Plan checkboxes ticked, except Task 2 Step 6 (push). Checked: the log asserts failed first; removing the blacklist call made the access-token assert fail (200); suite green on SQLite and Postgres, both modes (django 318/1, email 310/9).
+**Open state:** Branch `fix/refresh-reuse-revocation` still not pushed: waiting on the owner's go to publish.
+**Focus:** Owner request (audit fix follow-ups); not a milestone item.
+**Commits:** b855d52
+
+## 2026-12-07 11:40 — Refresh-token reuse: the revocation now survives the 401 [tags: auth, docs]
+**Done:** `app/auth/utils/auth_backend.py`: on reuse of a rotated refresh token after the grace window, the user's refresh tokens are revoked, the session is committed, then Redis blacklists the access tokens, then 401 (DEC-012). Before, the request rollback undid the revocation and the active token kept refreshing. Bulk revoke extracted to `_revoke_user_refresh_tokens`. `auth/tests/test_views.py`: `real_session_client` fixture (real session, sees rollbacks); two new tests (a replay revokes every refresh token of that user and nobody else's; the revocation survives a Redis failure); the misnamed grace test renamed. `docs/models.md` and `docs/conventions.md` name the exception to "never commit". Plan: `proto/docs/fix-refresh-reuse-revocation.md`. Checked: both new tests failed first; suite green on SQLite and Postgres, both modes (django 318/1, email 310/9); live HTTP on a fresh instance: replay → 401, active token → 401 (was 200), all of the user's rows revoked. Whole-branch review: two Important fixed (plan text amended, docs); a pre-existing concurrent-refresh 401 parked in IDEAS.
+**Open state:** Branch `fix/refresh-reuse-revocation` not pushed: waiting on the owner's go to publish (the PR names the weakness). Projects generated from `v0.1.0` must port the change by hand.
+**Focus:** Owner request (auth audit fix); not a milestone item. Lands in `v0.2.0` if merged before the tag.
+**Commits:** 72ffaa3, 1309fb1, a3d78e8
+
 ## 2026-12-07 10:05 — Models docs: examples show where the session comes from [tags: docs]
 **Done:** `docs/models.md`: the query, mutation and instance-method examples now sit in endpoints that get `session` from `get_async_session`, with their imports; a line points scripts and tasks to `async_session_factory()`. The count example filtered on `is_published`, which the example `Post` lacks; now `author_id`. Checked: the doc's blocks, copied verbatim into a generated project, run as endpoints on Postgres; the import endpoint's rows are read back by the next request (no manual commit).
 **Open state:** Branch `docs/models-session-examples` (with the 09:20 log commit) not pushed.

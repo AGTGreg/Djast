@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-012 — Refresh-token reuse commits its revocation before the 401 (2026-12-07)
+**Status:** standing
+**Decision:** When a rotated refresh token is presented after the grace window, `refresh_access_token` revokes every refresh token of that user, commits the request session, then blacklists the user's access tokens in Redis, then raises `InvalidToken`. A narrow exception to "endpoints never commit" (DEC-010): a security revocation must outlive the error response. Plan: [fix-refresh-reuse-revocation.md](docs/fix-refresh-reuse-revocation.md).
+**Why:** RFC 9700 §4.14.2 says the server "will revoke the active refresh token" when an invalidated one is presented, and `docs/auth.md` / `docs/security.md` promise all sessions are revoked. The code wrote the revocation and then raised; DEC-010's session rolls back on any exception, so the revocation was undone (measured on a live instance: the active token still refreshed with 200). The commit sits in `auth_backend`, so the guarantee does not depend on how a caller handles the exception. The database write comes before Redis, so a Redis failure cannot lose it (tested). What would change our mind: a request-session design with an explicit "commit even on error" hook.
+**Alternatives considered:** Write the revocation through a second session: the request may already hold write locks from `cleanup_expired_refresh_tokens`'s DELETE, so a second connection could wait on the first (inferred from lock rules, not measured). Return the 401 instead of raising, so the endpoint "returns" and commits: the guarantee would depend on every caller, and the current view re-raises, which is how this broke.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-011 — Rate limits count in process memory while Redis is down (2026-12-04)
 **Status:** standing
 **Decision:** A `RATE_LIMIT_MEMORY_FALLBACK` setting, on by default, is passed to slowapi as `in_memory_fallback_enabled`. With the limiter's Redis down, rate-limited endpoints keep serving and keep limiting, counted per process; slowapi logs a warning and moves back to Redis once it answers. `build_limiter` also removes the handler slowapi adds that drops its log records, so the warning shows without any logging setup. Replaces DEC-008's mechanism (`swallow_errors`, setting `RATE_LIMIT_FAIL_OPEN`). Task B2.
