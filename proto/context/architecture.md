@@ -1,6 +1,6 @@
 # Architecture — Djast
 
-> Snapshot 2026-12-01 (source: codebase scan). Refresh after structural changes.
+> Snapshot 2026-12-01 (source: codebase scan); docs location updated 2026-12-07 (DEC-015). Refresh after structural changes.
 
 Baseline stack: none set. **This file records the actuals.**
 
@@ -16,13 +16,12 @@ Baseline stack: none set. **This file records the actuals.**
 
 ## Layout
 
-- **Repo root:** maintainer files only — `copier.yml`, `Makefile`, `README.md`, `LICENSE.md`, plus this workspace (`AGENTS.md`, `CLAUDE.md`, `proto/`). All are excluded from generated projects.
+- **Repo root:** maintainer files — `copier.yml`, `Makefile`, `README.md`, `LICENSE.md` — Djast's user documentation (`docs/`, DEC-015), plus this workspace (`AGENTS.md`, `CLAUDE.md`, `proto/`). All are excluded from generated projects.
 - **`{{ project_pascal }}/`** — the generated project:
   - `app/`
     - `djast/` — core: settings, CLI commands, database, health, rate limiting, taskiq
     - `auth/`, `admin/`, `templates/`
     - `conftest.py`, `main.py`, `manage.py`
-  - `docs/` and `quickstart.md`, which ship with every project
   - `nginx/`
   - three compose files: dev, prod and Dokploy
   - `*.jinja` files, rendered at generation
@@ -33,7 +32,7 @@ Baseline stack: none set. **This file records the actuals.**
 - `make dev` → test instance in `/tmp/djast-dev`; `make clean` removes it.
 - `cd /tmp/djast-dev/MyProject && docker compose up --build` — services: `db`, `redis`, `app`, `taskiq-worker`, `taskiq-scheduler`.
 - `docker compose exec app python -m pytest`, and again with `-e AUTH_USER_MODEL_TYPE=email`.
-- Production: `docker-compose.prod.yml` (nginx TLS) or `docker-compose.dokploy.yml` (Traefik) — see `{{ project_pascal }}/docs/production-deployment.md`.
+- Production: `docker-compose.prod.yml` (nginx TLS) or `docker-compose.dokploy.yml` (Traefik) — see `docs/production-deployment.md`.
 
 ## External services & APIs
 

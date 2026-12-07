@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 16:16 — Djast's user documentation moved to the repo root [tags: docs, template]
+**Done:** Owner merged PR #27 (e58e423). Then, owner's approved plan: `{{ project_pascal }}/docs/` and `quickstart.md` moved to root `docs/`, with a new index `docs/README.md` (DEC-015, replaces DEC-006's docs rule). `README.md.jinja` links each page at the generating commit (`_copier_conf.vcs_ref_hash`, else `master`) and adds "Rules that matter most". Root `README.md`, `AGENTS.md`, `copier.yml` comments, four code comments, `proto/context/architecture.md` and the OpenViking lessons follow the new paths. Checked: a fresh `make dev` project has no `docs/` or `quickstart.md`, its links carry the hash, 58 relative links resolve, the link format answers 200 on a pushed commit; suite green on SQLite, both modes (django 341/4, email 336/9).
+**Open state:** Branch `docs/move-to-root` not pushed: waiting on the owner's go. A project generated from it has 404 doc links until the commit is on GitHub.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 9eff002
+
 ## 2026-12-07 15:56 — Social login linking fix pushed as PR #27 [tags: auth, workspace]
 **Done:** Owner said go to publish. Branch `fix/oauth-linking-email-case` pushed, PR #27 opened to `master` (DEC-013, DEC-014). The PR body carries the release notes: the hand-port list for `v0.1.0` projects and the lowercase SQL, with the SQLite `lower()` caveat. Plan Task 4 Step 7 ticked.
 **Open state:** PR #27 awaiting the owner's merge, before `v0.2.0` is tagged.
