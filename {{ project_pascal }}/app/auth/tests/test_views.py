@@ -163,6 +163,30 @@ async def test_signup_rejects_same_email_in_other_case(auth_client):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("spelling", [str, str.upper])
+async def test_signup_rejects_an_email_another_account_has(auth_client, spelling):
+    client, mode, db_session = auth_client
+    email = f"taken.{secrets.token_hex(4)}@example.com"
+
+    def payload(address):
+        body = {"email": address, "password": _strong_password()}
+        if mode == "django":
+            body["username"] = f"user_{secrets.token_hex(4)}"
+        return body
+
+    first = await client.post(f"{_auth_prefix()}/signup", json=payload(email))
+    assert first.status_code == 201, first.text
+
+    second = await client.post(
+        f"{_auth_prefix()}/signup", json=payload(spelling(email)),
+    )
+    assert second.status_code == 400, second.text
+    assert second.json()["detail"] == "This user already exists."
+    rows = await auth.models.EmailAddress.objects(db_session).count(email=email)
+    assert rows == 1
+
+
+@pytest.mark.asyncio
 async def test_signup_duplicate_returns_400(auth_client):
     client, mode, _db_session = auth_client
     password = _strong_password()

@@ -516,8 +516,12 @@ async def create_user(session: AsyncSession, user_data: UserCreate) -> User:
     existing_user = await User.objects(session).get(
         **{User.USERNAME_FIELD: login_name}
     )
-
-    if existing_user:
+    # In django mode the login name is the username; the address is unique
+    # in EmailAddress, so check it here instead of failing on the insert.
+    email = User.normalize_email(getattr(user_data, "email", None))
+    if existing_user or (
+        email and await EmailAddress.objects(session).exists(email=email)
+    ):
         raise auth_exceptions.UserAlreadyExists("This user already exists.")
 
     new_user = await User.create_user(session, **user_data.model_dump())
