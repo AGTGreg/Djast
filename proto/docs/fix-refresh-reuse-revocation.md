@@ -58,7 +58,7 @@ Alternatives rejected:
 - Produces: `async def _revoke_user_refresh_tokens(session: AsyncSession, user_id: int) -> None` in `auth_backend.py`. It holds the bulk `UPDATE … SET revoked_at` and the `flush()` that `logout_user_all_devices` runs today, which now calls it.
 - Unchanged signatures: `refresh_access_token(session, refresh_token) -> tuple[str, str]`, `logout_user_all_devices(session, user_id) -> None`.
 
-- [ ] **Step 1: Add the real-session fixture, and rename the misnamed test**
+- [x] **Step 1: Add the real-session fixture, and rename the misnamed test**
 
 In `auth/tests/test_views.py`, add a fixture that uses the real `get_async_session`, with no override, bound to the test engine. Rename `test_refresh_old_refresh_token_reuse_revokes_all_tokens` to `test_refresh_reuse_within_grace_returns_the_replacement`; its body already tests that, and the old name claims the opposite.
 
@@ -79,7 +79,7 @@ async def real_session_client(db_engine, schema, auth_mode, monkeypatch):
 
 No session stays open between requests, so nothing blocks the `schema` fixture's `DROP` (lesson: `viking://resources/djast/sqlalchemy-test-fixtures-and-model-isolation.md`).
 
-- [ ] **Step 2: Write the failing test `test_refresh_reuse_after_grace_revokes_every_refresh_token`**
+- [x] **Step 2: Write the failing test `test_refresh_reuse_after_grace_revokes_every_refresh_token`**
 
 Set `settings.REFRESH_TOKEN_REUSE_GRACE_SECONDS` to `0` with `monkeypatch`, so no sleep is needed. Sign up user A, and log user A in twice (device 1 and device 2). Sign up and log in user B. Rotate device 1 once (R1 → R2), then replay R1 with `headers={"Cookie": f"refresh_token={R1}"}`. Assertions:
 
@@ -92,7 +92,7 @@ assert live_tokens(user_b_id) == 1                 # nobody else touched
 
 `live_tokens(user_id)` counts `RefreshToken` rows with `revoked_at IS NULL` for that user, read through a fresh `factory()` session. User ids come from the signup response (`user_id`). Send every refresh with an explicit `Cookie` header and read each new token from `resp.cookies`: the client's cookie jar only keeps the last login's cookie.
 
-- [ ] **Step 3: Write the failing test `test_refresh_reuse_revocation_survives_a_redis_failure`**
+- [x] **Step 3: Write the failing test `test_refresh_reuse_revocation_survives_a_redis_failure`**
 
 Same setup as Step 2 for user A, device 1 only. Before the replay, `monkeypatch` `auth.utils.auth_backend.token_blacklist.add_all_for_user` with an async function that raises `ConnectionError`. Assertions:
 
@@ -102,12 +102,12 @@ assert refresh_with_r2.status_code == 401
 assert live_tokens(user_a_id) == 0
 ```
 
-- [ ] **Step 4: Run both tests and watch them fail**
+- [x] **Step 4: Run both tests and watch them fail**
 
 Run: `docker compose exec app python -m pytest auth/tests/test_views.py -k "reuse_after_grace or survives_a_redis" -q`
 Expected: 2 failed. Step 2's test gets 200 for R2 and live tokens > 0; Step 3's has live tokens > 0.
 
-- [ ] **Step 5: Implement**
+- [x] **Step 5: Implement**
 
 Extract `_revoke_user_refresh_tokens` from `logout_user_all_devices` (same statement, same `flush()`), and have `logout_user_all_devices` call it. In `refresh_access_token`, replace the reuse branch's `await logout_user_all_devices(...)` with this order. The order is the fix:
 
@@ -122,12 +122,12 @@ raise auth_exceptions.InvalidToken("Invalid refresh token.")
 
 Add one line to `refresh_access_token`'s docstring: on reuse after the grace window, it commits `session` before raising.
 
-- [ ] **Step 6: Run the refresh tests and the whole auth suite, both modes**
+- [x] **Step 6: Run the refresh tests and the whole auth suite, both modes**
 
 Run: `docker compose exec app python -m pytest auth/tests -q` and `docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest auth/tests -q`
 Expected: all pass, including `test_refresh_reuse_within_grace_returns_the_replacement` and `test_refresh_concurrent_requests_return_same_replacement`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add "{{ project_pascal }}/app/auth/utils/auth_backend.py" "{{ project_pascal }}/app/auth/tests/test_views.py"
@@ -140,19 +140,19 @@ git commit -m "Refresh-token reuse: commit the revocation before the 401"
 - Modify: `proto/decisions.md` (DEC-012), `proto/WORKLOG.md`, `proto/STATE.md`, this file (status → `done` once merged)
 - Docs: none to change. Re-read the replay sections of `{{ project_pascal }}/docs/auth.md` and `{{ project_pascal }}/docs/security.md` and confirm they now match the code.
 
-- [ ] **Step 1: Write DEC-012** in `proto/decisions.md`, from "Decision to record" above: what, why (RFC 9700 §4.14.2, the rollback), the two rejected alternatives, owner.
+- [x] **Step 1: Write DEC-012** in `proto/decisions.md`, from "Decision to record" above: what, why (RFC 9700 §4.14.2, the rollback), the two rejected alternatives, owner.
 
-- [ ] **Step 2: Full suite, SQLite and Postgres, both auth modes**
+- [x] **Step 2: Full suite, SQLite and Postgres, both auth modes**
 
 Run the four documented commands (`{{ project_pascal }}/docs/testing.md`). Expected: same pass/skip counts as `master` plus the 2 new tests.
 
-- [ ] **Step 3: Real-path check on a fresh instance**
+- [x] **Step 3: Real-path check on a fresh instance**
 
 `make dev`, `docker compose up --build`, `python manage.py makemigrations && python manage.py migrate` in the `app` container. Then over HTTP: sign up, log in, refresh (R1 → R2), wait 7 s, replay R1 (expect 401), refresh with R2 (expect **401**, was 200). In Postgres, every `auth_refresh_token` row of that user must have `revoked_at` set.
 
-- [ ] **Step 4: Whole-branch review**, then fix forward on any finding that is upheld.
+- [x] **Step 4: Whole-branch review**, then fix forward on any finding that is upheld.
 
-- [ ] **Step 5: Log it.** Worklog entry (tags `auth`; name DEC-012; Open state: "not pushed, waiting on the owner's go to publish"). Update STATE. Add the trap to `viking://resources/djast/djast-framework-traps.md`: "A write followed by a raise inside a request is rolled back; a security write that must outlive an error response commits first (DEC-012)."
+- [x] **Step 5: Log it.** Worklog entry (tags `auth`; name DEC-012; Open state: "not pushed, waiting on the owner's go to publish"). Update STATE. Add the trap to `viking://resources/djast/djast-framework-traps.md`: "A write followed by a raise inside a request is rolled back; a security write that must outlive an error response commits first (DEC-012)."
 
 - [ ] **Step 6: Stop for the owner.** Push and open the PR only on their go. PR body:
   - The fix lands before `v0.2.0` is tagged, so it ships in `v0.2.0`.

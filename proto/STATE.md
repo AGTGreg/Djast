@@ -34,7 +34,7 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- `fix/refresh-reuse-revocation` (DEC-012): refresh-token reuse keeps its revocation; reviewed, local, not pushed.
+- `fix/refresh-reuse-revocation` (DEC-012): refresh-token reuse keeps its revocation, logs it, and is documented for grace 0; reviewed, local, not pushed.
 
 ## Waiting on
 
