@@ -71,7 +71,7 @@ async def test_an_emptied_json_field_reaches_the_model_as_none(json_entry):
 
 
 async def test_none_as_null_column_stores_sql_null(json_entry):
-    """docs/admin.md: declare JSON(none_as_null=True) to store an emptied field as SQL NULL."""
+    """Djast docs, admin.md: declare JSON(none_as_null=True) to store an emptied field as SQL NULL."""
     entry, session = json_entry
     created = await create_record(session, entry, {"data": {}, "cleared": {"a": 1}})
     await update_record(session, entry, str(created["id"]), {"data": {}, "cleared": None})

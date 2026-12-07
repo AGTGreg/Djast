@@ -4,6 +4,16 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-015 — Djast's user documentation lives in the repository, not in generated projects (2026-12-07)
+**Status:** standing
+**Decision:** The user documentation moves from `{{ project_pascal }}/docs/` and `{{ project_pascal }}/quickstart.md` to the repo root `docs/`, which `/docs` in `copier.yml` keeps out of generated projects. `docs/README.md` indexes it. A generated project ships only its `README.md`, which links each page on GitHub at the commit the project was generated from (Copier's `_copier_conf.vcs_ref_hash`, falling back to `master`) and lists the rules that matter most from `docs/conventions.md`. This replaces DEC-006's rule that the rules move into the project's `docs/`; the rest of DEC-006 stands (no `CLAUDE.md`, no `CHANGELOG.md`).
+**Why:** Owner's request, 2026-12-07: a generated project should have a clean structure, and the documentation should be public and easy to find in the repository, where future agent skills can read it. Links pinned to the generating commit keep matching the project's code after Djast changes. Cost: a generated project has no offline copy of the docs, and one generated from an unpushed local commit has dead links until that commit is pushed. What would change our mind: people or agents in generated projects missing rules that only the linked docs carry.
+**Alternatives considered:** Keep the docs in every project (DEC-006): each project carries framework docs it does not maintain. Link to `master`: the links drift from the project's code.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+---
+
 ## DEC-014 — Social login creates an account only for an address the provider vouches for; a password reset verifies the address (2026-12-07)
 **Status:** standing
 **Decision:** Replaces DEC-013's rule that a new social account may hold an address the provider is not authoritative for (unverified). Now the callback answers 400 for a new identity whose address the provider does not vouch for (in practice Google with neither a Gmail address nor `hd`), so every social account's address is verified. A completed password reset marks the user's primary address verified. Google's `email_verified` is checked only for a new identity; an already-linked identity signs in as before.
@@ -69,7 +79,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-006 — Generated projects no longer ship CLAUDE.md or CHANGELOG.md (2026-12-03)
-**Status:** standing
+**Status:** standing; its rule that the docs ship in the project replaced by DEC-015
 **Decision:** `{{ project_pascal }}/CLAUDE.md.jinja` and `{{ project_pascal }}/CHANGELOG.md` are deleted from the template. The rules they carried move into the project's `docs/` (a new `docs/conventions.md`, plus `docs/testing.md`), and the generated `README.md` takes over the docs index. This lands as task A1 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md). It replaces three things: the `AGENTS.md` hard rule that keeps the `CHANGELOG.md` seed, the convention pointer to `CLAUDE.md.jinja`, and DEC-003's sentence "The generated project's own `{{ project_pascal }}/CHANGELOG.md` is unaffected". The `AGENTS.md` lines and the `copier.yml` comments change in the A1 branch, so the rules keep matching what ships. DEC-003's body stays frozen.
 **Why:** Owner's decision, 2026-12-03, on finding B6 of a downstream findings report: a generated project should not carry these two files, and the project that reported it deleted both by hand. Consequence: a generated project has no agent rules file by default; whoever works in it reads `README.md` and `docs/`. What would change our mind: agents in generated projects repeatedly missing the docs.
 **Alternatives considered:** Keep shipping both (the rule until now). Exclude them in `copier.yml` instead of deleting them: rejected, because excluded files stay in the template as dead text to maintain.

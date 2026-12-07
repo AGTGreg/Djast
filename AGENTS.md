@@ -86,19 +86,19 @@ Everything done or claimed must be grounded in something solid — a document, a
 - **Push and use `gh` as AGTGreg.** The remote uses the `github.com-agtgreg` SSH alias; check `gh auth status` before any `gh` action.
 - **Record every change in `proto/WORKLOG.md`** per the worklog protocol. There is no framework changelog (DEC-003), and generated projects ship no `CHANGELOG.md` or `CLAUDE.md` (DEC-006).
 - **Worklog `Commits:` lines carry real short hashes.** Commit the work first, then commit the worklog entry naming that hash. Never write "(this commit)".
-- **Plans and specs go in `proto/docs/`**, whatever a skill's default path says (superpowers otherwise writes to a root `docs/superpowers/`). `copier.yml` excludes a root `/docs` as a safety net; the generated project's docs live in `{{ project_pascal }}/docs/`.
+- **Plans and specs go in `proto/docs/`**, whatever a skill's default path says (superpowers otherwise writes to a root `docs/superpowers/`). Root `docs/` is Djast's user documentation, kept out of generated projects (DEC-015); a skill's default `docs/superpowers/` path would land in it.
 - **Lessons go to OpenViking; repo facts go to `proto/memory/`.** A lesson that holds beyond this repo — a framework trap, how to work with projects built on Djast — goes to `viking://resources/djast/` through the OpenViking tools. A fact only this repo's maintainers need goes to `proto/memory/` per the memory protocol. Claude Code's auto-memory is off for this repo (`.claude/settings.local.json`).
 
 ## Working on the code
 
-The template lives in `{{ project_pascal }}/`. The repo root holds maintainer files only. Stack, layout and services: `proto/context/architecture.md`.
+The template lives in `{{ project_pascal }}/`. The repo root holds maintainer files and Djast's user documentation (`docs/`). Stack, layout and services: `proto/context/architecture.md`.
 
 - Generate a throwaway test instance from the current branch: `make dev` (writes `/tmp/djast-dev`). Edit the template, never the generated copy — the next `make dev` deletes it.
 - Run it: `cd /tmp/djast-dev/MyProject && docker compose up --build`
 - Test it in both auth modes (a pytest process runs under one mode only):
   `docker compose exec app python -m pytest`
   `docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest`
-- Postgres-backed test run and fixture rules: `{{ project_pascal }}/docs/testing.md`.
+- Postgres-backed test run and fixture rules: `docs/testing.md`.
 - Release: tags follow `vMAJOR.MINOR.PATCH`. Before 1.0, bump MINOR for features or for changes that generated projects must act on, and PATCH for fixes only (DEC-005). After the PR merges:
   `git switch master && git pull && git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`
   New projects build from the latest tag from then on. Record the release in the worklog.
@@ -267,7 +267,7 @@ Shared conventions (task rules, team maps, org context) live in external systems
 
 - **Framework lessons (OpenViking):** `viking://resources/djast/` — framework traps and template-maintenance lessons. Read the relevant file before changing `copier.yml`, the taskiq pins, settings guards or test fixtures.
 - **Project card (OpenViking):** `viking://resources/projects/djast/README.md` — history, stack, key design choices.
-- **Rules for anyone working in a generated project:** `{{ project_pascal }}/docs/conventions.md`, indexed by the project's `README.md`. It ships with every project; keep it in step with framework changes (DEC-006).
+- **Rules for anyone working in a generated project:** `docs/conventions.md`, linked from the generated `README.md` at the commit the project was generated from. That README also carries a short "Rules that matter most" list. Keep both in step with framework changes (DEC-015).
 
 ## How to work with the owner
 

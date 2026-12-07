@@ -776,7 +776,7 @@ async def refresh_access_token(
                 return access_token, replacement_jwt
         # Abuse detected: revoke all tokens for this user. The request session
         # rolls back when the endpoint raises, and the revocation must outlive
-        # this request's 401, so it is committed first (docs/models.md, Sessions).
+        # this request's 401, so it is committed first (Djast docs: models.md, Sessions).
         user_id = user.id
         await _revoke_user_refresh_tokens(session, user_id)
         await session.commit()
