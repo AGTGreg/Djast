@@ -763,8 +763,8 @@ async def refresh_access_token(
             if replacement_jwt is not None:
                 return access_token, replacement_jwt
         # Abuse detected: revoke all tokens for this user. The request session
-        # rolls back when the endpoint raises (DEC-010); the revocation must
-        # outlive this request's 401, so it is committed first (DEC-012).
+        # rolls back when the endpoint raises, and the revocation must outlive
+        # this request's 401, so it is committed first (docs/models.md, Sessions).
         await _revoke_user_refresh_tokens(session, user.id)
         await session.commit()
         await token_blacklist.add_all_for_user(user_id=user.id)
