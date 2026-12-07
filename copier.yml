@@ -58,6 +58,16 @@ project_pascal:
   default: "{% for w in project_name.replace('-', ' ').replace('_', ' ').split() %}{{ w[0] | upper }}{{ w[1:] }}{% endfor %}"
   when: false
 
+project_host:
+  type: str
+  help: "DNS-safe project name for container aliases"
+  # Only a-z, 0-9 and single hyphens: it becomes a Docker network alias and the
+  # nginx upstream host in the Dokploy files, where "[Beta] App" or "Foo;Bar"
+  # would break the YAML or the nginx config. regex_replace comes from the
+  # jinja2-ansible-filters extension Copier loads by default.
+  default: "{{ project_slug | regex_replace('[^a-z0-9]+', '-') | regex_replace('^-+|-+$', '') or 'project' }}"
+  when: false
+
 project_description:
   type: str
   help: "A short description of your project"
