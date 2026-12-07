@@ -14,6 +14,8 @@ The admin panel is a built-in back office for staff users. It provides a browser
 python manage.py createsuperuser
 ```
 
+This account gets no `EmailAddress` record, so it cannot reset its password by email or be linked to a social login until you add one ([Account linking](auth.md#account-linking)).
+
 2. Open `/admin` in the browser and sign in with a user that has `is_staff=True` or `is_superuser=True`. The login form adapts automatically to `AUTH_USER_MODEL_TYPE` (username or email).
 
 The admin panel works out of the box — no build step needed. The React frontend is pre-built and committed to the repo.

@@ -314,6 +314,11 @@ Otherwise the callback answers 400 with `An account with this email address alre
 
 `/resend-verification` works in every `EMAIL_VERIFICATION` mode, but with `"none"` signup sends no verification mail, so a frontend that wants linking offers the resend button.
 
+Two cases never link, and the steps above do not change that:
+
+- The provider doesn't vouch for the address (a Google account that is neither Gmail nor Workspace). The user keeps logging in with the password.
+- The account has no `EmailAddress` record. Accounts made with `python manage.py createsuperuser` or created in the admin panel get none. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To make such an account linkable, add an `EmailAddress` row for it in the admin panel (under Auth) with the account's address and `verified` checked. Password reset by email then works for it too.
+
 A social login creates a new account only when the provider vouches for the address. Otherwise the callback answers 400 with `Google cannot confirm who owns this email address. Sign up with a password instead.` A Google login whose email Google reports as unverified is refused with 400. A provider identity that is already linked signs in as before, whatever the state of its address.
 
 A user can have multiple OAuth providers linked. Each provider is tracked in the `OAuthAccount` model (table: `auth_o_auth_account`).
