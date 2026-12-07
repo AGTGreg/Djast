@@ -156,7 +156,8 @@ async def _fetch_google_profile(
     """Fetch user profile from Google's userinfo endpoint.
 
     Returns:
-        Dict with keys: provider_user_id, email, name, email_authoritative
+        Dict with keys: provider_user_id, email, name, email_verified,
+        email_authoritative
     """
     async with httpx.AsyncClient() as http:
         resp = await http.get(
@@ -172,15 +173,13 @@ async def _fetch_google_profile(
             "Google account has no email address."
         )
     verified = data.get("email_verified")
-    if not (verified is True or verified == "true"):
-        raise auth_exceptions.OAuthError(
-            "Google account email address is not verified."
-        )
 
     return {
         "provider_user_id": data["sub"],
         "email": email,
         "name": data.get("name", ""),
+        # Checked only for a new identity: a linked one is keyed on ``sub``.
+        "email_verified": verified is True or verified == "true",
         # Google vouches for who owns the address only for Gmail and for
         # Workspace accounts (the ``hd`` claim).
         "email_authoritative": (
@@ -195,7 +194,8 @@ async def _fetch_github_profile(
     """Fetch user profile from GitHub's user and emails endpoints.
 
     Returns:
-        Dict with keys: provider_user_id, email, name, email_authoritative
+        Dict with keys: provider_user_id, email, name, email_verified,
+        email_authoritative
     """
     headers = {
         "Authorization": f"Bearer {access_token}",
@@ -233,6 +233,7 @@ async def _fetch_github_profile(
         "provider_user_id": str(user_data["id"]),
         "email": email,
         "name": user_data.get("name") or user_data.get("login", ""),
+        "email_verified": True,
         "email_authoritative": True,
     }
 
@@ -303,6 +304,7 @@ async def handle_callback(
         provider_user_id=profile["provider_user_id"],
         email=profile["email"],
         name=profile.get("name", ""),
+        email_verified=profile["email_verified"],
         email_authoritative=profile["email_authoritative"],
     )
 
@@ -313,6 +315,7 @@ async def get_or_create_oauth_user(
     provider_user_id: str,
     email: str,
     name: str,
+    email_verified: bool,
     email_authoritative: bool,
 ) -> User:
     """Find or create a user for the given OAuth identity.
@@ -329,6 +332,8 @@ async def get_or_create_oauth_user(
         provider_user_id: The user's ID on the provider.
         email: The user's email from the provider.
         name: The user's display name from the provider.
+        email_verified: The provider says the address is verified. Required
+            for a new identity only.
         email_authoritative: The provider vouches for who owns the address.
 
     Returns:
@@ -349,6 +354,11 @@ async def get_or_create_oauth_user(
                 "Account is deactivated."
             )
         return user
+
+    if not email_verified:
+        raise auth_exceptions.OAuthError(
+            f"{provider.title()} account email address is not verified."
+        )
 
     # 2. An account already holds this address: link only when both sides
     #    prove it, else refuse (DEC-013).

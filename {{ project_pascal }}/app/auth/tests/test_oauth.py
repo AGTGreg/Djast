@@ -501,6 +501,27 @@ async def test_returning_oauth_user_with_unverified_address_still_signs_in(
 
 
 @pytest.mark.asyncio
+async def test_returning_google_user_with_unverified_email_still_signs_in(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    email = GOOGLE_PROFILE["email"]
+    user = await User.create_user(
+        db_session, **await _user_fields(mode, email, "returning_g")
+    )
+    await OAuthAccount.objects(db_session).create(
+        user_id=user.id, provider="google",
+        provider_user_id=GOOGLE_PROFILE["sub"], provider_email=email,
+    )
+
+    token = await _do_oauth_flow(
+        client, "google", profile={**GOOGLE_PROFILE, "email_verified": False},
+    )
+
+    assert await _me_id(client, token) == user.id
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("provider,profile,expected", [
     ("google", {"sub": "g-f1", "email": "fresh@gmail.com",
                 "email_verified": True, "name": "F"}, True),
