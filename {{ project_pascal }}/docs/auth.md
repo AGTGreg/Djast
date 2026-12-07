@@ -169,7 +169,8 @@ Verification status is tracked in the `EmailAddress` model (table: `auth_email_a
 
 - On signup, if the user provides an email, an `EmailAddress` record is created with `verified=False`.
 - If `EMAIL_VERIFICATION` is not `"none"`, a verification email is sent automatically.
-- OAuth users are automatically marked as verified (the provider already verified their email).
+- A social login's address is marked verified only when the provider vouches for it (see [Account linking](#account-linking)).
+- Email addresses are stored and compared in lowercase, the whole address: someone who signs up as `Jane@Example.com` logs in and resets the password as `jane@example.com`.
 
 Verification tokens are HMAC-based (no database storage). They encode the user ID and a timestamp, signed with a hash of the user's current state (password, login timestamp, verification status). This means tokens:
 - Auto-invalidate when the user's state changes (e.g., password change).
@@ -280,7 +281,7 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
 3. After the user approves, the provider redirects to `GET /api/v1/auth/oauth/google/callback` with an authorization code.
 4. Backend exchanges the code for an access token, fetches the user's profile (email, name), and either:
    - Finds an existing `OAuthAccount` link → returns that user.
-   - Finds an existing user with the same email → auto-links the OAuth identity.
+   - Finds an existing account with the same email → links the OAuth identity only when the provider vouches for the address and the account's address is verified; otherwise answers 400 ([Account linking](#account-linking)).
    - Creates a new user with an unusable password + a new `OAuthAccount` record.
 5. Backend issues JWT tokens and stores them behind a one-time authorization code in Redis (TTL: `OAUTH_CODE_TTL`, default 60 seconds).
 6. Backend redirects to `OAUTH_LOGIN_REDIRECT_URL?code={one-time-code}`. No tokens appear in the URL.
@@ -302,7 +303,16 @@ The authorization code is single-use — replaying it returns 400.
 
 ### Account linking
 
-OAuth auto-links by email. If a user signed up with `alice@example.com` via password, and later signs in with Google using the same email, the Google identity is linked to the existing account. The user can then log in with either method.
+A social login joins an existing account with the same email only when both hold:
+
+- The provider vouches for who owns the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails.
+- The account's own address is already verified.
+
+Otherwise the callback answers 400 with `An account with this email address already exists. Log in with your password, or reset it.` and creates nothing. The user logs in with the password (or resets it), verifies the address (the link in the signup mail, or `/resend-verification`), then signs in with the provider again. From then on either method works.
+
+`/resend-verification` works in every `EMAIL_VERIFICATION` mode, but with `"none"` signup sends no verification mail, so a frontend that wants linking offers the resend button.
+
+A new social account's address counts as verified only when the provider vouches for it. A Google login whose email Google reports as unverified is refused with 400. A provider identity that is already linked signs in as before.
 
 A user can have multiple OAuth providers linked. Each provider is tracked in the `OAuthAccount` model (table: `auth_o_auth_account`).
 

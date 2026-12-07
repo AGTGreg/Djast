@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-013 — Social login links to an existing account only when both sides prove the address (2026-12-07)
+**Status:** standing
+**Decision:** A new provider identity links to an existing account only when the provider is authoritative for the address (Google: a Gmail address, or a Workspace account marked with `hd`; GitHub: an address from its emails list marked verified) **and** that account's `EmailAddress` row for the address is verified. Otherwise the callback answers 400 and never creates a second account. A new social account's address is verified only when the provider is authoritative. Google logins whose email Google reports as unverified are refused. Email addresses are stored and compared in lowercase, the whole address. Plan: [fix-oauth-linking-email-case.md](docs/fix-oauth-linking-email-case.md).
+**Why:** Linking on a bare email match trusts two claims nobody checked: the local account's address (signup never proves it) and the provider's (OIDC Core §5.7: only an issuer authoritative for the address may be trusted for it; Google's guide names Gmail and `hd` as those cases). Sudhodanan & Paverd (USENIX Security 2022) describe the pre-hijacking that follows. The owner chose to keep linking where it is safe. Lowercase as django-allauth does, which tried case-preserving matching and dropped it. What would change our mind: a "connect a provider" flow for logged-in users, which would let linking stop being automatic.
+**Alternatives considered:** B, the same plus a "connect a provider" flow for logged-in users: most complete, but a new endpoint and frontend work for every project (parked in IDEAS.md). C, never link automatically (allauth's default): safest, drops the convenience the owner wants. Compare case-insensitively but keep the typed case: allauth used this and dropped it.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-012 — Refresh-token reuse commits its revocation before the 401 (2026-12-07)
 **Status:** standing
 **Decision:** When a rotated refresh token is presented after the grace window, `refresh_access_token` revokes every refresh token of that user, commits the request session, then blacklists the user's access tokens in Redis, then raises `InvalidToken`. A narrow exception to "endpoints never commit" (DEC-010): a security revocation must outlive the error response. Plan: [fix-refresh-reuse-revocation.md](docs/fix-refresh-reuse-revocation.md).
