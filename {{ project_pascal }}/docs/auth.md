@@ -169,7 +169,9 @@ Verification status is tracked in the `EmailAddress` model (table: `auth_email_a
 
 - On signup, if the user provides an email, an `EmailAddress` record is created with `verified=False`.
 - If `EMAIL_VERIFICATION` is not `"none"`, a verification email is sent automatically.
-- OAuth users are automatically marked as verified (the provider already verified their email).
+- A new social account's address is verified: one is created only when the provider vouches for the address (see [Account linking](#account-linking)).
+- A completed password reset marks the address verified, since the reset link reached the mailbox.
+- Email addresses are stored and compared in lowercase, the whole address: someone who signs up as `Jane@Example.com` logs in and resets the password as `jane@example.com`.
 
 Verification tokens are HMAC-based (no database storage). They encode the user ID and a timestamp, signed with a hash of the user's current state (password, login timestamp, verification status). This means tokens:
 - Auto-invalidate when the user's state changes (e.g., password change).
@@ -234,6 +236,7 @@ curl -X POST http://localhost:8001/api/v1/auth/reset-password \
 After a successful reset:
 - The new password must meet the same strength requirements as signup.
 - All existing sessions are revoked.
+- The address is marked verified: the reset link reached the mailbox, which proves it.
 - The reset token becomes invalid (the password hash changed, so the HMAC no longer matches).
 
 Reset tokens expire after `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` (default: 1 hour).
@@ -280,8 +283,8 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
 3. After the user approves, the provider redirects to `GET /api/v1/auth/oauth/google/callback` with an authorization code.
 4. Backend exchanges the code for an access token, fetches the user's profile (email, name), and either:
    - Finds an existing `OAuthAccount` link → returns that user.
-   - Finds an existing user with the same email → auto-links the OAuth identity.
-   - Creates a new user with an unusable password + a new `OAuthAccount` record.
+   - Finds an existing account with the same email → links the OAuth identity only when the provider vouches for the address and the account's address is verified; otherwise answers 400 ([Account linking](#account-linking)).
+   - Creates a new user with an unusable password + a new `OAuthAccount` record, only when the provider vouches for the address; otherwise answers 400.
 5. Backend issues JWT tokens and stores them behind a one-time authorization code in Redis (TTL: `OAUTH_CODE_TTL`, default 60 seconds).
 6. Backend redirects to `OAUTH_LOGIN_REDIRECT_URL?code={one-time-code}`. No tokens appear in the URL.
 7. Frontend POSTs the code to `POST /api/v1/auth/oauth/token` to receive the access token and refresh cookie.
@@ -302,7 +305,21 @@ The authorization code is single-use — replaying it returns 400.
 
 ### Account linking
 
-OAuth auto-links by email. If a user signed up with `alice@example.com` via password, and later signs in with Google using the same email, the Google identity is linked to the existing account. The user can then log in with either method.
+A social login joins an existing account with the same email only when both hold:
+
+- The provider vouches for who owns the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails.
+- The account's own address is already verified.
+
+Otherwise the callback answers 400 with `An account with this email address already exists. Log in with your password, or reset it.` and creates nothing. The user verifies the address, either by logging in with the password and using the link in the signup mail or `/resend-verification`, or by resetting the password, which verifies it too. Then they sign in with the provider again. From then on either method works.
+
+`/resend-verification` works in every `EMAIL_VERIFICATION` mode, but with `"none"` signup sends no verification mail, so a frontend that wants linking offers the resend button.
+
+Two cases never link, and the steps above do not change that:
+
+- The provider doesn't vouch for the address (a Google account that is neither Gmail nor Workspace). The user keeps logging in with the password.
+- The account has no `EmailAddress` record. Accounts made with `python manage.py createsuperuser` or created in the admin panel get none. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To make such an account linkable, add an `EmailAddress` row for it in the admin panel (under Auth) with the account's address and `verified` checked. Password reset by email then works for it too.
+
+A social login creates a new account only when the provider vouches for the address. Otherwise the callback answers 400 with `Google cannot confirm who owns this email address. Sign up with a password instead.` A Google login whose email Google reports as unverified is refused with 400. A provider identity that is already linked signs in as before, whatever the state of its address.
 
 A user can have multiple OAuth providers linked. Each provider is tracked in the `OAuthAccount` model (table: `auth_o_auth_account`).
 

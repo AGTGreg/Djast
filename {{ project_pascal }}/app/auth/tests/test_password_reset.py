@@ -84,6 +84,32 @@ async def test_forgot_password_returns_success_for_nonexistent_email(auth_client
 
 
 @pytest.mark.asyncio
+async def test_forgot_password_matches_email_in_any_case(auth_client):
+    client, mode, session = auth_client
+    signup_payload, _, resp = await _signup_user(client, mode, _strong_password())
+    email = _get_email_from_payload(signup_payload)
+
+    mock_send = AsyncMock()
+    with patch(
+        "auth.utils.auth_backend.check_email_cooldown",
+        new_callable=AsyncMock,
+    ), patch(
+        "djast.utils.email.send_template_email",
+        mock_send,
+    ):
+        resp = await client.post(
+            f"{_auth_prefix()}/forgot-password",
+            json={"email": email.upper()},
+        )
+
+    assert resp.status_code == 200
+    mock_send.assert_called_once()
+    call = mock_send.call_args
+    to = call.kwargs.get("to", call.args[1] if len(call.args) > 1 else [])
+    assert email.lower() in to
+
+
+@pytest.mark.asyncio
 async def test_forgot_password_sends_email(auth_client):
     client, mode, session = auth_client
     password = _strong_password()
@@ -170,6 +196,36 @@ async def test_reset_password_can_login_with_new_password(auth_client):
     )
     assert token_resp.status_code == 200
     assert "access_token" in token_resp.json()
+
+
+@pytest.mark.asyncio
+async def test_reset_password_verifies_the_address(auth_client, monkeypatch):
+    """The reset link reached the mailbox, so a mandatory-mode login works."""
+    from djast.settings import settings
+    from auth.models import EmailAddress
+    from auth.utils.tokens import get_password_reset_token_generator
+
+    client, mode, session = auth_client
+    signup_payload, login_form, resp = await _signup_user(client, mode)
+    user_id = resp.json()["user_id"]
+    user = await _get_user_from_db(session, user_id)
+    token = get_password_reset_token_generator().make_token(user)
+
+    new_password = _strong_password("new")
+    reset = await client.post(
+        f"{_auth_prefix()}/reset-password",
+        json={"token": token, "new_password": new_password},
+    )
+    assert reset.status_code == 200
+
+    monkeypatch.setattr(settings, "EMAIL_VERIFICATION", "mandatory")
+    login = await client.post(
+        f"{_auth_prefix()}/token",
+        data={**login_form, "password": new_password},
+    )
+    assert login.status_code == 200, login.text
+    row = await EmailAddress.objects(session).get(user_id=user_id)
+    assert row.verified is True
 
 
 @pytest.mark.asyncio

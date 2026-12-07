@@ -4,6 +4,42 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 15:56 — Social login linking fix pushed as PR #27 [tags: auth, workspace]
+**Done:** Owner said go to publish. Branch `fix/oauth-linking-email-case` pushed, PR #27 opened to `master` (DEC-013, DEC-014). The PR body carries the release notes: the hand-port list for `v0.1.0` projects and the lowercase SQL, with the SQLite `lower()` caveat. Plan Task 4 Step 7 ticked.
+**Open state:** PR #27 awaiting the owner's merge, before `v0.2.0` is tagged.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
+## 2026-12-07 15:35 — Signup: a taken email answers 400 [tags: auth]
+**Done:** Owner said fix it on this branch. `app/auth/utils/auth_backend.py` → `create_user` also refuses an email that already has an `EmailAddress` row (lowercased), with the usual "This user already exists." `auth/tests/test_views.py` → `test_signup_rejects_an_email_another_account_has`, exact and upper-case spelling, both modes. It failed first in django mode (500, both spellings). Full suite green on SQLite and Postgres, both modes (django 341/4, email 336/9).
+**Open state:** Branch `fix/oauth-linking-email-case` still not pushed: waiting on the owner's go.
+**Focus:** Owner request; not a milestone item.
+**Commits:** c0c463d
+
+## 2026-12-07 15:16 — Docs: accounts without an email record [tags: auth, docs]
+**Done:** Owner request. `docs/auth.md` → "Account linking": two cases never link (a provider that doesn't vouch for the address; an account with no `EmailAddress` record, as `createsuperuser` and the admin make), what resend and forgot-password do for the latter, and the fix (add a verified `EmailAddress` row in the admin). `docs/admin.md`: one line after `createsuperuser` pointing there. Admin create route checked in code (`docs/admin.md` routes, `ModelAdmin` has no create switch), not tried live.
+**Open state:** Branch `fix/oauth-linking-email-case` still not pushed: waiting on the owner's go. Owner asked whether to fix the django-mode signup 500; answer pending their decision.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 5e4a810
+
+## 2026-12-07 15:01 — Social login linking and email case: implemented [tags: auth, docs]
+**Done:** Plan `proto/docs/fix-oauth-linking-email-case.md` executed inline. Emails lowercased on every write and lookup (`auth/models.py`, `auth_backend.py`, `views.py`); login normalizes once, so the lockout counts all spellings together. `auth/utils/oauth.py`: GitHub uses only verified addresses; a new identity needs Google's `email_verified`; linking to an existing account needs an authoritative provider and a verified address (DEC-013). After the whole-branch review the owner decided DEC-014: no new account for an address the provider doesn't vouch for, and a completed reset verifies the address (`views.py`). Docs: `docs/auth.md`, `docs/security.md`. OpenViking lesson `web/jwt-auth-for-api-backends.md` corrected. Checked: each new test failed first. Full suite green on SQLite and Postgres, both modes (django 339/4, email 334/9). Live HTTP check: mixed-case login 200, signup in another case 400, reset mail sent to the lowercase address.
+**Open state:** Branch not pushed: waiting on the owner's go to publish (the PR names the weakness). Deferred review minors: listed in the final message to the owner, not recorded here.
+**Focus:** Owner request (audit fix); not a milestone item.
+**Commits:** ac0f730, 00d1a44, 911e895, 9bd4c71, 85a9d33, 8c1304f, 0939d83
+
+## 2026-12-07 13:41 — Plan: social login linking and email case [tags: auth]
+**Done:** Owner chose approach A (link only when it's safe) from three options. Plan written: `proto/docs/fix-oauth-linking-email-case.md` (4 tasks: lowercase emails; trust only what the provider vouches for; link only when both sides prove the address; docs, DEC-013, release notes). Sources: OIDC Core §5.7, USENIX Security 2022 pre-hijacking paper, Google's ID-token guide, GitHub emails API, allauth's email-case docs.
+**Open state:** Branch `fix/oauth-linking-email-case` (from `chore/log-pr-26-merge`), local, not pushed. Waiting on the owner's review of the plan and choice of execution method. DEC-013 is proposed in the plan, not yet recorded.
+**Focus:** Owner request (audit fix); not a milestone item.
+**Commits:** ecbb716
+
+## 2026-12-07 13:07 — PR #26 merged; branch deleted [tags: workspace, auth]
+**Done:** Owner merged PR #26 (bc14bd7): the refresh-token reuse fix (DEC-012) is on `master` and ships with `v0.2.0`. Checked the branch was fully in `master`, then deleted `fix/refresh-reuse-revocation` locally and on origin. STATE updated.
+**Open state:** This entry is on `chore/log-pr-26-merge`, not pushed; it rides with the next PR. Real Dokploy deploy and `v0.2.0` tag still open.
+**Focus:** Repo process after an owner request; not a milestone item.
+**Commits:** none besides this log (merge bc14bd7 by owner)
+
 ## 2026-12-07 13:01 — Refresh-token reuse: Redis-down note, pushed as PR #26 [tags: auth, docs]
 **Done:** Owner decided the docs state the Redis-down case. `docs/auth.md` and `docs/security.md` (replay sections): if Redis is down at the replay, the refresh tokens are still revoked, the client gets a 500, the error is logged, and issued access tokens stay valid until they expire (`ACCESS_TOKEN_EXPIRE_MINUTES`, 30 by default). Owner said go to publish: branch pushed, PR #26 opened to `master` (DEC-012).
 **Open state:** PR #26 awaiting the owner's merge, before `v0.2.0` is tagged. Projects generated from `v0.1.0` must port the change by hand.

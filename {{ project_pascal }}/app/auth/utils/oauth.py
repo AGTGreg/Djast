@@ -156,7 +156,8 @@ async def _fetch_google_profile(
     """Fetch user profile from Google's userinfo endpoint.
 
     Returns:
-        Dict with keys: provider_user_id, email, name
+        Dict with keys: provider_user_id, email, name, email_verified,
+        email_authoritative
     """
     async with httpx.AsyncClient() as http:
         resp = await http.get(
@@ -171,11 +172,19 @@ async def _fetch_google_profile(
         raise auth_exceptions.OAuthError(
             "Google account has no email address."
         )
+    verified = data.get("email_verified")
 
     return {
         "provider_user_id": data["sub"],
         "email": email,
         "name": data.get("name", ""),
+        # Checked only for a new identity: a linked one is keyed on ``sub``.
+        "email_verified": verified is True or verified == "true",
+        # Google vouches for who owns the address only for Gmail and for
+        # Workspace accounts (the ``hd`` claim).
+        "email_authoritative": (
+            email.lower().endswith("@gmail.com") or bool(data.get("hd"))
+        ),
     }
 
 
@@ -185,7 +194,8 @@ async def _fetch_github_profile(
     """Fetch user profile from GitHub's user and emails endpoints.
 
     Returns:
-        Dict with keys: provider_user_id, email, name
+        Dict with keys: provider_user_id, email, name, email_verified,
+        email_authoritative
     """
     headers = {
         "Authorization": f"Bearer {access_token}",
@@ -200,26 +210,19 @@ async def _fetch_github_profile(
         resp.raise_for_status()
         user_data = resp.json()
 
-        # Fetch verified emails
-        email = user_data.get("email", "")
-        if not email:
-            emails_resp = await http.get(
-                PROVIDER_CONFIGS["github"]["emails_url"],
-                headers=headers,
-            )
-            emails_resp.raise_for_status()
-            emails = emails_resp.json()
-            # Prefer primary verified email
-            for e in emails:
-                if e.get("primary") and e.get("verified"):
-                    email = e["email"]
-                    break
-            # Fallback to any verified email
-            if not email:
-                for e in emails:
-                    if e.get("verified"):
-                        email = e["email"]
-                        break
+        # Only addresses from the emails list that GitHub marks verified.
+        # The profile's own ``email`` field carries no verified flag.
+        emails_resp = await http.get(
+            PROVIDER_CONFIGS["github"]["emails_url"],
+            headers=headers,
+        )
+        emails_resp.raise_for_status()
+        verified = [e for e in emails_resp.json() if e.get("verified") is True]
+
+    chosen = next((e for e in verified if e.get("primary")), None)
+    if chosen is None and verified:
+        chosen = verified[0]
+    email = chosen["email"] if chosen else ""
 
     if not email:
         raise auth_exceptions.OAuthError(
@@ -230,6 +233,8 @@ async def _fetch_github_profile(
         "provider_user_id": str(user_data["id"]),
         "email": email,
         "name": user_data.get("name") or user_data.get("login", ""),
+        "email_verified": True,
+        "email_authoritative": True,
     }
 
 
@@ -299,6 +304,8 @@ async def handle_callback(
         provider_user_id=profile["provider_user_id"],
         email=profile["email"],
         name=profile.get("name", ""),
+        email_verified=profile["email_verified"],
+        email_authoritative=profile["email_authoritative"],
     )
 
 
@@ -308,12 +315,18 @@ async def get_or_create_oauth_user(
     provider_user_id: str,
     email: str,
     name: str,
+    email_verified: bool,
+    email_authoritative: bool,
 ) -> User:
     """Find or create a user for the given OAuth identity.
 
     1. If OAuthAccount exists for (provider, provider_user_id) → return linked user.
-    2. If a User with matching email exists → link OAuthAccount, return user.
-    3. Create a new User (with unusable password) + OAuthAccount.
+    2. If an account already holds the email → link only when the provider
+       is authoritative for it and the account's own address is verified;
+       otherwise refuse. Never create a second account (DEC-013).
+    3. Create a new User (with unusable password) + OAuthAccount, only when
+       the provider is authoritative for the email; otherwise refuse
+       (DEC-014).
 
     Args:
         session: The async database session.
@@ -321,6 +334,9 @@ async def get_or_create_oauth_user(
         provider_user_id: The user's ID on the provider.
         email: The user's email from the provider.
         name: The user's display name from the provider.
+        email_verified: The provider says the address is verified. Required
+            for a new identity only.
+        email_authoritative: The provider vouches for who owns the address.
 
     Returns:
         The User instance.
@@ -341,12 +357,27 @@ async def get_or_create_oauth_user(
             )
         return user
 
-    # 2. Check existing User by email — auto-link
-    user = await User.objects(session).get(email=email)
+    if not email_verified:
+        raise auth_exceptions.OAuthError(
+            f"{provider.title()} account email address is not verified."
+        )
+
+    # 2. An account already holds this address: link only when both sides
+    #    prove it, else refuse (DEC-013).
+    email_addr = await EmailAddress.objects(session).get(email=email)
+    if email_addr:
+        user = await User.objects(session).get(id=email_addr.user_id)
+    else:
+        user = await User.objects(session).get(email=email)
     if user:
         if not user.is_active:
             raise auth_exceptions.OAuthError(
                 "Account is deactivated."
+            )
+        if not (email_authoritative and email_addr and email_addr.verified):
+            raise auth_exceptions.OAuthError(
+                "An account with this email address already exists. "
+                "Log in with your password, or reset it."
             )
         await OAuthAccount.objects(session).create(
             user_id=user.id,
@@ -354,19 +385,15 @@ async def get_or_create_oauth_user(
             provider_user_id=provider_user_id,
             provider_email=email,
         )
-        # Mark email as verified (OAuth provider already verified it)
-        email_addr = await EmailAddress.objects(session).get(
-            user_id=user.id, email=email,
-        )
-        if email_addr and not email_addr.verified:
-            await email_addr.update(session, verified=True)
-        elif not email_addr:
-            await EmailAddress.objects(session).create(
-                user_id=user.id, email=email, verified=True, primary=True,
-            )
         return user
 
-    # 3. Create new user with unusable password
+    # 3. A new account only for an address the provider vouches for: else it
+    #    would hold the address against its real owner (DEC-014).
+    if not email_authoritative:
+        raise auth_exceptions.OAuthError(
+            f"{provider.title()} cannot confirm who owns this email address. "
+            "Sign up with a password instead."
+        )
     user = await _create_oauth_user(session, email, name)
     await OAuthAccount.objects(session).create(
         user_id=user.id,
@@ -374,7 +401,6 @@ async def get_or_create_oauth_user(
         provider_user_id=provider_user_id,
         provider_email=email,
     )
-    # Create verified EmailAddress (OAuth provider already verified it)
     if email:
         await EmailAddress.objects(session).create(
             user_id=user.id, email=email, verified=True, primary=True,

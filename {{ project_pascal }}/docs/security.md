@@ -289,7 +289,7 @@ OAuth providers (Google, GitHub) are disabled by default. Each provider requires
 
 This prevents token leakage via browser history, referrer headers, or server logs.
 
-**Auto-linking by email**: If a user signs up with `alice@example.com` via password, and later signs in with Google using the same email, the accounts are automatically linked. This means you trust the email verified by the OAuth provider. When `EMAIL_VERIFICATION` is set to `"mandatory"`, OAuth users are auto-verified since the provider already confirmed their email.
+**Linking by email**: A social login joins an existing account with the same email only when the provider vouches for who owns the address (Google: a Gmail address or a Workspace account; GitHub: a verified address) and the account's own address is already verified. Otherwise the callback answers 400 and creates nothing. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
 
 ---
 

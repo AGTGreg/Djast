@@ -8,6 +8,8 @@ from httpx import AsyncClient, ASGITransport
 import main
 from djast.database import get_async_session
 from djast.settings import settings
+from auth.models import EmailAddress, OAuthAccount, User
+from auth.utils import oauth
 
 from auth.tests.helpers import (
     auth_prefix as _auth_prefix,
@@ -19,7 +21,8 @@ from auth.tests.helpers import (
 # Mock profile data
 GOOGLE_PROFILE = {
     "sub": "google-user-123",
-    "email": "oauth_user@example.com",
+    "email": "oauth_user@gmail.com",
+    "email_verified": True,
     "name": "OAuth User",
 }
 
@@ -33,6 +36,16 @@ GITHUB_PROFILE = {
 GITHUB_EMAILS = [
     {"email": "github_user@example.com", "primary": True, "verified": True},
 ]
+
+SIGNUP_REFUSED = (
+    "Google cannot confirm who owns this email address. "
+    "Sign up with a password instead."
+)
+
+LINK_REFUSED = (
+    "An account with this email address already exists. "
+    "Log in with your password, or reset it."
+)
 
 
 @pytest_asyncio.fixture
@@ -103,7 +116,7 @@ async def oauth_disabled_client(db_session, schema, auth_mode):
 # Helper to mock an OAuth callback flow
 # ---------------------------------------------------------------------------
 
-def _mock_google_oauth():
+def _mock_google_oauth(profile: dict = GOOGLE_PROFILE):
     """Return patches that mock a complete Google OAuth flow."""
     mock_client = MagicMock()
     mock_client.fetch_token = AsyncMock(return_value={
@@ -113,12 +126,14 @@ def _mock_google_oauth():
     mock_http_resp = MagicMock()
     mock_http_resp.status_code = 200
     mock_http_resp.raise_for_status = MagicMock()
-    mock_http_resp.json.return_value = GOOGLE_PROFILE
+    mock_http_resp.json.return_value = profile
 
     return mock_client, mock_http_resp
 
 
-def _mock_github_oauth():
+def _mock_github_oauth(
+    profile: dict = GITHUB_PROFILE, emails: list = GITHUB_EMAILS,
+):
     """Return patches that mock a complete GitHub OAuth flow."""
     mock_client = MagicMock()
     mock_client.fetch_token = AsyncMock(return_value={
@@ -128,12 +143,12 @@ def _mock_github_oauth():
     mock_user_resp = MagicMock()
     mock_user_resp.status_code = 200
     mock_user_resp.raise_for_status = MagicMock()
-    mock_user_resp.json.return_value = GITHUB_PROFILE
+    mock_user_resp.json.return_value = profile
 
     mock_emails_resp = MagicMock()
     mock_emails_resp.status_code = 200
     mock_emails_resp.raise_for_status = MagicMock()
-    mock_emails_resp.json.return_value = GITHUB_EMAILS
+    mock_emails_resp.json.return_value = emails
 
     return mock_client, mock_user_resp, mock_emails_resp
 
@@ -142,10 +157,16 @@ async def _do_oauth_callback(
     client: AsyncClient,
     provider: str,
     state: str,
+    profile: dict | None = None,
+    emails: list | None = None,
 ):
-    """Perform the callback request with mocked OAuth provider calls."""
+    """Perform the callback request with mocked OAuth provider calls.
+
+    ``profile`` replaces the provider's user JSON; ``emails`` replaces
+    GitHub's emails list.
+    """
     if provider == "google":
-        mock_client, mock_http_resp = _mock_google_oauth()
+        mock_client, mock_http_resp = _mock_google_oauth(profile or GOOGLE_PROFILE)
 
         async def mock_get(*args, **kwargs):
             return mock_http_resp
@@ -162,7 +183,10 @@ async def _do_oauth_callback(
             )
 
     elif provider == "github":
-        mock_client, mock_user_resp, mock_emails_resp = _mock_github_oauth()
+        mock_client, mock_user_resp, mock_emails_resp = _mock_github_oauth(
+            profile or GITHUB_PROFILE,
+            GITHUB_EMAILS if emails is None else emails,
+        )
         call_count = 0
 
         async def mock_get(*args, **kwargs):
@@ -188,10 +212,12 @@ async def _do_oauth_callback(
 async def _do_oauth_flow(
     client: AsyncClient,
     provider: str,
+    profile: dict | None = None,
+    emails: list | None = None,
 ) -> str:
     """Run a full OAuth callback + code exchange, returning the access token."""
     state = await _store_oauth_state(provider)
-    resp = await _do_oauth_callback(client, provider, state)
+    resp = await _do_oauth_callback(client, provider, state, profile, emails)
     assert resp.status_code == 302
 
     location = resp.headers["location"]
@@ -332,41 +358,205 @@ async def test_github_callback_creates_new_user(oauth_client):
 
 
 # ---------------------------------------------------------------------------
-# Tests: Callback — auto-link by email
+# Tests: Callback — linking to an existing account
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
-async def test_oauth_callback_links_to_existing_user(oauth_client):
-    """If a user with the same email exists, OAuth should link to that account."""
-    client, mode = oauth_client
-
-    # First create a password-based user with the same email as the OAuth profile
+async def _signup_with_email(client: AsyncClient, mode: str, email: str) -> int:
+    """Sign up a password user with ``email`` in either mode; return its id."""
+    import secrets
+    payload = {"email": email, "password": _strong_password()}
     if mode == "django":
-        signup = {
-            "username": "existinguser",
-            "email": "oauth_user@example.com",
-            "password": _strong_password(),
-        }
-    else:
-        signup = {
-            "email": "oauth_user@example.com",
-            "password": _strong_password(),
-        }
+        payload["username"] = f"user_{secrets.token_hex(4)}"
+    resp = await client.post(f"{_auth_prefix()}/signup", json=payload)
+    assert resp.status_code == 201, resp.text
+    return resp.json()["user_id"]
 
-    resp = await client.post(f"{_auth_prefix()}/signup", json=signup)
-    assert resp.status_code == 201
-    original_user_id = resp.json()["user_id"]
 
-    # Now do OAuth with the same email
-    access_token = await _do_oauth_flow(client, "google")
+async def _verify_email(session, user_id: int) -> None:
+    row = await EmailAddress.objects(session).get(user_id=user_id)
+    await row.update(session, verified=True)
 
-    # Use the token to get user info
-    me_resp = await client.get(
+
+async def _user_fields(mode: str, email: str, username: str) -> dict:
+    fields = {"email": email, "password": _strong_password()}
+    if mode == "django":
+        fields["username"] = username
+    return fields
+
+
+async def _me_id(client: AsyncClient, token: str) -> int:
+    resp = await client.get(
         f"{_auth_prefix()}/users/me",
-        headers={"Authorization": f"Bearer {access_token}"},
+        headers={"Authorization": f"Bearer {token}"},
     )
-    assert me_resp.status_code == 200
-    assert me_resp.json()["id"] == original_user_id
+    assert resp.status_code == 200, resp.text
+    return resp.json()["id"]
+
+
+@pytest.mark.asyncio
+async def test_oauth_refuses_to_link_an_unverified_account(oauth_client, db_session):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "victim@gmail.com")
+
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-victim", "email": "victim@gmail.com",
+        "email_verified": True, "name": "V",
+    })
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == LINK_REFUSED
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+    row = await EmailAddress.objects(db_session).get(user_id=user_id)
+    assert row.verified is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("local,provider_email,hd", [
+    ("Jane@Gmail.com", "jane@gmail.com", None),
+    ("jane@corp.example", "JANE@corp.example", "corp.example"),
+])
+async def test_oauth_links_a_verified_account_when_provider_is_authoritative(
+    oauth_client, db_session, local, provider_email, hd,
+):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, local)
+    await _verify_email(db_session, user_id)
+
+    profile = {"sub": "g-jane", "email": provider_email,
+               "email_verified": True, "name": "Jane"}
+    if hd:
+        profile["hd"] = hd
+    token = await _do_oauth_flow(client, "google", profile=profile)
+
+    assert await _me_id(client, token) == user_id
+
+
+@pytest.mark.asyncio
+async def test_oauth_refuses_to_link_when_google_is_not_authoritative(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "jane@example.com")
+    await _verify_email(db_session, user_id)
+
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-jane", "email": "jane@example.com",
+        "email_verified": True, "name": "Jane",
+    })
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == LINK_REFUSED
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_github_links_a_verified_account(oauth_client, db_session):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "github_user@example.com")
+    await _verify_email(db_session, user_id)
+
+    token = await _do_oauth_flow(client, "github")
+
+    assert await _me_id(client, token) == user_id
+
+
+@pytest.mark.asyncio
+async def test_oauth_refuses_an_account_without_an_email_record(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    user = await User.create_user(
+        db_session, **await _user_fields(mode, "nobody@gmail.com", "nobody")
+    )
+
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-nobody", "email": "nobody@gmail.com",
+        "email_verified": True, "name": "N",
+    })
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == LINK_REFUSED
+    assert await User.objects(db_session).count(email="nobody@gmail.com") == 1
+    assert await OAuthAccount.objects(db_session).get(user_id=user.id) is None
+
+
+@pytest.mark.asyncio
+async def test_returning_oauth_user_with_unverified_address_still_signs_in(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    email = GOOGLE_PROFILE["email"]
+    user = await User.create_user(
+        db_session, **await _user_fields(mode, email, "returning")
+    )
+    await EmailAddress.objects(db_session).create(
+        user_id=user.id, email=email, verified=False, primary=True,
+    )
+    await OAuthAccount.objects(db_session).create(
+        user_id=user.id, provider="google",
+        provider_user_id=GOOGLE_PROFILE["sub"], provider_email=email,
+    )
+
+    token = await _do_oauth_flow(client, "google")
+
+    assert await _me_id(client, token) == user.id
+
+
+@pytest.mark.asyncio
+async def test_returning_google_user_with_unverified_email_still_signs_in(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    email = GOOGLE_PROFILE["email"]
+    user = await User.create_user(
+        db_session, **await _user_fields(mode, email, "returning_g")
+    )
+    await OAuthAccount.objects(db_session).create(
+        user_id=user.id, provider="google",
+        provider_user_id=GOOGLE_PROFILE["sub"], provider_email=email,
+    )
+
+    token = await _do_oauth_flow(
+        client, "google", profile={**GOOGLE_PROFILE, "email_verified": False},
+    )
+
+    assert await _me_id(client, token) == user.id
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider,profile", [
+    ("google", {"sub": "g-f1", "email": "fresh@gmail.com",
+                "email_verified": True, "name": "F"}),
+    ("github", None),
+])
+async def test_new_oauth_user_address_is_verified(
+    oauth_client, db_session, provider, profile,
+):
+    client, _mode = oauth_client
+    await _do_oauth_flow(client, provider, profile=profile)
+
+    email = profile["email"] if profile else GITHUB_EMAILS[0]["email"]
+    row = await EmailAddress.objects(db_session).get(email=email)
+    assert row.verified is True
+
+
+@pytest.mark.asyncio
+async def test_google_signup_refused_when_google_is_not_authoritative(
+    oauth_client, db_session,
+):
+    client, _mode = oauth_client
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-new", "email": "new@example.com",
+        "email_verified": True, "name": "N",
+    })
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == SIGNUP_REFUSED
+    assert await User.objects(db_session).get(email="new@example.com") is None
 
 
 # ---------------------------------------------------------------------------
@@ -432,7 +622,7 @@ async def test_unlink_oauth_with_password(oauth_client):
     # The user already exists with the same email, so this will auto-link
     # We need to use a different email for Google profile to avoid conflict
     # Actually, the user was created with test@example.com and Google uses
-    # oauth_user@example.com, so we need to create the OAuthAccount directly
+    # oauth_user@gmail.com, so we need to create the OAuthAccount directly
     from auth.models import OAuthAccount
     from auth.utils.auth_backend import redis_client
     import redis.asyncio as redis
@@ -673,3 +863,61 @@ async def test_oauth_callback_no_tokens_in_redirect_url(oauth_client):
     # Ensure no tokens leak in the redirect URL
     assert "access_token" not in location
     assert "refresh_token" not in location
+
+
+# ---------------------------------------------------------------------------
+# Tests: what the provider vouches for
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("flag", [False, "false", None])
+async def test_google_unverified_email_is_refused(oauth_client, db_session, flag):
+    client, _mode = oauth_client
+    profile = {**GOOGLE_PROFILE, "email_verified": flag}
+    if flag is None:
+        del profile["email_verified"]                   # Google left it out
+
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile=profile)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Google account email address is not verified."
+    assert await User.objects(db_session).get(email=GOOGLE_PROFILE["email"]) is None
+
+
+@pytest.mark.asyncio
+async def test_github_uses_only_a_verified_address(oauth_client, db_session):
+    client, _mode = oauth_client
+    profile = {**GITHUB_PROFILE, "email": "claimed@example.com"}
+    emails = [
+        {"email": "claimed@example.com", "primary": True, "verified": False},
+        {"email": "real@example.com", "primary": False, "verified": True},
+    ]
+
+    await _do_oauth_flow(client, "github", profile=profile, emails=emails)
+
+    assert await User.objects(db_session).get(email="real@example.com") is not None
+    assert await User.objects(db_session).get(email="claimed@example.com") is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("email,hd,expected", [
+    ("jane@gmail.com", None, True),
+    ("jane@corp.example", "corp.example", True),
+    ("jane@example.com", None, False),
+])
+async def test_google_authority(email, hd, expected):
+    _client, resp = _mock_google_oauth(
+        {"sub": "s", "email": email, "email_verified": True, "hd": hd}
+    )
+
+    async def mock_get(*args, **kwargs):
+        return resp
+
+    mock_http = AsyncMock()
+    mock_http.__aenter__ = AsyncMock(return_value=MagicMock(get=mock_get))
+    mock_http.__aexit__ = AsyncMock(return_value=False)
+    with patch("auth.utils.oauth.httpx.AsyncClient", return_value=mock_http):
+        profile = await oauth._fetch_google_profile("token")
+
+    assert profile["email_authoritative"] is expected

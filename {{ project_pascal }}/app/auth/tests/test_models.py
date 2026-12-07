@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import (
 
 from djast.db.models import Base
 from djast.settings import settings
-from auth.models import User, AbstractEmailUser, AbstractDjangoUser
+from auth.models import User, AbstractEmailUser, AbstractDjangoUser, EmailAddress
 from auth.utils.hashers import check_password, is_password_usable
 
 # -----------------------------------------------------------------------------
@@ -96,7 +96,7 @@ class TestDjangoUser:
 
         assert user.id is not None
         assert user.username == username
-        assert user.email == "John@example.com"  # Normalized (domain only)
+        assert user.email == "john@example.com"  # Normalized (whole address)
         assert user.password != password
         assert await user.has_usable_password()
         assert user.is_active is True
@@ -114,8 +114,8 @@ class TestDjangoUser:
     async def test_create_user_email_normalization(self, session):
         """Test that email is normalized during creation."""
         emails = [
-            ("Test@Example.com", "Test@example.com"),
-            ("USER@DOMAIN.ORG", "USER@domain.org"),
+            ("Test@Example.com", "test@example.com"),
+            ("USER@DOMAIN.ORG", "user@domain.org"),
             ("foo@BAR.com", "foo@bar.com"),
         ]
 
@@ -216,7 +216,7 @@ class TestAbstractEmailUser:
         )
 
         assert user.id is not None
-        assert user.email == "EmailUser@example.org"  # Normalized (domain only)
+        assert user.email == "emailuser@example.org"  # Normalized (whole address)
         assert user.password != password
         assert await user.has_usable_password()
         assert user.is_active is True
@@ -232,7 +232,7 @@ class TestAbstractEmailUser:
             email="MixedCase@Domain.Com",
             password="StrongPassword123!"
         )
-        assert user.email == "MixedCase@domain.com"
+        assert user.email == "mixedcase@domain.com"
 
     @pytest.mark.asyncio
     async def test_email_user_unique_constraint(self, session):
@@ -243,3 +243,21 @@ class TestAbstractEmailUser:
 
         with pytest.raises(IntegrityError):
             await ConcreteEmailUser.create_user(session, email="unique@test.com", password="StrongPassword123!")
+
+
+# -----------------------------------------------------------------------------
+# Email case
+# -----------------------------------------------------------------------------
+
+def test_normalize_email_lowercases_the_whole_address():
+    assert User.normalize_email("  Jane.Doe@Example.COM ") == "jane.doe@example.com"
+    assert User.normalize_email(None) == ""
+    assert User.normalize_email("") == ""
+
+
+def test_email_is_lowercased_on_every_assignment():
+    user = User(email="Jane@Example.com")
+    assert user.email == "jane@example.com"
+    user.email = "MIXED@Case.org"            # how the admin's update sets it
+    assert user.email == "mixed@case.org"
+    assert EmailAddress(email="Jane@X.com", user_id=1).email == "jane@x.com"

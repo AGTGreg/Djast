@@ -9,7 +9,7 @@ from typing import Optional
 from datetime import datetime
 
 from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 from sqlalchemy.sql import func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,16 +54,15 @@ class AbstractBaseUser(models.Model):
         return f"<User(id={self.id})>"
 
     @staticmethod
-    def normalize_email(email: str) -> str:
-        """Normalize email by lowercasing the domain part."""
-        email = email or ""
-        try:
-            email_name, domain_part = email.strip().rsplit("@", 1)
-        except ValueError:
-            pass
-        else:
-            email = email_name + "@" + domain_part.lower()
-        return email
+    def normalize_email(email: str | None) -> str:
+        """Strip and lowercase the whole address; None gives ""."""
+        return (email or "").strip().lower()
+
+    @validates("email")
+    def _lowercase_email(self, key: str, value: str | None) -> str:
+        # Every write path (signup, OAuth, createsuperuser, the admin's
+        # setattr) stores the address in lowercase.
+        return self.normalize_email(value)
 
     @classmethod
     async def create_user(
@@ -251,6 +250,10 @@ class EmailAddress(models.Model):
         default=dj_timezone.now,
         server_default=func.now()
     )
+
+    @validates("email")
+    def _lowercase_email(self, key: str, value: str | None) -> str:
+        return AbstractBaseUser.normalize_email(value)
 
     def __repr__(self) -> str:
         return f"<EmailAddress(email={self.email}, verified={self.verified})>"

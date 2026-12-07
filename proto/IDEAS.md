@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "IDEAS.md protocol" (capture format, promote/reject li
 
 ---
 
+## Fix the OAuth username example in `docs/auth.md` (2026-12-07)
+It says django-mode OAuth usernames get a numeric suffix if taken (`alice1`); `_generate_username` in `auth/utils/oauth.py` always appends `_` plus 8 hex characters. Seen while editing the linking docs (worklog 2026-12-07).
+
+## A "connect a provider" flow for logged-in users (approach B) (2026-12-07)
+A logged-in user links Google or GitHub from their settings, so linking no longer depends on matching emails. Parked as the larger alternative to DEC-013: a new endpoint plus frontend work in every project.
+
 ## Two real refreshes racing with the same token: the second gets 401 (2026-12-07)
 Reported by the review of the refresh-reuse fix, from a probe on SQLAlchemy 2.1.9 (not re-run): after the consume UPDATE in `refresh_access_token` matches 0 rows, the re-read returns the request's own cached object (no `populate_existing`), so the replacement lookup fails. `test_refresh_concurrent_requests_return_same_replacement` shares one session and cannot see it. Pre-existing. Fix: `populate_existing=True` on that re-read plus a real-session concurrency test on Postgres (worklog 2026-12-07 11:40, DEC-012).
 

@@ -4,6 +4,22 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-014 — Social login creates an account only for an address the provider vouches for; a password reset verifies the address (2026-12-07)
+**Status:** standing
+**Decision:** Replaces DEC-013's rule that a new social account may hold an address the provider is not authoritative for (unverified). Now the callback answers 400 for a new identity whose address the provider does not vouch for (in practice Google with neither a Gmail address nor `hd`), so every social account's address is verified. A completed password reset marks the user's primary address verified. Google's `email_verified` is checked only for a new identity; an already-linked identity signs in as before.
+**Why:** The branch's whole-branch review (2026-12-07) found that an unverified social account still held the address against its real owner, and in `mandatory` mode got tokens without verifying. It also found that in `mandatory` mode a real owner who resets the password after someone else signed up with their address is locked out: the reset invalidates the signup's verification link, login answers 403, and `/resend-verification` needs a login. A reset link that reached the mailbox proves control of the address. The owner chose both fixes. What would change our mind: a "connect a provider" flow (IDEAS.md), which would give those Google users a safe way in.
+**Alternatives considered:** Keep those sign-ups but refuse tokens in `mandatory` mode until verified, and send a verification mail at creation: the account still holds the address against its owner. Ship as built: leaves the `mandatory` gap open. For the lockout, document that an admin must step in: leaves the real owner locked out.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-013 — Social login links to an existing account only when both sides prove the address (2026-12-07)
+**Status:** standing; its rule on new social accounts replaced by DEC-014
+**Decision:** A new provider identity links to an existing account only when the provider is authoritative for the address (Google: a Gmail address, or a Workspace account marked with `hd`; GitHub: an address from its emails list marked verified) **and** that account's `EmailAddress` row for the address is verified. Otherwise the callback answers 400 and never creates a second account. A new social account's address is verified only when the provider is authoritative. Google logins whose email Google reports as unverified are refused. Email addresses are stored and compared in lowercase, the whole address. Plan: [fix-oauth-linking-email-case.md](docs/fix-oauth-linking-email-case.md).
+**Why:** Linking on a bare email match trusts two claims nobody checked: the local account's address (signup never proves it) and the provider's (OIDC Core §5.7: only an issuer authoritative for the address may be trusted for it; Google's guide names Gmail and `hd` as those cases). Sudhodanan & Paverd (USENIX Security 2022) describe the pre-hijacking that follows. The owner chose to keep linking where it is safe. Lowercase as django-allauth does, which tried case-preserving matching and dropped it. What would change our mind: a "connect a provider" flow for logged-in users, which would let linking stop being automatic.
+**Alternatives considered:** B, the same plus a "connect a provider" flow for logged-in users: most complete, but a new endpoint and frontend work for every project (parked in IDEAS.md). C, never link automatically (allauth's default): safest, drops the convenience the owner wants. Compare case-insensitively but keep the typed case: allauth used this and dropped it.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-012 — Refresh-token reuse commits its revocation before the 401 (2026-12-07)
 **Status:** standing
 **Decision:** When a rotated refresh token is presented after the grace window, `refresh_access_token` revokes every refresh token of that user, commits the request session, then blacklists the user's access tokens in Redis, then raises `InvalidToken`. A narrow exception to "endpoints never commit" (DEC-010): a security revocation must outlive the error response. Plan: [fix-refresh-reuse-revocation.md](docs/fix-refresh-reuse-revocation.md).

@@ -376,7 +376,9 @@ async def forgot_password(
         "If an account with that email exists, a reset link has been sent."
     )
 
-    email_addr = await EmailAddress.objects(session).get(email=payload.email)
+    email_addr = await EmailAddress.objects(session).get(
+        email=User.normalize_email(payload.email)
+    )
     if not email_addr:
         return BaseResponse(message=response_msg)
 
@@ -432,6 +434,12 @@ async def reset_password(
         )
 
     await user.save(session)
+    # The reset link reached the mailbox, which proves the address (DEC-014).
+    email_addr = await EmailAddress.objects(session).get(
+        user_id=user.id, primary=True,
+    )
+    if email_addr and not email_addr.verified:
+        await email_addr.update(session, verified=True)
     await auth_backend.logout_user_all_devices(
         session=session, user_id=user.id,
     )
