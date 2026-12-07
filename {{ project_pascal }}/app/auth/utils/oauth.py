@@ -156,7 +156,7 @@ async def _fetch_google_profile(
     """Fetch user profile from Google's userinfo endpoint.
 
     Returns:
-        Dict with keys: provider_user_id, email, name
+        Dict with keys: provider_user_id, email, name, email_authoritative
     """
     async with httpx.AsyncClient() as http:
         resp = await http.get(
@@ -171,11 +171,21 @@ async def _fetch_google_profile(
         raise auth_exceptions.OAuthError(
             "Google account has no email address."
         )
+    verified = data.get("email_verified")
+    if not (verified is True or verified == "true"):
+        raise auth_exceptions.OAuthError(
+            "Google account email address is not verified."
+        )
 
     return {
         "provider_user_id": data["sub"],
         "email": email,
         "name": data.get("name", ""),
+        # Google vouches for who owns the address only for Gmail and for
+        # Workspace accounts (the ``hd`` claim).
+        "email_authoritative": (
+            email.lower().endswith("@gmail.com") or bool(data.get("hd"))
+        ),
     }
 
 
@@ -185,7 +195,7 @@ async def _fetch_github_profile(
     """Fetch user profile from GitHub's user and emails endpoints.
 
     Returns:
-        Dict with keys: provider_user_id, email, name
+        Dict with keys: provider_user_id, email, name, email_authoritative
     """
     headers = {
         "Authorization": f"Bearer {access_token}",
@@ -200,26 +210,19 @@ async def _fetch_github_profile(
         resp.raise_for_status()
         user_data = resp.json()
 
-        # Fetch verified emails
-        email = user_data.get("email", "")
-        if not email:
-            emails_resp = await http.get(
-                PROVIDER_CONFIGS["github"]["emails_url"],
-                headers=headers,
-            )
-            emails_resp.raise_for_status()
-            emails = emails_resp.json()
-            # Prefer primary verified email
-            for e in emails:
-                if e.get("primary") and e.get("verified"):
-                    email = e["email"]
-                    break
-            # Fallback to any verified email
-            if not email:
-                for e in emails:
-                    if e.get("verified"):
-                        email = e["email"]
-                        break
+        # Only addresses from the emails list that GitHub marks verified.
+        # The profile's own ``email`` field carries no verified flag.
+        emails_resp = await http.get(
+            PROVIDER_CONFIGS["github"]["emails_url"],
+            headers=headers,
+        )
+        emails_resp.raise_for_status()
+        verified = [e for e in emails_resp.json() if e.get("verified") is True]
+
+    chosen = next((e for e in verified if e.get("primary")), None)
+    if chosen is None and verified:
+        chosen = verified[0]
+    email = chosen["email"] if chosen else ""
 
     if not email:
         raise auth_exceptions.OAuthError(
@@ -230,6 +233,7 @@ async def _fetch_github_profile(
         "provider_user_id": str(user_data["id"]),
         "email": email,
         "name": user_data.get("name") or user_data.get("login", ""),
+        "email_authoritative": True,
     }
 
 
@@ -299,6 +303,7 @@ async def handle_callback(
         provider_user_id=profile["provider_user_id"],
         email=profile["email"],
         name=profile.get("name", ""),
+        email_authoritative=profile["email_authoritative"],
     )
 
 
@@ -308,6 +313,7 @@ async def get_or_create_oauth_user(
     provider_user_id: str,
     email: str,
     name: str,
+    email_authoritative: bool,
 ) -> User:
     """Find or create a user for the given OAuth identity.
 

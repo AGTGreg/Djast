@@ -8,6 +8,8 @@ from httpx import AsyncClient, ASGITransport
 import main
 from djast.database import get_async_session
 from djast.settings import settings
+from auth.models import User
+from auth.utils import oauth
 
 from auth.tests.helpers import (
     auth_prefix as _auth_prefix,
@@ -20,6 +22,7 @@ from auth.tests.helpers import (
 GOOGLE_PROFILE = {
     "sub": "google-user-123",
     "email": "oauth_user@example.com",
+    "email_verified": True,
     "name": "OAuth User",
 }
 
@@ -103,7 +106,7 @@ async def oauth_disabled_client(db_session, schema, auth_mode):
 # Helper to mock an OAuth callback flow
 # ---------------------------------------------------------------------------
 
-def _mock_google_oauth():
+def _mock_google_oauth(profile: dict = GOOGLE_PROFILE):
     """Return patches that mock a complete Google OAuth flow."""
     mock_client = MagicMock()
     mock_client.fetch_token = AsyncMock(return_value={
@@ -113,12 +116,14 @@ def _mock_google_oauth():
     mock_http_resp = MagicMock()
     mock_http_resp.status_code = 200
     mock_http_resp.raise_for_status = MagicMock()
-    mock_http_resp.json.return_value = GOOGLE_PROFILE
+    mock_http_resp.json.return_value = profile
 
     return mock_client, mock_http_resp
 
 
-def _mock_github_oauth():
+def _mock_github_oauth(
+    profile: dict = GITHUB_PROFILE, emails: list = GITHUB_EMAILS,
+):
     """Return patches that mock a complete GitHub OAuth flow."""
     mock_client = MagicMock()
     mock_client.fetch_token = AsyncMock(return_value={
@@ -128,12 +133,12 @@ def _mock_github_oauth():
     mock_user_resp = MagicMock()
     mock_user_resp.status_code = 200
     mock_user_resp.raise_for_status = MagicMock()
-    mock_user_resp.json.return_value = GITHUB_PROFILE
+    mock_user_resp.json.return_value = profile
 
     mock_emails_resp = MagicMock()
     mock_emails_resp.status_code = 200
     mock_emails_resp.raise_for_status = MagicMock()
-    mock_emails_resp.json.return_value = GITHUB_EMAILS
+    mock_emails_resp.json.return_value = emails
 
     return mock_client, mock_user_resp, mock_emails_resp
 
@@ -142,10 +147,16 @@ async def _do_oauth_callback(
     client: AsyncClient,
     provider: str,
     state: str,
+    profile: dict | None = None,
+    emails: list | None = None,
 ):
-    """Perform the callback request with mocked OAuth provider calls."""
+    """Perform the callback request with mocked OAuth provider calls.
+
+    ``profile`` replaces the provider's user JSON; ``emails`` replaces
+    GitHub's emails list.
+    """
     if provider == "google":
-        mock_client, mock_http_resp = _mock_google_oauth()
+        mock_client, mock_http_resp = _mock_google_oauth(profile or GOOGLE_PROFILE)
 
         async def mock_get(*args, **kwargs):
             return mock_http_resp
@@ -162,7 +173,10 @@ async def _do_oauth_callback(
             )
 
     elif provider == "github":
-        mock_client, mock_user_resp, mock_emails_resp = _mock_github_oauth()
+        mock_client, mock_user_resp, mock_emails_resp = _mock_github_oauth(
+            profile or GITHUB_PROFILE,
+            GITHUB_EMAILS if emails is None else emails,
+        )
         call_count = 0
 
         async def mock_get(*args, **kwargs):
@@ -188,10 +202,12 @@ async def _do_oauth_callback(
 async def _do_oauth_flow(
     client: AsyncClient,
     provider: str,
+    profile: dict | None = None,
+    emails: list | None = None,
 ) -> str:
     """Run a full OAuth callback + code exchange, returning the access token."""
     state = await _store_oauth_state(provider)
-    resp = await _do_oauth_callback(client, provider, state)
+    resp = await _do_oauth_callback(client, provider, state, profile, emails)
     assert resp.status_code == 302
 
     location = resp.headers["location"]
@@ -673,3 +689,61 @@ async def test_oauth_callback_no_tokens_in_redirect_url(oauth_client):
     # Ensure no tokens leak in the redirect URL
     assert "access_token" not in location
     assert "refresh_token" not in location
+
+
+# ---------------------------------------------------------------------------
+# Tests: what the provider vouches for
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("flag", [False, "false", None])
+async def test_google_unverified_email_is_refused(oauth_client, db_session, flag):
+    client, _mode = oauth_client
+    profile = {**GOOGLE_PROFILE, "email_verified": flag}
+    if flag is None:
+        del profile["email_verified"]                   # Google left it out
+
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile=profile)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Google account email address is not verified."
+    assert await User.objects(db_session).get(email=GOOGLE_PROFILE["email"]) is None
+
+
+@pytest.mark.asyncio
+async def test_github_uses_only_a_verified_address(oauth_client, db_session):
+    client, _mode = oauth_client
+    profile = {**GITHUB_PROFILE, "email": "claimed@example.com"}
+    emails = [
+        {"email": "claimed@example.com", "primary": True, "verified": False},
+        {"email": "real@example.com", "primary": False, "verified": True},
+    ]
+
+    await _do_oauth_flow(client, "github", profile=profile, emails=emails)
+
+    assert await User.objects(db_session).get(email="real@example.com") is not None
+    assert await User.objects(db_session).get(email="claimed@example.com") is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("email,hd,expected", [
+    ("jane@gmail.com", None, True),
+    ("jane@corp.example", "corp.example", True),
+    ("jane@example.com", None, False),
+])
+async def test_google_authority(email, hd, expected):
+    _client, resp = _mock_google_oauth(
+        {"sub": "s", "email": email, "email_verified": True, "hd": hd}
+    )
+
+    async def mock_get(*args, **kwargs):
+        return resp
+
+    mock_http = AsyncMock()
+    mock_http.__aenter__ = AsyncMock(return_value=MagicMock(get=mock_get))
+    mock_http.__aexit__ = AsyncMock(return_value=False)
+    with patch("auth.utils.oauth.httpx.AsyncClient", return_value=mock_http):
+        profile = await oauth._fetch_google_profile("token")
+
+    assert profile["email_authoritative"] is expected
