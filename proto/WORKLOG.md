@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 11:40 — Refresh-token reuse: the revocation now survives the 401 [tags: auth, docs]
+**Done:** `app/auth/utils/auth_backend.py`: on reuse of a rotated refresh token after the grace window, the user's refresh tokens are revoked, the session is committed, then Redis blacklists the access tokens, then 401 (DEC-012). Before, the request rollback undid the revocation and the active token kept refreshing. Bulk revoke extracted to `_revoke_user_refresh_tokens`. `auth/tests/test_views.py`: `real_session_client` fixture (real session, sees rollbacks); two new tests (a replay revokes every refresh token of that user and nobody else's; the revocation survives a Redis failure); the misnamed grace test renamed. `docs/models.md` and `docs/conventions.md` name the exception to "never commit". Plan: `proto/docs/fix-refresh-reuse-revocation.md`. Checked: both new tests failed first; suite green on SQLite and Postgres, both modes (django 318/1, email 310/9); live HTTP on a fresh instance: replay → 401, active token → 401 (was 200), all of the user's rows revoked. Whole-branch review: two Important fixed (plan text amended, docs); a pre-existing concurrent-refresh 401 parked in IDEAS.
+**Open state:** Branch `fix/refresh-reuse-revocation` not pushed: waiting on the owner's go to publish (the PR names the weakness). Projects generated from `v0.1.0` must port the change by hand.
+**Focus:** Owner request (auth audit fix); not a milestone item. Lands in `v0.2.0` if merged before the tag.
+**Commits:** 72ffaa3, 1309fb1, a3d78e8
+
 ## 2026-12-07 10:05 — Models docs: examples show where the session comes from [tags: docs]
 **Done:** `docs/models.md`: the query, mutation and instance-method examples now sit in endpoints that get `session` from `get_async_session`, with their imports; a line points scripts and tasks to `async_session_factory()`. The count example filtered on `is_published`, which the example `Post` lacks; now `author_id`. Checked: the doc's blocks, copied verbatim into a generated project, run as endpoints on Postgres; the import endpoint's rows are read back by the next request (no manual commit).
 **Open state:** Branch `docs/models-session-examples` (with the 09:20 log commit) not pushed.
