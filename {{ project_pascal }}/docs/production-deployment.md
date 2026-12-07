@@ -182,6 +182,24 @@ Handles SSL termination, static file serving, reverse proxying, and security hea
 
 **Gzip compression** is enabled for text, CSS, JSON, and JavaScript. SSE (`text/event-stream`) is not compressed — compression breaks event streaming.
 
+**A site password (HTTP basic auth) in front of the app blocks the admin.**
+The admin sends its login token as `Authorization: Bearer …`, the same header
+basic auth uses, so nginx refuses every admin API call. If you put the whole
+site behind basic auth, turn it off for the admin and the auth endpoints it
+calls (paths assume the default `APP_PREFIX`, `/api/v1`):
+
+```nginx
+map $uri $site_auth {
+    ~^/admin(/|$)                                              off;
+    ~^/api/v1/admin/                                           off;
+    ~^/api/v1/auth/(refresh|logout|users/me|change-password)/?$  off;
+    default                                                    "Restricted";
+}
+# in the server block:
+auth_basic           $site_auth;
+auth_basic_user_file /etc/nginx/.htpasswd;
+```
+
 ### PostgreSQL
 
 Production database. Credentials are set in `prod.env` — both `DB_*` variables (for the app) and `POSTGRES_*` variables (for the container) must match. Data is persisted in the `postgres_data` named volume.
@@ -260,6 +278,13 @@ Adjust in `docker-compose.prod.yml` under `deploy.resources.limits`.
 | `app_media` | Uploaded media (`/vol/app/media/`) | app, nginx (read-only) |
 | `app_logs` | Application logs (`/vol/app/logs/`) | app, workers |
 
+**Adding a volume that several services mount.** When a new named volume is
+mounted by `app`, `taskiq-worker` and `taskiq-scheduler` at once, the first
+`docker compose up` can fail with `mkdir …/_data/…: file exists`: the
+containers create the volume at the same moment and each copies the image's
+folder into it. A second `up` works. To avoid it, let one service create the
+volume first (`depends_on` from the others), or run `docker compose up` again.
+
 ---
 
 ## Environment Reference
@@ -274,6 +299,7 @@ See `prod.env.example` for the full list with comments. Key settings:
 | `EMAIL_BACKEND` | If sending email | SMTP backend path |
 | `EMAIL_HOST` / `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | If sending email | SMTP credentials |
 | `PROXY_TRUSTED_HOSTS` | No (default: `"*"`) | Restrict proxy header trust |
+| `API_DOCS_ENABLED` | No (default: off) | Serve the interactive API docs at `/docs`, `/redoc` and `/openapi.json`. `dev.env` switches them on; leave them off in production unless the API schema may be public |
 
 For the full security checklist, see [Security: Production Checklist](security.md#production-checklist).
 

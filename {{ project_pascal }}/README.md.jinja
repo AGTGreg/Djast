@@ -6,6 +6,17 @@ By **{{ author_name }}**
 {% endif %}
 ## Quick Start
 
+On a fresh clone, create your own `dev.env` first. It holds secrets and is not
+in the repository. Copy the template, then replace `GENERATE_ME` in
+`SECRET_KEY`, `DB_PASSWORD` and `POSTGRES_PASSWORD`. `SECRET_KEY` gets one
+generated value; the two passwords share a second one. The app refuses to start
+while `SECRET_KEY` or `DB_PASSWORD` is still `GENERATE_ME`.
+
+```bash
+cp dev.env.example dev.env
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # run twice: SECRET_KEY, then both passwords
+```
+
 ```bash
 # Start the development server
 docker compose up --build
@@ -13,6 +24,26 @@ docker compose up --build
 # The API is available at http://localhost:8001/api/v1
 # Admin panel at http://localhost:8001/admin/
 ```
+
+## Documentation
+
+Djast's own documentation ships with this project and describes the framework
+version it was generated from. Read the relevant page before changing
+framework-adjacent behaviour.
+
+| File | Covers |
+|------|--------|
+| [`quickstart.md`](quickstart.md) | End-to-end walkthrough: app, models, migrations, views, tests |
+| [`docs/conventions.md`](docs/conventions.md) | Project layout, coding rules, development workflow |
+| [`docs/models.md`](docs/models.md) | ORM base classes, Manager API, migrations, database config, Enum columns |
+| [`docs/auth.md`](docs/auth.md) | User models, JWT flow, OAuth, verification, password reset |
+| [`docs/admin.md`](docs/admin.md) | Registering models, `ModelAdmin` options, field types, admin API |
+| [`docs/testing.md`](docs/testing.md) | Fixtures, auth-mode-per-process, running against PostgreSQL |
+| [`docs/taskiq.md`](docs/taskiq.md) | Defining tasks, worker discovery, cron, retries |
+| [`docs/email.md`](docs/email.md) | Backends, templates, Taskiq dispatch |
+| [`docs/security.md`](docs/security.md) | Rate limiting, CSRF, lockout, production checklist |
+| [`docs/building_an_spa.md`](docs/building_an_spa.md) | `setup_app()` hook, SPA mounts, NGINX |
+| [`docs/production-deployment.md`](docs/production-deployment.md) | Prod compose, secrets, migrations, health checks |
 
 ## Commands
 
@@ -61,22 +92,6 @@ app/
 ├── manage.py           # CLI
 └── requirements.txt    # Dependencies
 ```
-
-## Documentation
-
-Djast's documentation ships with this project, in `docs/`. It describes the
-framework version this project was generated from.
-
-- [Quick Start](quickstart.md)
-- [Models](docs/models.md)
-- [Auth](docs/auth.md)
-- [Admin Panel](docs/admin.md)
-- [Email](docs/email.md)
-- [Task Queue](docs/taskiq.md)
-- [Security](docs/security.md)
-- [Testing](docs/testing.md)
-- [Building an SPA](docs/building_an_spa.md)
-- [Production Deployment](docs/production-deployment.md)
 
 ## Configuration
 

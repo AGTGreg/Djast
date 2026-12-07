@@ -81,10 +81,10 @@ Everything done or claimed must be grounded in something solid — a document, a
 
 - **This repo is public.** Nothing client-specific, no secrets, no unpublished security weaknesses in any committed file, `proto/` included.
 - **One branch per fix or feature → PR → `master`.** No dev branch. `master` is the template Copier ships; a release is a version tag on `master` (DEC-001).
-- **Keep the workspace out of generated projects.** `/AGENTS.md`, `/CLAUDE.md` and `/proto` stay in `copier.yml` → `_exclude` with the leading `/`. Without it the pattern matches at every depth and also strips `{{ project_pascal }}/CLAUDE.md` from every new project. A directory pattern takes no trailing slash: `/proto/` left an empty `proto/` folder in every new project (DEC-002).
+- **Keep the workspace out of generated projects.** `/AGENTS.md`, `/CLAUDE.md` and `/proto` stay in `copier.yml` → `_exclude` with the leading `/`. Without it the pattern matches at every depth and would also strip a same-named file inside `{{ project_pascal }}/`. A directory pattern takes no trailing slash: `/proto/` left an empty `proto/` folder in every new project (DEC-002).
 - **Run the app's Python inside Docker.** `pytest`, `manage.py` and the app's `python` run in the generated test instance's `app` container, never on the host — the host has no Python environment for the app. Copier and its secrets task (`make dev`) are the exception: they run on the host.
 - **Push and use `gh` as AGTGreg.** The remote uses the `github.com-agtgreg` SSH alias; check `gh auth status` before any `gh` action.
-- **Record every change in `proto/WORKLOG.md`** per the worklog protocol. There is no framework changelog (DEC-003). `{{ project_pascal }}/CHANGELOG.md` is the generated project's own changelog seed — leave it in place.
+- **Record every change in `proto/WORKLOG.md`** per the worklog protocol. There is no framework changelog (DEC-003), and generated projects ship no `CHANGELOG.md` or `CLAUDE.md` (DEC-006).
 - **Worklog `Commits:` lines carry real short hashes.** Commit the work first, then commit the worklog entry naming that hash. Never write "(this commit)".
 - **Plans and specs go in `proto/docs/`**, whatever a skill's default path says (superpowers otherwise writes to a root `docs/superpowers/`). `copier.yml` excludes a root `/docs` as a safety net; the generated project's docs live in `{{ project_pascal }}/docs/`.
 - **Lessons go to OpenViking; repo facts go to `proto/memory/`.** A lesson that holds beyond this repo — a framework trap, how to work with projects built on Djast — goes to `viking://resources/djast/` through the OpenViking tools. A fact only this repo's maintainers need goes to `proto/memory/` per the memory protocol. Claude Code's auto-memory is off for this repo (`.claude/settings.local.json`).
@@ -267,7 +267,7 @@ Shared conventions (task rules, team maps, org context) live in external systems
 
 - **Framework lessons (OpenViking):** `viking://resources/djast/` — framework traps and template-maintenance lessons. Read the relevant file before changing `copier.yml`, the taskiq pins, settings guards or test fixtures.
 - **Project card (OpenViking):** `viking://resources/projects/djast/README.md` — history, stack, key design choices.
-- **Rules for agents in generated projects:** `{{ project_pascal }}/CLAUDE.md.jinja`. It ships with every project; keep it in step with framework changes.
+- **Rules for anyone working in a generated project:** `{{ project_pascal }}/docs/conventions.md`, indexed by the project's `README.md`. It ships with every project; keep it in step with framework changes (DEC-006).
 
 ## How to work with the owner
 

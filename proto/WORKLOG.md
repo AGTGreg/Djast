@@ -4,6 +4,113 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-04 21:40 — Round 2 pushed; stacked PRs #10–#23 opened [tags: workspace]
+**Done:** Pushed the 14 round 2 branches to origin as AGTGreg. Opened PRs #10 (A1) → #23 (D1), each based on the branch below it; #10 sits on #9 (the plan). Each PR body states its task, what changed, what was checked and the review outcome; #20 and #22 ask the owner to decide on DEC-010 and DEC-011; #23 names the open real Dokploy deploy. Private-name sweep of master..fix/dokploy-compose and the PR bodies: no hits. `v0.2.0` not tagged.
+**Open state:** PRs await owner review and merge in order with merge commits. The repo does not delete merged branches, so the owner deletes each merged branch to move the next PR's base to `master`. Real Dokploy deploy not done. DEC-010 and DEC-011 not yet accepted.
+**Commits:** none (push and PRs only; last log commit b2315b1)
+
+## 2026-12-04 21:15 — B2 and D1 reviews closed; stack-tip suite green [tags: core, deploy, template, docs]
+**Done:** Stack-tip suite at b3c3602 green on SQLite and Postgres, both modes (django 316/1, email 308/9). B2 review (`wf_a6b57e6d-41a`): 1 finding upheld by two lenses. Removing slowapi's handler also prints one "ratelimit ... exceeded" line with the client IP per 429 (probe confirmed); documented in `docs/security.md` and the comment (019c453, merged 6f56883); kept, not filtered: projects with logging configured got these lines before, and access logs already carry the IP. D1 review (`wf_b9ef77c1-0e8`): 3 upheld. Step 3 sent secrets into the tracked `prod.env.example`; the alias broke for names like "[Beta] App" or "Foo;Bar"; the header said every service reads `.env`. Fixed in 8cae9fe: hidden copier variable `project_host` (a-z, 0-9, hyphens), checked on nine names. Project-name validation parked in `proto/IDEAS.md`.
+**Open state:** Suite after 8cae9fe green on SQLite, both modes (316/1, 308/9); alias renders in both Dokploy files. Real Dokploy deploy: owner, before `v0.2.0`. Owner to accept DEC-010 and DEC-011 at PR review. Branches local, not pushed.
+**Commits:** 019c453, 8cae9fe; merge 6f56883
+
+## 2026-12-04 20:39 — A5 review fixes; D1 Dokploy compose file; stack merged up [tags: core, deploy, docs]
+**Done:** A5 review (`wf_5b11ca93-d73`, resumed): 3 findings upheld 3/3. DEC-010's Why misstated DEC-007's failure (probe, SQLAlchemy 2.1.9: saving through the second session raises, nothing is silently lost); `conventions.md` lacked the after-response exception; `yield` endpoints run their whole body after the commit (probe, FastAPI 0.149.0). Fixed in aa3ecda (DEC-010 Why corrected before merge), merged up B1 64261d4, B2 1b92143, D1 b3c3602. B1 merged into B2 (f8b6d16): suite green, both modes (django 316/1, email 308/9). D1 (543a362, G27/G29): `.env` in all services, nginx config baked into `nginx/Dockerfile.dokploy`, `dokploy-network` + Traefik label, app alias `<slug>-app` (both files now `.jinja`). Plan steps 1–2 pass. Local run on a stand-in `dokploy-network` with DEBUG=0: all healthy, `/health` and a signup (201) through nginx, nginx serves with its conf deleted from the checkout. The `app` name collision itself did not reproduce (Docker DNS answered with the default-network match).
+**Open state:** Reviews running: B2 (`wf_a6b57e6d-41a`, resumed), D1 (`wf_b9ef77c1-0e8`). Stack-tip suite (SQLite + Postgres) running. Real Dokploy deploy: owner, before `v0.2.0`. Branches local, not pushed.
+**Commits:** aa3ecda, 543a362; merges f8b6d16, 64261d4, 1b92143, b3c3602
+
+## 2026-12-04 11:15 — C3 and B1 review fixes; paused before D1 [tags: admin, core, docs]
+**Done:** Review of 90a5b6d (`wf_5da2d9da-00a`): 1 doc finding upheld 3/3. `none_as_null` on the base JSON is ignored by a `with_variant(JSONB())` column (probe: asyncpg binds `'null'`). Fixed in `docs/admin.md` (30024f3), merged up C4 f6b1cc6, C5 14777cb, C6 67c3613, A5 70ccfb7, B1 a171f81. C6 correctness lens (`wf_14aba76b-033`): nothing upheld. B1 review (`wf_819c65c6-4ad`): 3 doc findings upheld 3/3. security.md said DEBUG turns on SQL echo; DB_ECHO prints values only while DEBUG is on; `hide_parameters` does not cover the driver's own error text (probe: asyncpg quotes the value). Fixed in 46d93b4: security.md, models.md, the settings comment, and the engine and test docstrings.
+**Open state:** 46d93b4 changes only docs, comments and docstrings; suite not re-run. `fix/sql-echo-params` NOT yet merged into `fix/rate-limit-fail-open` (held back while the B2 review reads the tree). A5 review `wf_5b11ca93-d73`: result not read yet (session dir `subagents/workflows/wf_5b11ca93-d73/journal.jsonl`). B2 review running. D1 not started. Branches local, not pushed.
+**Commits:** 30024f3, 46d93b4; merges f6b1cc6, 14777cb, 67c3613, 70ccfb7, a171f81
+
+## 2026-12-04 11:08 — B2: rate limits count in process memory while Redis is down [tags: core, docs]
+**Done:** G17: with Redis down every limited endpoint answered 500. DEC-008's `swallow_errors` still answers 500 in slowapi 0.1.10 (missing `view_rate_limit`), so DEC-011 replaces it: `RATE_LIMIT_MEMORY_FALLBACK` (default on) turns on `in_memory_fallback_enabled`, which keeps serving and limiting, counted per process. `build_limiter` removes slowapi's record-dropping handler so the fallback warning reaches stderr. `docs/security.md` updated. `djast/tests/test_rate_limit_fallback.py` (4 tests; the stderr test fails without the handler fix). Dev app with Redis stopped: login 401×5 then 429, warning in the app log. Suite green on SQLite, both modes (django 316/1, email 308/9); no DB change, so no Postgres run.
+**Open state:** B2 review `wf_a6b57e6d-41a` running. DEC-011 departs from what the owner approved as D3 (`swallow_errors`): owner to accept at PR review. Branches local, not pushed.
+**Commits:** e921eb3
+
+## 2026-12-04 10:34 — B1: DB_ECHO; SQL values hidden unless DEBUG [tags: core, docs]
+**Done:** G19/G26: `DB_ECHO` (default off) drives engine echo instead of `DEBUG`; `build_engine(..., hide_parameters=True)` by default, app engine `hide_parameters=not settings.DEBUG`; `docs/models.md` documents both. `djast/tests/test_database.py` (4 tests) fails on the old code, including a failed statement whose message carried its value. Dev app log: no SQL lines. Suite green on SQLite and Postgres, both modes (django 312/1, email 304/9). C5 review closed: nothing upheld (completeness lens rerun).
+**Open state:** Reviews running: B1, A5, 90a5b6d, C6's correctness lens. Branches local, not pushed.
+**Commits:** ae4cbe8
+
+## 2026-12-04 10:29 — A5: session commits before the response; G14 documented [tags: core, docs]
+**Done:** G16 reproduced (no row at `http.response.start`), then fixed in `djast/database.py`: `get_async_session` is a plain dependency over a `scope="function"` generator, so every spelling shares one session that commits before the response (DEC-010, replaces DEC-007: per-site scopes would give mixed spellings two sessions, proven by a probe). No call sites changed; overrides still work; FastAPI 0.135.1 floor probed. G14 probed on SQLAlchemy 2.0.58 and 2.1.9: savepoint ends fire `after_commit`/`after_rollback`; documented in `docs/models.md` with timing and the closed-session limit. Real path on the dev app: signup→login, change-password saved. Suite green on SQLite and Postgres, both modes (django 308/1, email 300/9). Installed: fastapi 0.149.0, SQLAlchemy 2.1.9, starlette 1.10.0. Stage A done.
+**Open state:** A5 review (run started after this commit) running; reviews of 90a5b6d and the two failed C5/C6 lenses running. DEC-010 widens D2 (project endpoints commit before the response too): owner to accept at PR review. Branches local, not pushed.
+**Commits:** 61e1c5a
+
+## 2026-12-04 10:23 — C3 second fix, merged up; C5/C6 reviews closed [tags: admin, docs]
+**Done:** Review of c055d00 (run `wf_70bf20d4-d60`) upheld 2 regressions: JSON typing in `get_schema` broke read schemas (TypeDecorator objects, JSON null), and `null()` broke MutableDict columns and listeners. Fixed in 90a5b6d: `get_schema` restored; JSON types and the null rule live in the admin write schema only (`registry.py`); None passes through, `docs/admin.md` points to `JSON(none_as_null=True)` for SQL NULL. New tests fail on c055d00; admin tests pass on SQLAlchemy 2.0.58 too. Merged up C4 f0bafdb, C5 8603e86, C6 6516bbe. C5 review (`wf_dda62630-06b`): nothing upheld. C6 review (`wf_14aba76b-033`): nothing upheld by majority; its 1-of-2 point (conventions.md still demanded the full suite after every change) fixed in 7d3d800. C6 tip suite green on SQLite and Postgres, both modes (django 306/1, email 298/9).
+**Open state:** Not yet reviewed: 90a5b6d; C5's completeness lens and C6's correctness lens (both failed on a usage limit). A5 work stashed, suite green, not committed. Branches local, not pushed.
+**Commits:** 90a5b6d, 7d3d800; merges f0bafdb, 8603e86, 6516bbe
+
+## 2026-12-03 22:21 — C6: smoke test list [tags: docs]
+**Done:** P7 (G6): `app/smoke_tests.txt` with the 18 Djast test ids from the downstream list (its project-specific header replaced); `docs/testing.md` → "Smoke tests" gives the inner-loop command (`sh -c`, so the `grep` runs in the container). Generated instance: all 18 ids collect; the documented command with a throwaway `myapp` passes in both auth modes (18 passed each). Stage C done.
+**Correction:** the C5 entry's time is wrong: its commit was 22:16, not 22:25.
+**Open state:** Reviews running: C3 fix (`wf_70bf20d4-d60`), C5 (`wf_dda62630-06b`), C6 (`wf_14aba76b-033`). C6 was committed on `feat/api-docs-switch` by mistake; that branch was moved back to 6b0f2d7 and `test/smoke-list` holds C6 (no commit rewritten). Branches local, not pushed.
+**Commits:** 560b382
+
+## 2026-12-03 22:25 — C5: API docs off unless API_DOCS_ENABLED is set [tags: core, docs]
+**Done:** P6 applied and adapted (G10): `API_DOCS_ENABLED` (default off) in `settings.py.jinja`; `main.py` serves `/docs`, `/redoc`, `/openapi.json` only when on. `djast/tests/test_api_docs.py` checks the class default and both directions (fails on the old `main.py`). `dev.env.jinja` switches it on (so `dev.env.example` too), `prod.env.example.jinja` has it commented out; `docs/production-deployment.md` Environment Reference and `quickstart.md` updated. Generated instance: 200 on all three with dev.env, 404 without. Suite green on SQLite, both modes (django 304/1, email 296/9).
+**Open state:** Reviews running: C5 (run `wf_dda62630-06b`) and the C3 fix (run `wf_70bf20d4-d60`). Branch `feat/api-docs-switch` moved to the C4 tip before this commit (it held no own commits). Branches local, not pushed.
+**Commits:** 1541775
+
+## 2026-12-03 22:10 — C3 review: JSON schema type, nulls, linter; merged up [tags: admin, core, docs]
+**Done:** C3 review (run `wf_bf4c5ee9-a25`) findings fixed forward on `fix/admin-json-field`: `get_schema` types JSON columns as `JsonValue`, not `python_type` (dict on SQLAlchemy 2.0, object on 2.1; on 2.0.58 lists and strings failed, now the full suite passes there too); NOT NULL JSON rejects null ("Input should not be null", shown under the field); an emptied nullable JSON field stores SQL NULL; no lint mark on an empty editor; `docs/admin.md` corrected. Browser-checked on Postgres. Merged into `fix/admin-writes-no-500` with a merge commit (logged hashes kept). Suite green on SQLite and Postgres, both modes, on both tips (merged: django 301/1, email 293/9). Callable defaults parked in `proto/IDEAS.md`.
+**Open state:** Review of c055d00 (run `wf_70bf20d4-d60`) running. Branches local, not pushed.
+**Commits:** c055d00, merge 55e5a7a
+
+## 2026-12-03 21:56 — C4 review: 422 detail drops input; Starlette floor [tags: admin]
+**Done:** C4 review workflow upheld 2 findings, fixed forward: the 422 detail also leaves out `input` (datetimes, Decimals or a record are not always JSON, and it echoed submitted values); the model-validator test now uses datetimes and fails on 594d240. `requirements.txt` floors `starlette>=0.48.0` (first release with `HTTP_422_UNPROCESSABLE_CONTENT`). Two pre-existing misleading admin answers parked in `proto/IDEAS.md`. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9). Closes the C4 review.
+**Open state:** C3 review (run `wf_bf4c5ee9-a25`) upheld 9 findings: the JSON schema type depends on the SQLAlchemy minor version (2.0.x types it `dict`), and an empty editor saves JSON null into NOT NULL columns. Fix on `fix/admin-json-field` next, then merge it up the stack. Branches local, not pushed.
+**Commits:** 7bebabf
+
+## 2026-12-03 21:13 — C4: admin writes never 500; 422 constant renamed [tags: admin]
+**Done:** P5 applied: delete and bulk delete inside `_handle_write_errors` (ValueError → 400, blocked by a foreign key → 409, B9); 422 details without ctx/url (B12); `HTTP_422_UNPROCESSABLE_CONTENT` (B4). The 5 new tests fail on the old `views.py`. Postgres real path with a throwaway RESTRICT FK: 409 for both deletes. A field validator's error now serialises, so C3's listener case is a 422 from here on. Suite green on SQLite and Postgres, both modes (django 298/1, email 290/9); warnings 6 → 1.
+**Open state:** C3 and C4 review workflows running (runs `wf_bf4c5ee9-a25`, and C4's). Branches local, not pushed.
+**Commits:** 594d240
+
+## 2026-12-03 21:05 — C3: admin json field type and JSON editor [tags: admin, core, docs]
+**Done:** P1 + P3 rebuilt on C2's fixes (G1): `ColumnMeta.is_json` (also a TypeDecorator over JSON; its test failed first), `json` admin type, lazy CodeMirror editor, parse-on-save, compact list, three pinned deps; `docs/admin.md` notes the number round trip. Browser check found a P3 bug: a new record's editor showed `""`; fixed (empty editor). Suite green on SQLite and Postgres, both modes (django 293/1, email 285/9). `wip/c3-json-field` squashed in and deleted.
+**Open state:** C3 review workflow (run `wf_bf4c5ee9-a25`) running. A listener's Pydantic `ValidationError` returns 500 until C4 (B12), seen in the browser. Branches local, not pushed.
+**Commits:** 2d1667e
+
+## 2026-12-03 20:57 — C2 review: two misplaced errors fixed [tags: admin]
+**Done:** C2 review workflow (run `wf_81136c60-b76`) upheld 2 findings 3/3: a new user's password error and errors on a column named `body` went to the top box. Fixed forward in `DetailScreen.tsx` (the reviewers' suggested fix); browser-checked both with real backend 422s, plus a "body"-prefixed error; rebuilt (Node v24.11.0). 5 skeptic calls failed on a usage limit; their two findings were duplicates of the upheld ones. This closes the previous entry's open C2 review.
+**Open state:** C3 still half-done on `wip/c3-json-field` (see the previous entry): rebase onto this branch next. Branches local, not pushed.
+**Commits:** dc3f7da
+
+## 2026-12-03 19:51 — C2 done; C3 half-done; paused by owner [tags: admin]
+**Done:** C2 (P2): admin form shows every save error, nested ones under their field (B11); browser-checked with mocked and real 422s; rebuilt, two builds same names. C3 started on `wip/c3-json-field` (29a0bf4, unverified): P1 + P3 applied; `ColumnMeta.is_json` detects a TypeDecorator over JSON (new test failed first, passes); `docs/admin.md` notes the JSON number round trip; JSON tests 52 passed.
+**Open state:** C2 review workflow (run `wf_81136c60-b76`) still running at pause: read its journal before building on C2. C3 not verified: the browser check ran against a stale generate (old build), so regenerate, then do plan C3 Step 4 and the full suite; also check the listener `ValidationError` case (expect 500 until C4/P5). Then rebase `wip/c3-json-field` onto this commit, squash into one C3 commit on `fix/admin-json-field`, delete the wip branch. All branches local, not pushed.
+**Commits:** 041f085
+
+## 2026-12-03 19:38 — C1: reproducible admin build [tags: admin]
+**Done:** P4 applied: `app/admin/frontend/src/index.css` excludes `build_output/` from Tailwind's sources (B10). A class planted only in the old build leaked into the new CSS without the line, not with it; two builds give the same names, equal to the committed `build_output/` (unchanged). Host Node v24.11.0, `npm ci`. One-line change verified by that experiment, so no review workflow.
+**Open state:** Branch `fix/admin-build-reproducible`, not pushed.
+**Commits:** 37241ed
+
+## 2026-12-03 19:35 — A4: quickstart, admin update, deploy notes [tags: docs]
+**Done:** `quickstart.md` step 1 generates with copier (B7); `docs/admin.md` routes table matches `admin/views.py`, update is PUT with every required field (G24); `docs/production-deployment.md` notes the first-`up` static volume race (G13) and basic auth blocking the admin, with an nginx exemption example (G30). Review workflow: no findings from any of the three lenses. Generated at this point: `MyProject/` with `dev.env.example`; suite green (django 288 passed/1 skipped, email 280/9).
+**Open state:** Branch `docs/quickstart-and-deploy`, not pushed.
+**Commits:** 68fe2a5
+
+## 2026-12-03 19:35 — A3: dev.env.example committed, dev.env ignored [tags: template, docs]
+**Done:** DEC-009 built. `_generate_secrets.py` writes `dev.env.example` before filling `dev.env`, only on a fresh copy (an automated security review flagged that a re-run over a filled `dev.env` would copy real secrets into it; guarded and tested), and its anchored patterns leave the commented `# DB_PASSWORD` line alone (Q2). Generated `.gitignore` ignores `dev.env` (Q1); `prod.env.example` sets `AUTH_USER_MODEL_TYPE` (G28); README Quick Start for a fresh clone. Review workflow: 1 finding upheld 3/3 by all three lenses (README overstated the guard), fixed before commit. `proto/IDEAS.md` answers-file idea notes the update-time task.
+**Correction:** three earlier entries carry wrong times. Per their commits: "Owner approved" was by 18:49 (not 19:05), A1 18:59 (not 20:05), A2 19:01–19:14 (not 20:40).
+**Open state:** Branch `fix/env-files`, not pushed.
+**Commits:** 77886c0
+
+## 2026-12-03 20:40 — A2: folder name keeps inner capitals; no empty .git [tags: template]
+**Done:** `copier.yml`: `project_pascal` default capitalises each word's first letter only (B1; "GameHub" was `Gamehub/`); `.git/`, `.claude/`, `.specs/` lose the trailing slash that left an empty folder (B2, same mechanism as DEC-002). Generates for three names checked. Review workflow: no finding upheld. `proto/IDEAS.md` still lists the empty `.git/` idea: for the owner's sweep when the Milestone completes.
+**Open state:** Branch `fix/copier-output`, not pushed.
+**Commits:** 3871b44
+
+## 2026-12-03 20:05 — A1: generated projects stop shipping CLAUDE.md and CHANGELOG.md [tags: template, docs]
+**Done:** DEC-006 built. Deleted `{{ project_pascal }}/CLAUDE.md.jinja` and `CHANGELOG.md`; rules moved to `docs/conventions.md`; `docs/testing.md` fixture table fixed (B5); `README.md.jinja` holds the one docs index; `AGENTS.md` and `copier.yml` comments updated. Review workflow (3 lenses, 3 skeptics each): 1 finding upheld (a duplicate Documentation section), fixed before commit.
+**Open state:** Branch `fix/stop-shipping-agent-files` (stacked on `docs/fix-plan-round-2`), not pushed.
+**Commits:** 1e34539
+
 ## 2026-12-03 19:05 — Owner approved the round 2 plan; Milestone set [tags: workspace]
 **Done:** Owner took D1–D6 as recommended: DEC-007 (write endpoints commit before the response), DEC-008 (rate limits fail open), DEC-009 (`dev.env.example`). First Milestone = plan stages A–D + `v0.2.0` (`proto/STATE.md`). Plan states the execution order and stacked branches; host Node v24.11.0 for admin builds (owner did not choose).
 **Open state:** Implementation starts on stacked branches off `docs/fix-plan-round-2`.

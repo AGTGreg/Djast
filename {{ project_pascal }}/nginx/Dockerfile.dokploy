@@ -1,0 +1,5 @@
+FROM nginx:1.27-alpine
+
+# Baked in, not bind-mounted: Dokploy re-clones the repo on every deploy.
+RUN rm /etc/nginx/conf.d/default.conf
+COPY nginx.dokploy.conf /etc/nginx/conf.d/default.conf

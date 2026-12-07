@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, Trash2, Check, Key } from 'lucide-react';
 import {
@@ -15,6 +15,9 @@ import { useToast } from '../../context/ToastContext';
 import { useModal } from '../../context/ModalContext';
 import TopBar from '../layout/TopBar';
 import Spinner from '../shared/Spinner';
+
+// The JSON editor is a separate chunk, loaded only when a form has a json field.
+const JsonEditor = lazy(() => import('../shared/JsonEditor'));
 
 export default function DetailScreen() {
   const { app = '', model = '', id } = useParams();
@@ -111,6 +114,24 @@ export default function DetailScreen() {
     setFieldErrors({});
     const values = getFormValues();
 
+    // json fields arrive as text: parse them, and stop here on invalid JSON.
+    const jsonErrors: Record<string, string> = {};
+    for (const field of fields) {
+      if (field.type !== 'json' || !(field.name in values)) continue;
+      const text = String(values[field.name] ?? '').trim();
+      try {
+        values[field.name] = text === '' ? null : JSON.parse(text);
+      } catch (e) {
+        jsonErrors[field.name] = `Not valid JSON: ${(e as Error).message}`;
+      }
+    }
+    if (Object.keys(jsonErrors).length) {
+      setFieldErrors(jsonErrors);
+      setSaving(false);
+      showToast('Validation failed', 'error');
+      return;
+    }
+
     try {
       if (isNew) {
         // For user models creating via admin, include password from a
@@ -130,12 +151,24 @@ export default function DetailScreen() {
       if (Array.isArray(err.detail)) {
         const perField: Record<string, string> = {};
         const general: string[] = [];
+        // Put each error on the first field its location names. The rest of
+        // the location says where inside that field (e.g. a JSON key). An error
+        // that names no field on this form is shown at the top, never dropped.
+        const formFields = new Set(fields.map(f => f.name));
+        // The password input of a new user is on the form but not in the schema.
+        if (isNew && hasPasswordChange) formFields.add('password');
         for (const e of err.detail) {
-          const field = e.loc?.slice(-1)[0];
-          if (field) {
-            perField[field] = e.msg;
+          // Drop FastAPI's leading "body" marker, unless a field is named body.
+          const raw: (string | number)[] = e.loc ?? [];
+          const loc = raw[0] === 'body' && !formFields.has('body') ? raw.slice(1) : raw;
+          const at = loc.findIndex(part => formFields.has(String(part)));
+          const path = (parts: (string | number)[]) => parts.length ? `${parts.join(' → ')}: ` : '';
+          if (at >= 0) {
+            const field = String(loc[at]);
+            const message = `${path(loc.slice(at + 1))}${e.msg}`;
+            perField[field] = perField[field] ? `${perField[field]}\n${message}` : message;
           } else {
-            general.push(e.msg);
+            general.push(`${path(loc)}${e.msg}`);
           }
         }
         setFieldErrors(perField);
@@ -262,7 +295,7 @@ export default function DetailScreen() {
                     placeholder="Enter password"
                   />
                   {fieldErrors.password && (
-                    <p className="text-sm text-brand-red mt-1">{fieldErrors.password}</p>
+                    <p className="text-sm text-brand-red mt-1 whitespace-pre-line">{fieldErrors.password}</p>
                   )}
                 </div>
               </div>
@@ -346,7 +379,7 @@ function FormRow({ field, value, isNew, error }: { field: SchemaField; value: un
       <div className="flex-1">
         <FieldInput field={field} value={value} isNew={isNew} error={error} />
         {error && (
-          <p className="text-sm text-brand-red mt-1">{error}</p>
+          <p className="text-sm text-brand-red mt-1 whitespace-pre-line">{error}</p>
         )}
       </div>
     </div>
@@ -376,6 +409,15 @@ function FieldInput({ field, value, isNew, error }: { field: SchemaField; value:
 
   if (field.type === 'boolean') {
     return <BooleanField field={field} initialValue={!!value} />;
+  }
+
+  if (field.type === 'json') {
+    // A new record passes '' for every field; for JSON that would show "".
+    return (
+      <Suspense fallback={<div className="form-field form-field-readonly">Loading editor…</div>}>
+        <JsonEditor name={field.name} initialValue={isNew ? null : value} readOnly={!field.editable} hasError={!!error} />
+      </Suspense>
+    );
   }
 
   const inputType = field.type === 'email' ? 'email'

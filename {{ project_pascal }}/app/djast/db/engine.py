@@ -64,7 +64,12 @@ ENGINES = {
 }
 
 
-def build_engine(db_config: dict[str, Any], echo: bool = False) -> AsyncEngine:
+def build_engine(
+    db_config: dict[str, Any], echo: bool = False, hide_parameters: bool = True
+) -> AsyncEngine:
+    """Build the async engine. `hide_parameters` leaves SQLAlchemy's listing of
+    bound values out of echo output and failed-statement messages; the
+    driver's own error text can still quote a value."""
     engine_type = db_config.get("ENGINE")
     if engine_type not in ENGINES:
         raise ValueError(f"Unsupported engine: {engine_type}")
@@ -73,6 +78,7 @@ def build_engine(db_config: dict[str, Any], echo: bool = False) -> AsyncEngine:
     url = config_handler.get_url(db_config)
     options = config_handler.get_engine_options(db_config)
     options["echo"] = echo
+    options["hide_parameters"] = hide_parameters
 
     if "OPTIONS" in db_config:
         options.update(db_config["OPTIONS"])

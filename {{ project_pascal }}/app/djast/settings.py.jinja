@@ -33,8 +33,12 @@ class Settings(BaseSettings):
     APP_PREFIX: str = "/api/v1"
 
     DEBUG: bool = True
+    # Interactive API docs (/docs, /redoc, /openapi.json). Off unless switched on.
+    API_DOCS_ENABLED: bool = False
     TIME_ZONE: str = "UTC"
 
+    # Print every SQL statement to stdout (its values only while DEBUG is on). Off unless switched on.
+    DB_ECHO: bool = False
     DATABASES: dict = {
         "default": {
             "ENGINE": os.getenv("DB_ENGINE", "sqlite"),
@@ -48,6 +52,8 @@ class Settings(BaseSettings):
 
     REDIS_URL: str = "redis://redis:6379/1"
     RATE_LIMIT_REDIS_URL: str = "redis://redis:6379/2"
+    # With that Redis unreachable: count in process memory (True) or answer 500 (False).
+    RATE_LIMIT_MEMORY_FALLBACK: bool = True
 
     # Proxy headers (Granian behind Nginx/reverse proxy)
     # Trusted hosts for X-Forwarded-For / X-Forwarded-Proto headers.

@@ -15,7 +15,8 @@ Security behavior is controlled by the `DEBUG` setting. Set `DEBUG=false` in pro
 | Cookie `Secure` flag | Off (works over HTTP) | On (HTTPS only) |
 | CORS origins | Localhost variants auto-populated | Empty list (must be configured explicitly) |
 | CORS credentials | Allowed | Disabled (unless explicitly enabled) |
-| Database query logging | Enabled (`echo=True`) | Disabled |
+| SQL echo to stdout | Off unless `DB_ECHO=1` | Off unless `DB_ECHO=1` |
+| Bound values in SQLAlchemy's database error messages and echo | Shown | Left out (`hide_parameters`) |
 | CSRF cookie (if used) | Sent over HTTP | Sent only over HTTPS |
 
 ### What you must configure for production
@@ -249,6 +250,10 @@ All auth endpoints are rate-limited via SlowAPI with Redis storage. Limits are p
 
 Adjust limits in settings based on your traffic patterns. Rate limiting uses a separate Redis database (`RATE_LIMIT_REDIS_URL`, default: `redis://redis:6379/2`) to isolate it from session/token storage.
 
+If that Redis is unreachable, the limiter counts in each process's memory instead and logs a warning; it checks Redis again from time to time and switches back once it answers (`RATE_LIMIT_MEMORY_FALLBACK`, default: on). While it counts in memory, each worker process counts on its own, so with two workers a client can make up to twice the limit. Set `RATE_LIMIT_MEMORY_FALLBACK=0` to answer 500 instead while Redis is down.
+
+slowapi's log messages reach stderr even when the project configures no logging. Besides the fallback warning, that is one warning per rejected request, with the client's IP (`ratelimit 5 per 1 minute (203.0.113.7) exceeded at endpoint: /api/v1/auth/token`), the same address the server's access log already records. To drop those lines, add a `logging.Filter` to the `slowapi` logger.
+
 ---
 
 ## CORS Configuration
@@ -301,7 +306,8 @@ All settings are in `app/djast/settings.py`, overridable via environment variabl
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `DEBUG` | `true` | Development mode — controls cookies, CORS, logging |
+| `DEBUG` | `true` | Development mode — controls cookies, CORS, and whether SQLAlchemy shows bound values |
+| `DB_ECHO` | `false` | Print every SQL statement to stdout |
 | `SECRET_KEY` | *(template value — rejected at startup)* | JWT signing key. Must be unique and secret; the app refuses to start while it is a template default |
 | `CSRF_COOKIE_NAME` | `"csrf_token"` | Name of the CSRF cookie |
 | `CSRF_HEADER_NAME` | `"X-CSRF-Token"` | Expected header name for CSRF token |

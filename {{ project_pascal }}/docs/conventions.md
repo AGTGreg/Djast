@@ -1,29 +1,12 @@
-# CLAUDE.md
+# Conventions
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-## Documentation
-
-Djast's own documentation ships with this project in `docs/`, and describes the
-framework version it was generated from. Read the relevant page before changing
-framework-adjacent behaviour:
-
-| File | Covers |
-|------|--------|
-| `quickstart.md` | End-to-end walkthrough: app, models, migrations, views, tests |
-| `docs/models.md` | ORM base classes, Manager API, migrations, database config, Enum columns |
-| `docs/auth.md` | User models, JWT flow, OAuth, verification, password reset |
-| `docs/admin.md` | Registering models, `ModelAdmin` options, field types, admin API |
-| `docs/testing.md` | Fixtures, auth-mode-per-process, running against PostgreSQL |
-| `docs/taskiq.md` | Defining tasks, worker discovery, cron, retries |
-| `docs/email.md` | Backends, templates, Taskiq dispatch |
-| `docs/security.md` | Rate limiting, CSRF, lockout, production checklist |
-| `docs/building_an_spa.md` | `setup_app()` hook, SPA mounts, NGINX |
-| `docs/production-deployment.md` | Prod compose, secrets, migrations, health checks |
+How a Djast project is laid out and how code in it is written. This page is the
+rulebook for anyone changing the project, people and coding agents alike. It
+describes the framework version this project was generated from.
 
 ## Project Overview
 
-{{ project_name }} is a web application built with [Djast](https://github.com/AGTGreg/Djast) — a FastAPI + SQLAlchemy framework that provides Django-like developer experience with FastAPI's async performance. Python 3.12, SQLAlchemy 2.0 async ORM, Pydantic 2.0 settings, Alembic migrations.
+This project is a web application built with [Djast](https://github.com/AGTGreg/Djast) — a FastAPI + SQLAlchemy framework that provides Django-like developer experience with FastAPI's async performance. Python 3.12, SQLAlchemy 2.0 async ORM, Pydantic 2.0 settings, Alembic migrations.
 
 ## Architecture
 
@@ -32,7 +15,7 @@ framework-adjacent behaviour:
 - **main.py** — App factory: `create_app()` sets up middleware (CORS, rate limiting), mounts the router with `APP_PREFIX`, and calls each app's `setup_app()` hook.
 - **settings.py** — Centralized Pydantic `BaseSettings` config. All env vars, auth settings, CORS, rate limits defined here. Instantiated as singleton `settings`. Never hardcode values that could change per environment.
 - **urls.py** — APIRouter aggregation point. All app routers are registered here.
-- **database.py** — AsyncSession factory and `get_async_session` FastAPI dependency. Auto-commits on success, rolls back on exception. Views never manage transactions directly.
+- **database.py** — AsyncSession factory and `get_async_session` FastAPI dependency. Commits when the endpoint returns (before the response is sent), rolls back on exception. Views never manage transactions directly.
 - **rate_limit.py** — SlowAPI rate limiter with Redis storage.
 - **db/models.py** — ORM base classes: `Base` (auto-tablename from module + class in snake_case, e.g. `auth_user`; `AsyncAttrs`), `Model` (adds int PK, Manager, instance save/update/delete), `TimestampMixin`, `Manager` (Django-style async query API: `.get()`, `.filter()`, `.create()`, `.get_or_create()`, etc. — flushes but does NOT commit, the session dependency handles that).
 - **db/engine.py** — `build_engine()` reads `settings.DATABASES` and constructs the async engine. PostgreSQL is configured in `dev.env` and in production; SQLite is available by setting `DB_ENGINE=sqlite`.
@@ -147,7 +130,7 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 - **views.py** — Thin request handlers: parse input, call business logic, return response. Keep complex logic out of views.
 - **schemas.py** — Pydantic models for request/response serialization. No business logic or database access.
 - **utils/** — Business logic, helpers, and integrations. This is where domain logic lives when it doesn't belong in models or views.
-- Keep database session management in FastAPI dependencies (`get_async_session`), not manually in views or utils.
+- Keep database session management in FastAPI dependencies (`get_async_session`), not manually in views or utils. The exception is code that runs after the response (a `BackgroundTasks` function, a streaming body, an endpoint that uses `yield`): the request's session is already committed and closed by then, so it opens its own with `djast.database.async_session_factory()` and commits it itself ([Models → Sessions](models.md#sessions)).
 - Don't mix transport concerns (HTTP status codes, request parsing) with domain logic. A utility function should not know it's being called from an endpoint.
 
 ### Performance & Async
@@ -177,44 +160,14 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 
 ## Development Workflow
 
-- **Read `CHANGELOG.md`** and existing code in affected modules before making changes.
+- **Read the existing code** in the affected modules before making changes.
 - **Write tests first or alongside the feature** — tests go in `<app>/tests/`. Every new endpoint needs at least: a success case, an auth/permission failure case, and an invalid input case. Every utility or model method needs unit tests covering expected behaviour and edge cases.
-- **Run the full test suite after every change**, once per auth mode:
+- **Run the smoke tests with your app's tests after every change** ([Testing → Smoke tests](testing.md#smoke-tests)), and **the full test suite before considering work done**, once per auth mode:
   ```bash
   docker compose exec app python -m pytest
   docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest
   ```
 - **Generate and apply migrations** if models changed: `python manage.py makemigrations && python manage.py migrate`
 - **Start the dev server** (`fastapi dev main.py`) and verify end-to-end. Docker: `docker compose up --build`.
-- **Update `CHANGELOG.md`** when done. Add entries under the current date heading (`## DD-MM-YY`). If today's heading doesn't exist, create it above all existing entries. Format:
-  ```
-   - **{Prefix}: {Short title}**: {Description with relevant setting names, file paths, endpoints.}
-  ```
-  Prefixes: `Added`, `Improved`, `Fixed`, `Security`, `Security Fix`, `Changed`, `Refactored`. Include setting names, file paths, and endpoint paths so they're grep-searchable.
-- Confirm the full test suite still passes before considering work done.
 
-## Testing
-
-Tests live in `<app>/tests/`. pytest + pytest-asyncio, `asyncio_mode = "auto"` (no `@pytest.mark.asyncio` needed). Full reference: `docs/testing.md`.
-
-Shared fixtures from `app/conftest.py`: `db_engine`, `db_session`, `schema`, `auth_mode`, and the autouse `redis_lifecycle`. `app/auth/tests/conftest.py` adds `auth_client`, which yields `(client, mode, db_session)` — use it for anything that needs an authenticated request.
-
-```python
-from auth.tests.helpers import signup_and_login
-
-async def test_list_items(auth_client):
-    client, mode, session = auth_client
-    _user_id, token = await signup_and_login(client, mode)
-    resp = await client.get("/api/v1/myapp/items/",
-                            headers={"Authorization": f"Bearer {token}"})
-    assert resp.status_code == 200
-```
-
-Rules that are not optional:
-
-- **Never call `clear_mappers()` or `Base.metadata.clear()`.** Both are global: they unmap every model in the process, including this project's, and nothing restores them. An unmapped model has no `__table__` and cannot be constructed, and `admin/registry.py` raises on import. `auth/tests/test_model_isolation.py` fails if this comes back.
-- **`AUTH_USER_MODEL_TYPE` is fixed per pytest process.** Do not try to switch modes inside a test. Run the suite once per mode, and use the `auth_mode` fixture to skip tests that only apply to one.
-- **Do not add `create_all`/`drop_all` to `db_engine`.** The `schema` fixture owns the schema. Two owners fight, and the symptom appears in an unrelated test.
-- **Roll back a session before the schema is dropped.** A fixture that passes a session through `dependency_overrides` must `await db_session.rollback()` in teardown, or PostgreSQL deadlocks and the suite hangs with no traceback.
-- **Run against PostgreSQL before calling a database change done**: `TEST_DATABASE_URL=postgresql+asyncpg://... pytest`. The default in-memory SQLite hides teardown deadlocks, stale table shapes and FK ordering bugs.
-- TaskIQ tests use `InMemoryBroker` via `_reset_broker()` — no Redis required. Call task functions directly (not `.kiq()`) for unit tests; mock `.kiq()` to test view integration. **The suite cannot see a worker that fails to register a task** — check `docker compose logs taskiq-worker | grep Importing` after adding an app.
+Testing rules and fixtures: [Testing](testing.md).

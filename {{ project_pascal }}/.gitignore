@@ -259,6 +259,9 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
+# Environment files with secrets (dev.env.example is the committed template)
+dev.env
+
 # Production
 prod.env
 nginx/ssl/

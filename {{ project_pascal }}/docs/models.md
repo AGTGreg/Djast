@@ -88,7 +88,7 @@ exists = await Author.objects(session).exists(email="jane@example.com")
 
 ### Mutation methods
 
-All mutation methods flush to the database but do **not** commit. When used inside a FastAPI endpoint with `get_async_session`, the session commits automatically. For scripts or tests, call `await session.commit()` manually.
+All mutation methods flush to the database but do **not** commit. When used inside a FastAPI endpoint with `get_async_session`, the session commits automatically when the endpoint returns. For scripts or tests, call `await session.commit()` manually.
 
 ```python
 # Create a new row
@@ -115,6 +115,8 @@ deleted = await Post.objects(session).delete_all(author_id=1)
 ```
 
 `get_or_create` and `update_or_create` handle race conditions using savepoints. If another transaction creates the same row concurrently, the savepoint rolls back (not the full transaction) and the existing row is returned.
+
+The session events `after_commit` and `after_rollback` also fire when a savepoint ends, not only when the whole transaction does. A listener that should act only on the real commit (send a mail, clear a cache) checks `session.in_nested_transaction()`: it is `True` at a savepoint and `False` at the real commit.
 
 ### Instance methods
 
@@ -158,7 +160,11 @@ When `get_schema()` doesn't fit your use case (custom validation, nested schemas
 
 ### In FastAPI endpoints
 
-Use `get_async_session` as a dependency. It yields an `AsyncSession`, commits on success, and rolls back on exception. You never call `commit()` or `rollback()` yourself.
+Use `get_async_session` as a dependency. It gives the endpoint an `AsyncSession`, commits when the endpoint returns, and rolls back if it raises. You never call `commit()` or `rollback()` yourself.
+
+The commit happens before the response is sent, so a client that gets "201 Created" can read the new row at once. Every `Depends(get_async_session)` in one request, including the one inside `get_current_user`, gets the same session.
+
+By the time the response starts, the session has been committed and closed, and anything written to it afterwards is never committed. Code that runs later (a `BackgroundTasks` function, a `StreamingResponse` body, the teardown of your own `yield` dependency) opens its own session with `async with async_session_factory() as session:` (from `djast.database`) and commits it itself. So does an endpoint that itself uses `yield` to stream JSON lines or server-sent events: its whole body runs after the commit.
 
 ```python
 from fastapi import APIRouter, Depends
@@ -224,6 +230,8 @@ DB_PASSWORD=mypassword
 ```
 
 The engine is built once at startup in `djast/database.py`. SQLite uses `aiosqlite`, PostgreSQL uses `asyncpg`. Both are fully async.
+
+Set `DB_ECHO=1` to print every SQL statement to stdout; it is off by default, in dev too. With `DEBUG` off, SQLAlchemy leaves the bound values out of its echo output and out of the message of a failed statement (`hide_parameters`); with `DEBUG` on, it shows them to help debugging. This covers only SQLAlchemy's own listing of the values: the database driver's error text can still quote one (asyncpg does for a value it cannot convert), so do not count on it to keep secrets out of the logs.
 
 ---
 
