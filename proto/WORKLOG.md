@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 15:56 — Social login linking fix pushed as PR #27 [tags: auth, workspace]
+**Done:** Owner said go to publish. Branch `fix/oauth-linking-email-case` pushed, PR #27 opened to `master` (DEC-013, DEC-014). The PR body carries the release notes: the hand-port list for `v0.1.0` projects and the lowercase SQL, with the SQLite `lower()` caveat. Plan Task 4 Step 7 ticked.
+**Open state:** PR #27 awaiting the owner's merge, before `v0.2.0` is tagged.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
 ## 2026-12-07 15:35 — Signup: a taken email answers 400 [tags: auth]
 **Done:** Owner said fix it on this branch. `app/auth/utils/auth_backend.py` → `create_user` also refuses an email that already has an `EmailAddress` row (lowercased), with the usual "This user already exists." `auth/tests/test_views.py` → `test_signup_rejects_an_email_another_account_has`, exact and upper-case spelling, both modes. It failed first in django mode (500, both spellings). Full suite green on SQLite and Postgres, both modes (django 341/4, email 336/9).
 **Open state:** Branch `fix/oauth-linking-email-case` still not pushed: waiting on the owner's go.

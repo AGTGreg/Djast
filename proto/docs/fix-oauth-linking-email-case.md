@@ -1,6 +1,6 @@
 # Social login linking and email case: implementation plan
 
-**Date:** 2026-12-07 · **Status:** implemented on branch `fix/oauth-linking-email-case` (DEC-013, DEC-014), not pushed. After the whole-branch review the owner changed two rules (DEC-014): a social login creates an account only for an address the provider vouches for, and a completed password reset verifies the address. Google's `email_verified` is checked only for a new identity, so Task 2's fetcher-side refusal below is superseded. This repo is public and this file describes a weakness: it is published only with its fix, on the owner's go (AGENTS.md → Hard rules).
+**Date:** 2026-12-07 · **Status:** implemented on branch `fix/oauth-linking-email-case` (DEC-013, DEC-014), pushed as PR #27. After the whole-branch review the owner changed two rules (DEC-014): a social login creates an account only for an address the provider vouches for, and a completed password reset verifies the address. Google's `email_verified` is checked only for a new identity, so Task 2's fetcher-side refusal below is superseded. This repo is public and this file describes a weakness: it is published only with its fix, on the owner's go (AGENTS.md → Hard rules).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -243,7 +243,7 @@ git commit -m "OAuth: link to an existing account only when both sides prove the
 
 - [x] **Step 6: Log it.** Worklog entry (tags `auth`, `docs`; name DEC-013; Focus line: owner request, not a milestone item; Open state: not pushed, waiting on the owner's go). Update STATE. Correct `viking://resources/web/jwt-auth-for-api-backends.md`, whose OAuth line describes auto-linking by email as safe.
 
-- [ ] **Step 7: Stop for the owner.** Push and open the PR only on their go. PR body:
+- [x] **Step 7: Stop for the owner.** Push and open the PR only on their go. PR body:
   - Behaviour change: social logins no longer link into an account whose address isn't verified, or when the provider doesn't vouch for the address. It lands in `v0.2.0` if merged before the tag.
   - Projects generated from `v0.1.0` cannot `copier update`. They port the changes to `models.py`, `auth_backend.py`, `views.py` and `oauth.py` by hand, then lowercase their stored addresses. First look for addresses that differ only in case and resolve them by hand, because the unique rule rejects the update while they exist:
 

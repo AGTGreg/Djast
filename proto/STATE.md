@@ -6,7 +6,7 @@
 
 ## Next
 
-1. Owner: go to push `fix/oauth-linking-email-case` and open its PR, so it lands before `v0.2.0`.
+1. Owner: review and merge PR #27 (social login linking and email case), so it lands before `v0.2.0`.
 2. Owner: the real Dokploy deploy of a project generated from `master`.
 3. Then tag `v0.2.0` on `master` (owner's go-ahead).
 
@@ -34,9 +34,9 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- `fix/oauth-linking-email-case`: social login linking and email case implemented and reviewed (DEC-013, DEC-014), suites green; local, not pushed.
+- `fix/oauth-linking-email-case`: social login linking and email case (DEC-013, DEC-014), suites green; pushed as PR #27.
 
 ## Waiting on
 
-- Owner: go to publish the social login fix (push + PR).
+- Owner: merge PR #27.
 - Owner: the real Dokploy deploy before `v0.2.0`.
