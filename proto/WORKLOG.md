@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 10:05 — Models docs: examples show where the session comes from [tags: docs]
+**Done:** `docs/models.md`: the query, mutation and instance-method examples now sit in endpoints that get `session` from `get_async_session`, with their imports; a line points scripts and tasks to `async_session_factory()`. The count example filtered on `is_published`, which the example `Post` lacks; now `author_id`. Checked: the doc's blocks, copied verbatim into a generated project, run as endpoints on Postgres; the import endpoint's rows are read back by the next request (no manual commit).
+**Open state:** Branch `docs/models-session-examples` (with the 09:20 log commit) not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** ee4891e
+
 ## 2026-12-07 09:20 — Round 2 on master via #24; branches deleted [tags: workspace]
 **Done:** #9–#23 were merged in order, but merged branches were kept, so #10–#23 each landed on the branch below and `master` got only the plan. Opened #24 (`fix/rate-limit-fail-open` 6749dcf, same files as e9b1389) into `master`; owner merged it (79c48ca). Checked every branch: all work in `master`; the only commits left outside were GitHub's PR merge commits, parents in `master`, no changes of their own. Deleted all 15 round 2 branches locally and on origin. Lesson: with auto-delete off, merging a stack needs each merged branch deleted (or the base retargeted) before the next merge.
 **Open state:** Real Dokploy deploy not done; `v0.2.0` not tagged. This entry is on `chore/log-round-2-merge`, not pushed.
