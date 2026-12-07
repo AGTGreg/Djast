@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 13:07 — PR #26 merged; branch deleted [tags: workspace, auth]
+**Done:** Owner merged PR #26 (bc14bd7): the refresh-token reuse fix (DEC-012) is on `master` and ships with `v0.2.0`. Checked the branch was fully in `master`, then deleted `fix/refresh-reuse-revocation` locally and on origin. STATE updated.
+**Open state:** This entry is on `chore/log-pr-26-merge`, not pushed; it rides with the next PR. Real Dokploy deploy and `v0.2.0` tag still open.
+**Focus:** Repo process after an owner request; not a milestone item.
+**Commits:** none besides this log (merge bc14bd7 by owner)
+
 ## 2026-12-07 13:01 — Refresh-token reuse: Redis-down note, pushed as PR #26 [tags: auth, docs]
 **Done:** Owner decided the docs state the Redis-down case. `docs/auth.md` and `docs/security.md` (replay sections): if Redis is down at the replay, the refresh tokens are still revoked, the client gets a 500, the error is logged, and issued access tokens stay valid until they expire (`ACCESS_TOKEN_EXPIRE_MINUTES`, 30 by default). Owner said go to publish: branch pushed, PR #26 opened to `master` (DEC-012).
 **Open state:** PR #26 awaiting the owner's merge, before `v0.2.0` is tagged. Projects generated from `v0.1.0` must port the change by hand.
