@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 15:16 — Docs: accounts without an email record [tags: auth, docs]
+**Done:** Owner request. `docs/auth.md` → "Account linking": two cases never link (a provider that doesn't vouch for the address; an account with no `EmailAddress` record, as `createsuperuser` and the admin make), what resend and forgot-password do for the latter, and the fix (add a verified `EmailAddress` row in the admin). `docs/admin.md`: one line after `createsuperuser` pointing there. Admin create route checked in code (`docs/admin.md` routes, `ModelAdmin` has no create switch), not tried live.
+**Open state:** Branch `fix/oauth-linking-email-case` still not pushed: waiting on the owner's go. Owner asked whether to fix the django-mode signup 500; answer pending their decision.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 5e4a810
+
 ## 2026-12-07 15:01 — Social login linking and email case: implemented [tags: auth, docs]
 **Done:** Plan `proto/docs/fix-oauth-linking-email-case.md` executed inline. Emails lowercased on every write and lookup (`auth/models.py`, `auth_backend.py`, `views.py`); login normalizes once, so the lockout counts all spellings together. `auth/utils/oauth.py`: GitHub uses only verified addresses; a new identity needs Google's `email_verified`; linking to an existing account needs an authoritative provider and a verified address (DEC-013). After the whole-branch review the owner decided DEC-014: no new account for an address the provider doesn't vouch for, and a completed reset verifies the address (`views.py`). Docs: `docs/auth.md`, `docs/security.md`. OpenViking lesson `web/jwt-auth-for-api-backends.md` corrected. Checked: each new test failed first. Full suite green on SQLite and Postgres, both modes (django 339/4, email 334/9). Live HTTP check: mixed-case login 200, signup in another case 400, reset mail sent to the lowercase address.
 **Open state:** Branch not pushed: waiting on the owner's go to publish (the PR names the weakness). Deferred review minors: listed in the final message to the owner, not recorded here.
