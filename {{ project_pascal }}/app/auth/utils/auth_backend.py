@@ -765,9 +765,21 @@ async def refresh_access_token(
         # Abuse detected: revoke all tokens for this user. The request session
         # rolls back when the endpoint raises, and the revocation must outlive
         # this request's 401, so it is committed first (docs/models.md, Sessions).
-        await _revoke_user_refresh_tokens(session, user.id)
+        user_id = user.id
+        await _revoke_user_refresh_tokens(session, user_id)
         await session.commit()
-        await token_blacklist.add_all_for_user(user_id=user.id)
+        logger.warning(
+            "Refresh token reuse detected for user %s: revoked all of their "
+            "refresh tokens.", user_id,
+        )
+        try:
+            await token_blacklist.add_all_for_user(user_id=user_id)
+        except Exception as exc:
+            logger.error(
+                "Could not blacklist the access tokens of user %s after "
+                "refresh token reuse: %s", user_id, type(exc).__name__,
+            )
+            raise
         raise auth_exceptions.InvalidToken("Invalid refresh token.")
 
     new_refresh_token_data, new_refresh_token = encode_token(

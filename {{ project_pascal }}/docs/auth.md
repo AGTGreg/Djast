@@ -395,6 +395,8 @@ If a refresh token is reused after it has already been rotated:
 - Within the grace period (default: 5 seconds) — the previously issued replacement is returned. This handles concurrent requests from the same client.
 - Outside the grace period — all sessions for the user are revoked. This indicates the token was likely stolen.
 
+Setting `REFRESH_TOKEN_REUSE_GRACE_SECONDS` to `0` turns the grace period off: any second use of a refresh token then counts as a replay, so a retry or two tabs refreshing at the same moment can log the user out on every device.
+
 ---
 
 ## Password Requirements
@@ -500,7 +502,7 @@ All settings are in `app/djast/settings.py` and can be overridden via environmen
 | `JWT_ALGORITHM` | `"HS256"` | JWT signing algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Access token lifetime in minutes |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token lifetime in days |
-| `REFRESH_TOKEN_REUSE_GRACE_SECONDS` | `5` | Grace period for concurrent refresh requests |
+| `REFRESH_TOKEN_REUSE_GRACE_SECONDS` | `5` | Grace period for concurrent refresh requests. `0` turns it off: any second use of a refresh token revokes every session |
 | `ALLOW_SIGNUP` | `true` | Enable/disable public registration |
 | `PASSWORD_HASHER` | `"pbkdf2_sha256"` | Password hashing algorithm |
 | `PASSWORD_VALIDATION_REGEX` | *(see above)* | Regex for password strength validation |

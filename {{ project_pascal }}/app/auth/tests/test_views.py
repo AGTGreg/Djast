@@ -1,6 +1,7 @@
 import pytest
 import pytest_asyncio
 import asyncio
+import logging
 import secrets
 from datetime import timedelta
 from httpx import AsyncClient, ASGITransport
@@ -397,11 +398,19 @@ async def _signup(client, mode) -> tuple[int, dict]:
     return resp.json()["user_id"], login_form
 
 
-async def _login(client, login_form) -> str:
-    """Log in and return the refresh token set in the cookie."""
+async def _login(client, login_form) -> tuple[str, str]:
+    """Log in. Returns ``(access_token, refresh_token)``."""
     resp = await client.post(f"{_auth_prefix()}/token", data=login_form)
     assert resp.status_code == 200, resp.text
-    return resp.cookies.get("refresh_token")
+    return _extract_access_token(resp.json()), resp.cookies.get("refresh_token")
+
+
+async def _me_status(client, access_token) -> int:
+    resp = await client.get(
+        f"{_auth_prefix()}/users/me",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    return resp.status_code
 
 
 async def _refresh(client, refresh_token):
@@ -426,42 +435,51 @@ async def _live_refresh_tokens(factory, user_id: int) -> int:
 
 @pytest.mark.asyncio
 async def test_refresh_reuse_after_grace_revokes_every_refresh_token(
-    real_session_client, monkeypatch
+    real_session_client, monkeypatch, caplog
 ):
     """A replay outside the grace window revokes every refresh token of that
-    user (RFC 9700 4.14.2), and the revocation outlives the 401 response."""
+    user (RFC 9700 4.14.2), and the revocation outlives the 401 response.
+    It also blocks the user's access tokens and logs the replay."""
     client, mode, factory = real_session_client
     monkeypatch.setattr(settings, "REFRESH_TOKEN_REUSE_GRACE_SECONDS", 0)
 
     user_a_id, form_a = await _signup(client, mode)
-    r1 = await _login(client, form_a)          # device 1
-    await _login(client, form_a)               # device 2
+    access_a1, r1 = await _login(client, form_a)   # device 1
+    access_a2, _ = await _login(client, form_a)    # device 2
     user_b_id, form_b = await _signup(client, mode)
-    await _login(client, form_b)
+    access_b, _ = await _login(client, form_b)
 
     rotate = await _refresh(client, r1)
     assert rotate.status_code == 200, rotate.text
     r2 = rotate.cookies.get("refresh_token")
 
-    replay = await _refresh(client, r1)
-    refresh_with_r2 = await _refresh(client, r2)
+    # Advance time so min_iat > token.iat without a real sleep.
+    with _patch_time_ahead(seconds=2), caplog.at_level(logging.WARNING):
+        replay = await _refresh(client, r1)
+        refresh_with_r2 = await _refresh(client, r2)
 
-    assert replay.status_code == 401
-    assert refresh_with_r2.status_code == 401          # active token revoked
+        assert replay.status_code == 401
+        assert refresh_with_r2.status_code == 401      # active token revoked
+        assert await _me_status(client, access_a1) == 401
+        assert await _me_status(client, access_a2) == 401
+        assert await _me_status(client, access_b) == 200
+
     assert await _live_refresh_tokens(factory, user_a_id) == 0   # device 2 too
     assert await _live_refresh_tokens(factory, user_b_id) == 1   # nobody else
+    assert f"Refresh token reuse detected for user {user_a_id}" in caplog.text
 
 
 @pytest.mark.asyncio
 async def test_refresh_reuse_revocation_survives_a_redis_failure(
-    real_session_client, monkeypatch
+    real_session_client, monkeypatch, caplog
 ):
-    """Redis down at the replay: the database revocation is still saved."""
+    """Redis down at the replay: the database revocation is still saved, and
+    the failure is logged by type, not by its text."""
     client, mode, factory = real_session_client
     monkeypatch.setattr(settings, "REFRESH_TOKEN_REUSE_GRACE_SECONDS", 0)
 
     user_a_id, form_a = await _signup(client, mode)
-    r1 = await _login(client, form_a)
+    _, r1 = await _login(client, form_a)
     rotate = await _refresh(client, r1)
     assert rotate.status_code == 200, rotate.text
     r2 = rotate.cookies.get("refresh_token")
@@ -473,12 +491,16 @@ async def test_refresh_reuse_revocation_survives_a_redis_failure(
         auth.utils.auth_backend.token_blacklist, "add_all_for_user", _redis_down
     )
 
-    replay = await _refresh(client, r1)
+    with caplog.at_level(logging.WARNING):
+        replay = await _refresh(client, r1)
     refresh_with_r2 = await _refresh(client, r2)
 
     assert replay.status_code == 500
     assert refresh_with_r2.status_code == 401
     assert await _live_refresh_tokens(factory, user_a_id) == 0
+    assert f"Refresh token reuse detected for user {user_a_id}" in caplog.text
+    assert "ConnectionError" in caplog.text
+    assert "Redis is down" not in caplog.text
 
 
 @pytest.mark.asyncio
