@@ -318,7 +318,9 @@ async def get_or_create_oauth_user(
     """Find or create a user for the given OAuth identity.
 
     1. If OAuthAccount exists for (provider, provider_user_id) → return linked user.
-    2. If a User with matching email exists → link OAuthAccount, return user.
+    2. If an account already holds the email → link only when the provider
+       is authoritative for it and the account's own address is verified;
+       otherwise refuse. Never create a second account (DEC-013).
     3. Create a new User (with unusable password) + OAuthAccount.
 
     Args:
@@ -327,6 +329,7 @@ async def get_or_create_oauth_user(
         provider_user_id: The user's ID on the provider.
         email: The user's email from the provider.
         name: The user's display name from the provider.
+        email_authoritative: The provider vouches for who owns the address.
 
     Returns:
         The User instance.
@@ -347,12 +350,22 @@ async def get_or_create_oauth_user(
             )
         return user
 
-    # 2. Check existing User by email — auto-link
-    user = await User.objects(session).get(email=email)
+    # 2. An account already holds this address: link only when both sides
+    #    prove it, else refuse (DEC-013).
+    email_addr = await EmailAddress.objects(session).get(email=email)
+    if email_addr:
+        user = await User.objects(session).get(id=email_addr.user_id)
+    else:
+        user = await User.objects(session).get(email=email)
     if user:
         if not user.is_active:
             raise auth_exceptions.OAuthError(
                 "Account is deactivated."
+            )
+        if not (email_authoritative and email_addr and email_addr.verified):
+            raise auth_exceptions.OAuthError(
+                "An account with this email address already exists. "
+                "Log in with your password, or reset it."
             )
         await OAuthAccount.objects(session).create(
             user_id=user.id,
@@ -360,16 +373,6 @@ async def get_or_create_oauth_user(
             provider_user_id=provider_user_id,
             provider_email=email,
         )
-        # Mark email as verified (OAuth provider already verified it)
-        email_addr = await EmailAddress.objects(session).get(
-            user_id=user.id, email=email,
-        )
-        if email_addr and not email_addr.verified:
-            await email_addr.update(session, verified=True)
-        elif not email_addr:
-            await EmailAddress.objects(session).create(
-                user_id=user.id, email=email, verified=True, primary=True,
-            )
         return user
 
     # 3. Create new user with unusable password
@@ -380,10 +383,11 @@ async def get_or_create_oauth_user(
         provider_user_id=provider_user_id,
         provider_email=email,
     )
-    # Create verified EmailAddress (OAuth provider already verified it)
+    # Verified only when the provider vouches for who owns the address.
     if email:
         await EmailAddress.objects(session).create(
-            user_id=user.id, email=email, verified=True, primary=True,
+            user_id=user.id, email=email,
+            verified=email_authoritative, primary=True,
         )
     return user
 
