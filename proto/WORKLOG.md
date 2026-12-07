@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 13:01 — Refresh-token reuse: Redis-down note, pushed as PR #26 [tags: auth, docs]
+**Done:** Owner decided the docs state the Redis-down case. `docs/auth.md` and `docs/security.md` (replay sections): if Redis is down at the replay, the refresh tokens are still revoked, the client gets a 500, the error is logged, and issued access tokens stay valid until they expire (`ACCESS_TOKEN_EXPIRE_MINUTES`, 30 by default). Owner said go to publish: branch pushed, PR #26 opened to `master` (DEC-012).
+**Open state:** PR #26 awaiting the owner's merge, before `v0.2.0` is tagged. Projects generated from `v0.1.0` must port the change by hand.
+**Focus:** Owner request (audit fix); not a milestone item.
+**Commits:** e235436
+
 ## 2026-12-07 12:57 — Refresh-token reuse: logging, access-token test, grace 0 docs [tags: auth, docs]
 **Done:** Owner's follow-ups to DEC-012, on the same branch. `app/auth/utils/auth_backend.py`: a replay logs a warning with the user id; a failed access-token blacklist logs an error with the exception type only and still answers 500; the user id is kept in a local before the commit. `auth/tests/test_views.py`: the reuse test now checks both devices' access tokens get 401 and another user's still gets 200, and both reuse tests check the log lines. `docs/auth.md`, `docs/security.md`, `settings.py.jinja`: a grace period of 0 makes any second use revoke every session. Plan checkboxes ticked, except Task 2 Step 6 (push). Checked: the log asserts failed first; removing the blacklist call made the access-token assert fail (200); suite green on SQLite and Postgres, both modes (django 318/1, email 310/9).
 **Open state:** Branch `fix/refresh-reuse-revocation` still not pushed: waiting on the owner's go to publish.
