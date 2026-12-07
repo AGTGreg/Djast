@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 13:41 — Plan: social login linking and email case [tags: auth]
+**Done:** Owner chose approach A (link only when it's safe) from three options. Plan written: `proto/docs/fix-oauth-linking-email-case.md` (4 tasks: lowercase emails; trust only what the provider vouches for; link only when both sides prove the address; docs, DEC-013, release notes). Sources: OIDC Core §5.7, USENIX Security 2022 pre-hijacking paper, Google's ID-token guide, GitHub emails API, allauth's email-case docs.
+**Open state:** Branch `fix/oauth-linking-email-case` (from `chore/log-pr-26-merge`), local, not pushed. Waiting on the owner's review of the plan and choice of execution method. DEC-013 is proposed in the plan, not yet recorded.
+**Focus:** Owner request (audit fix); not a milestone item.
+**Commits:** ecbb716
+
 ## 2026-12-07 13:07 — PR #26 merged; branch deleted [tags: workspace, auth]
 **Done:** Owner merged PR #26 (bc14bd7): the refresh-token reuse fix (DEC-012) is on `master` and ships with `v0.2.0`. Checked the branch was fully in `master`, then deleted `fix/refresh-reuse-revocation` locally and on origin. STATE updated.
 **Open state:** This entry is on `chore/log-pr-26-merge`, not pushed; it rides with the next PR. Real Dokploy deploy and `v0.2.0` tag still open.
