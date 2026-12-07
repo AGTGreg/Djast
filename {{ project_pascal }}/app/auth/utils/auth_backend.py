@@ -662,6 +662,21 @@ async def logout_user(
     await cleanup_expired_refresh_tokens(session)
 
 
+async def _revoke_user_refresh_tokens(session: AsyncSession, user_id: int) -> None:
+    """Revoke every active refresh token of ``user_id`` in ``session``."""
+    # Raw bulk update: revoke all active refresh tokens for this user in
+    # a single statement instead of N individual round-trips.
+    await session.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=dj_timezone.now())
+    )
+    await session.flush()
+
+
 async def logout_user_all_devices(
     session: AsyncSession,
     user_id: int
@@ -675,17 +690,7 @@ async def logout_user_all_devices(
     Returns:
         None
     """
-    # Raw bulk update: revoke all active refresh tokens for this user in
-    # a single statement instead of N individual round-trips.
-    await session.execute(
-        update(RefreshToken)
-        .where(
-            RefreshToken.user_id == user_id,
-            RefreshToken.revoked_at.is_(None),
-        )
-        .values(revoked_at=dj_timezone.now())
-    )
-    await session.flush()
+    await _revoke_user_refresh_tokens(session, user_id)
 
     # Blacklist all access tokens for this user
     await token_blacklist.add_all_for_user(user_id=user_id)
@@ -699,6 +704,9 @@ async def refresh_access_token(
 ) -> Tuple[str, str]:
     """ Refresh the access token using a valid refresh token and rotate the
     refresh token.
+
+    On reuse of a rotated token after the grace window, it revokes every
+    refresh token of the user and commits ``session`` before raising.
 
     Args:
         session (AsyncSession): Database session for querying.
@@ -754,8 +762,12 @@ async def refresh_access_token(
             )
             if replacement_jwt is not None:
                 return access_token, replacement_jwt
-        # Abuse detected: revoke all tokens for this user
-        await logout_user_all_devices(session=session, user_id=user.id)
+        # Abuse detected: revoke all tokens for this user. The request session
+        # rolls back when the endpoint raises (DEC-010); the revocation must
+        # outlive this request's 401, so it is committed first (DEC-012).
+        await _revoke_user_refresh_tokens(session, user.id)
+        await session.commit()
+        await token_blacklist.add_all_for_user(user_id=user.id)
         raise auth_exceptions.InvalidToken("Invalid refresh token.")
 
     new_refresh_token_data, new_refresh_token = encode_token(
