@@ -289,7 +289,7 @@ OAuth providers (Google, GitHub) are disabled by default. Each provider requires
 
 This prevents token leakage via browser history, referrer headers, or server logs.
 
-**Linking by email**: A social login joins an existing account with the same email only when the provider vouches for who owns the address (Google: a Gmail address or a Workspace account; GitHub: a verified address) and the account's own address is already verified. Otherwise the callback answers 400 and creates nothing. A new social account's address counts as verified only when the provider vouches for it, and a Google login with an unverified email is refused. Details: [Account linking](auth.md#account-linking).
+**Linking by email**: A social login joins an existing account with the same email only when the provider vouches for who owns the address (Google: a Gmail address or a Workspace account; GitHub: a verified address) and the account's own address is already verified. Otherwise the callback answers 400 and creates nothing. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
 
 ---
 

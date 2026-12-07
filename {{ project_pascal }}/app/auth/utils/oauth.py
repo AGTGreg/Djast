@@ -324,7 +324,9 @@ async def get_or_create_oauth_user(
     2. If an account already holds the email → link only when the provider
        is authoritative for it and the account's own address is verified;
        otherwise refuse. Never create a second account (DEC-013).
-    3. Create a new User (with unusable password) + OAuthAccount.
+    3. Create a new User (with unusable password) + OAuthAccount, only when
+       the provider is authoritative for the email; otherwise refuse
+       (DEC-014).
 
     Args:
         session: The async database session.
@@ -385,7 +387,13 @@ async def get_or_create_oauth_user(
         )
         return user
 
-    # 3. Create new user with unusable password
+    # 3. A new account only for an address the provider vouches for: else it
+    #    would hold the address against its real owner (DEC-014).
+    if not email_authoritative:
+        raise auth_exceptions.OAuthError(
+            f"{provider.title()} cannot confirm who owns this email address. "
+            "Sign up with a password instead."
+        )
     user = await _create_oauth_user(session, email, name)
     await OAuthAccount.objects(session).create(
         user_id=user.id,
@@ -393,11 +401,9 @@ async def get_or_create_oauth_user(
         provider_user_id=provider_user_id,
         provider_email=email,
     )
-    # Verified only when the provider vouches for who owns the address.
     if email:
         await EmailAddress.objects(session).create(
-            user_id=user.id, email=email,
-            verified=email_authoritative, primary=True,
+            user_id=user.id, email=email, verified=True, primary=True,
         )
     return user
 

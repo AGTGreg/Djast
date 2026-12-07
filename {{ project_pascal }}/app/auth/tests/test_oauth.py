@@ -21,7 +21,7 @@ from auth.tests.helpers import (
 # Mock profile data
 GOOGLE_PROFILE = {
     "sub": "google-user-123",
-    "email": "oauth_user@example.com",
+    "email": "oauth_user@gmail.com",
     "email_verified": True,
     "name": "OAuth User",
 }
@@ -36,6 +36,11 @@ GITHUB_PROFILE = {
 GITHUB_EMAILS = [
     {"email": "github_user@example.com", "primary": True, "verified": True},
 ]
+
+SIGNUP_REFUSED = (
+    "Google cannot confirm who owns this email address. "
+    "Sign up with a password instead."
+)
 
 LINK_REFUSED = (
     "An account with this email address already exists. "
@@ -522,22 +527,36 @@ async def test_returning_google_user_with_unverified_email_still_signs_in(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("provider,profile,expected", [
+@pytest.mark.parametrize("provider,profile", [
     ("google", {"sub": "g-f1", "email": "fresh@gmail.com",
-                "email_verified": True, "name": "F"}, True),
-    ("google", {"sub": "g-f2", "email": "fresh@example.com",
-                "email_verified": True, "name": "F"}, False),
-    ("github", None, True),
+                "email_verified": True, "name": "F"}),
+    ("github", None),
 ])
-async def test_new_oauth_user_is_verified_only_when_authoritative(
-    oauth_client, db_session, provider, profile, expected,
+async def test_new_oauth_user_address_is_verified(
+    oauth_client, db_session, provider, profile,
 ):
     client, _mode = oauth_client
     await _do_oauth_flow(client, provider, profile=profile)
 
     email = profile["email"] if profile else GITHUB_EMAILS[0]["email"]
     row = await EmailAddress.objects(db_session).get(email=email)
-    assert row.verified is expected
+    assert row.verified is True
+
+
+@pytest.mark.asyncio
+async def test_google_signup_refused_when_google_is_not_authoritative(
+    oauth_client, db_session,
+):
+    client, _mode = oauth_client
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-new", "email": "new@example.com",
+        "email_verified": True, "name": "N",
+    })
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == SIGNUP_REFUSED
+    assert await User.objects(db_session).get(email="new@example.com") is None
 
 
 # ---------------------------------------------------------------------------
@@ -603,7 +622,7 @@ async def test_unlink_oauth_with_password(oauth_client):
     # The user already exists with the same email, so this will auto-link
     # We need to use a different email for Google profile to avoid conflict
     # Actually, the user was created with test@example.com and Google uses
-    # oauth_user@example.com, so we need to create the OAuthAccount directly
+    # oauth_user@gmail.com, so we need to create the OAuthAccount directly
     from auth.models import OAuthAccount
     from auth.utils.auth_backend import redis_client
     import redis.asyncio as redis
