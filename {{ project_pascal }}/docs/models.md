@@ -62,56 +62,86 @@ If you don't want the automatic `id` primary key (e.g., for composite keys or UU
 
 Call `Model.objects(session)` to get a manager bound to your session. All methods are async.
 
+In an endpoint, the session comes from the `get_async_session` dependency, as in the examples below. In a script, a test or a background task, open one with `async_session_factory()` instead ([Sessions](#sessions)).
+
 ### Query methods
 
 ```python
-# Get all rows
-authors = await Author.objects(session).all()
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-# Get a single row by any field(s) — returns None if not found
-author = await Author.objects(session).get(id=1)
-author = await Author.objects(session).get(email="jane@example.com")
+from djast.database import get_async_session
+from myapp.models import Author, Post
 
-# Filter — returns a list of matching rows
-posts = await Post.objects(session).filter(author_id=1)
+router = APIRouter()
 
-# First row or None
-author = await Author.objects(session).first()
 
-# Count rows (optionally with filters)
-total = await Author.objects(session).count()
-active = await Post.objects(session).count(is_published=True)
+@router.get("/authors/summary")
+async def authors_summary(session: AsyncSession = Depends(get_async_session)):
+    # Get all rows
+    authors = await Author.objects(session).all()
 
-# Check if a row exists
-exists = await Author.objects(session).exists(email="jane@example.com")
+    # Get a single row by any field(s) — returns None if not found
+    author = await Author.objects(session).get(id=1)
+    author = await Author.objects(session).get(email="jane@example.com")
+
+    # Filter — returns a list of matching rows
+    posts = await Post.objects(session).filter(author_id=1)
+
+    # First row or None
+    author = await Author.objects(session).first()
+
+    # Count rows (optionally with filters)
+    total = await Author.objects(session).count()
+    by_author = await Post.objects(session).count(author_id=1)
+
+    # Check if a row exists
+    exists = await Author.objects(session).exists(email="jane@example.com")
+
+    return {"authors": total, "posts_by_author_1": by_author, "jane_exists": exists}
 ```
 
 ### Mutation methods
 
-All mutation methods flush to the database but do **not** commit. When used inside a FastAPI endpoint with `get_async_session`, the session commits automatically when the endpoint returns. For scripts or tests, call `await session.commit()` manually.
+All mutation methods flush to the database but do **not** commit. When used inside a FastAPI endpoint with `get_async_session`, the session commits automatically when the endpoint returns. For scripts or tests, call `await session.commit()` manually ([Sessions](#sessions)).
 
 ```python
-# Create a new row
-author = await Author.objects(session).create(name="Jane", email="jane@example.com")
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-# Get or create — returns (instance, created_bool)
-author, created = await Author.objects(session).get_or_create(
-    email="jane@example.com",
-    defaults={"name": "Jane"}
-)
+from djast.database import get_async_session
+from myapp.models import Author, Post
 
-# Update or create — updates if exists, creates if not
-author, created = await Author.objects(session).update_or_create(
-    email="jane@example.com",
-    defaults={"name": "Jane Doe"}
-)
+router = APIRouter()
 
-# Bulk create — pass model instances, not dicts
-authors = [Author(name=f"Author {i}", email=f"a{i}@example.com") for i in range(10)]
-await Author.objects(session).bulk_create(authors, refresh=True)
 
-# Delete all matching rows — returns the count of deleted rows
-deleted = await Post.objects(session).delete_all(author_id=1)
+@router.post("/authors/import")
+async def import_authors(session: AsyncSession = Depends(get_async_session)):
+    # Create a new row
+    author = await Author.objects(session).create(name="Jane", email="jane@example.com")
+
+    # Get or create — returns (instance, created_bool)
+    author, created = await Author.objects(session).get_or_create(
+        email="jane@example.com",
+        defaults={"name": "Jane"}
+    )
+
+    # Update or create — updates if exists, creates if not
+    author, created = await Author.objects(session).update_or_create(
+        email="jane@example.com",
+        defaults={"name": "Jane Doe"}
+    )
+
+    # Bulk create — pass model instances, not dicts
+    authors = [Author(name=f"Author {i}", email=f"a{i}@example.com") for i in range(10)]
+    await Author.objects(session).bulk_create(authors, refresh=True)
+
+    # Delete all matching rows — returns the count of deleted rows
+    deleted = await Post.objects(session).delete_all(author_id=1)
+
+    # No commit() here: get_async_session commits when the endpoint returns,
+    # and rolls back everything above if the endpoint raises.
+    return {"deleted_posts": deleted}
 ```
 
 `get_or_create` and `update_or_create` handle race conditions using savepoints. If another transaction creates the same row concurrently, the savepoint rolls back (not the full transaction) and the existing row is returned.
@@ -121,15 +151,19 @@ The session events `after_commit` and `after_rollback` also fire when a savepoin
 ### Instance methods
 
 ```python
-# Save an instance (add + flush + refresh)
-post = Post(title="Hello", author_id=1)
-await post.save(session)
+# Imports and router as in the query example above.
 
-# Update specific fields
-await post.update(session, title="Updated Title")
+@router.post("/posts/demo")
+async def post_demo(session: AsyncSession = Depends(get_async_session)):
+    # Save an instance (add + flush + refresh)
+    post = Post(title="Hello", author_id=1)
+    await post.save(session)
 
-# Delete
-await post.delete(session)
+    # Update specific fields
+    await post.update(session, title="Updated Title")
+
+    # Delete
+    await post.delete(session)
 ```
 
 ---
