@@ -568,13 +568,15 @@ async def authenticate_user(
     if len(password) > 100:
         raise auth_exceptions.InvalidCredentials("Invalid credentials.")
 
+    if User.USERNAME_FIELD == "email":
+        # One spelling per account: the lookup and the failed-login count
+        # below must use the same value.
+        username = User.normalize_email(username)
+
     await _check_account_lockout(username)
     await cleanup_expired_refresh_tokens(session)
 
-    login_name = username
-    if User.USERNAME_FIELD == "email":
-        login_name = User.normalize_email(username)
-    user = await User.objects(session).get(**{User.USERNAME_FIELD: login_name})
+    user = await User.objects(session).get(**{User.USERNAME_FIELD: username})
 
     if not user:
         # Prevent timing attacks and user enumeration

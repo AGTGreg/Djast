@@ -114,6 +114,35 @@ async def test_login_matches_email_in_any_case(auth_client):
 
 
 @pytest.mark.asyncio
+async def test_lockout_counts_spellings_of_one_email_together(auth_client):
+    """Spacing and case variants reach the same account, so they share one
+    failed-login count."""
+    client, mode, _db_session = auth_client
+    if mode != "email":
+        pytest.skip("the email is the login name only in email mode")
+    password = _strong_password()
+    email = f"lock.{secrets.token_hex(4)}@example.com"
+    signup = await client.post(
+        f"{_auth_prefix()}/signup", json={"email": email, "password": password}
+    )
+    assert signup.status_code == 201, signup.text
+
+    attempts = settings.ACCOUNT_LOGIN_MAX_ATTEMPTS
+    for i in range(attempts):
+        wrong = await client.post(
+            f"{_auth_prefix()}/token",
+            data={"email": " " * i + email.upper(), "password": "Wrong-pass-1!"},
+        )
+        assert wrong.status_code == 401, wrong.text
+
+    locked = await client.post(
+        f"{_auth_prefix()}/token",
+        data={"email": " " * attempts + email, "password": password},
+    )
+    assert locked.status_code == 429, locked.text
+
+
+@pytest.mark.asyncio
 async def test_signup_rejects_same_email_in_other_case(auth_client):
     client, mode, _db_session = auth_client
     if mode != "email":
