@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 15:01 — Social login linking and email case: implemented [tags: auth, docs]
+**Done:** Plan `proto/docs/fix-oauth-linking-email-case.md` executed inline. Emails lowercased on every write and lookup (`auth/models.py`, `auth_backend.py`, `views.py`); login normalizes once, so the lockout counts all spellings together. `auth/utils/oauth.py`: GitHub uses only verified addresses; a new identity needs Google's `email_verified`; linking to an existing account needs an authoritative provider and a verified address (DEC-013). After the whole-branch review the owner decided DEC-014: no new account for an address the provider doesn't vouch for, and a completed reset verifies the address (`views.py`). Docs: `docs/auth.md`, `docs/security.md`. OpenViking lesson `web/jwt-auth-for-api-backends.md` corrected. Checked: each new test failed first. Full suite green on SQLite and Postgres, both modes (django 339/4, email 334/9). Live HTTP check: mixed-case login 200, signup in another case 400, reset mail sent to the lowercase address.
+**Open state:** Branch not pushed: waiting on the owner's go to publish (the PR names the weakness). Deferred review minors: listed in the final message to the owner, not recorded here.
+**Focus:** Owner request (audit fix); not a milestone item.
+**Commits:** ac0f730, 00d1a44, 911e895, 9bd4c71, 85a9d33, 8c1304f, 0939d83
+
 ## 2026-12-07 13:41 — Plan: social login linking and email case [tags: auth]
 **Done:** Owner chose approach A (link only when it's safe) from three options. Plan written: `proto/docs/fix-oauth-linking-email-case.md` (4 tasks: lowercase emails; trust only what the provider vouches for; link only when both sides prove the address; docs, DEC-013, release notes). Sources: OIDC Core §5.7, USENIX Security 2022 pre-hijacking paper, Google's ID-token guide, GitHub emails API, allauth's email-case docs.
 **Open state:** Branch `fix/oauth-linking-email-case` (from `chore/log-pr-26-merge`), local, not pushed. Waiting on the owner's review of the plan and choice of execution method. DEC-013 is proposed in the plan, not yet recorded.

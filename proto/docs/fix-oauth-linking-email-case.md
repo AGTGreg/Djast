@@ -1,6 +1,6 @@
 # Social login linking and email case: implementation plan
 
-**Date:** 2026-12-07 · **Status:** planned, branch `fix/oauth-linking-email-case`, not pushed. This repo is public and this file describes a weakness: it is published only with its fix, on the owner's go (AGENTS.md → Hard rules).
+**Date:** 2026-12-07 · **Status:** implemented on branch `fix/oauth-linking-email-case` (DEC-013, DEC-014), not pushed. After the whole-branch review the owner changed two rules (DEC-014): a social login creates an account only for an address the provider vouches for, and a completed password reset verifies the address. Google's `email_verified` is checked only for a new identity, so Task 2's fetcher-side refusal below is superseded. This repo is public and this file describes a weakness: it is published only with its fix, on the owner's go (AGENTS.md → Hard rules).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -68,7 +68,7 @@ Alternatives considered:
 - Produces: `AbstractBaseUser.normalize_email(email: str | None) -> str`: strips and lowercases the whole address; `None` and `""` give `""`.
 - Produces: every assignment to `User.email` and `EmailAddress.email` stores `normalize_email(value)`, through SQLAlchemy `@validates("email")` on `AbstractEmailUser`, `AbstractDjangoUser` and `EmailAddress`. This covers `create_user`, OAuth, `createsuperuser` and the admin's `setattr` updates.
 
-- [ ] **Step 1: Write the failing model tests** in `test_models.py`
+- [x] **Step 1: Write the failing model tests** in `test_models.py`
 
 ```python
 def test_normalize_email_lowercases_the_whole_address():
@@ -87,7 +87,7 @@ def test_email_is_lowercased_on_every_assignment():
 
 The second test is also the check that a validator declared on the abstract classes reaches the concrete `User`.
 
-- [ ] **Step 2: Write the failing behaviour tests**
+- [x] **Step 2: Write the failing behaviour tests**
 
 In `test_views.py`, email mode only (`pytest.skip("the email is the login name only in email mode")` in django mode):
 - `test_login_matches_email_in_any_case`: sign up `Jane.<hex>@Example.com`, log in with the address upper-cased → 200.
@@ -96,21 +96,21 @@ In `test_views.py`, email mode only (`pytest.skip("the email is the login name o
 In `test_password_reset.py`, both modes, in the style of `test_forgot_password_sends_email`:
 - `test_forgot_password_matches_email_in_any_case`: sign up, then `forgot-password` with the address upper-cased → `send_template_email` called once, to the lowercase address.
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `docker compose exec app python -m pytest auth/tests -q -k "lowercase or any_case or other_case"` (and with `-e AUTH_USER_MODEL_TYPE=email`)
 Expected: the model tests fail (the part before the @ keeps its case); login 401; the second signup returns 201, a second account; the reset mail is not sent.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 `normalize_email` per the interface; the three `@validates("email")` methods; normalize the typed address at the three lookups (in `create_user` and `authenticate_user` only when `User.USERNAME_FIELD == "email"`). Then grep `app/` for other lookups of a typed address (`get(email=`, `filter(email=`, `exists(email=`, `USERNAME_FIELD`) and normalize any you find.
 
-- [ ] **Step 5: Run the auth suite, both modes**
+- [x] **Step 5: Run the auth suite, both modes**
 
 Run: `docker compose exec app python -m pytest auth/tests -q` and with `-e AUTH_USER_MODEL_TYPE=email`
 Expected: all pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "Email addresses are stored and matched in lowercase"
@@ -129,7 +129,7 @@ git commit -m "Email addresses are stored and matched in lowercase"
 - Produces: `get_or_create_oauth_user` gains a required keyword parameter `email_authoritative: bool`, unused until Task 3, and `handle_callback` passes `email_authoritative=profile["email_authoritative"]`.
 - Produces (test helpers): `_mock_google_oauth(profile: dict = GOOGLE_PROFILE)`, `_do_oauth_callback(client, provider, state, profile: dict | None = None, emails: list | None = None)`, `_do_oauth_flow(client, provider, profile: dict | None = None, emails: list | None = None)`. `profile` replaces the Google userinfo JSON or GitHub's user JSON; `emails` replaces GitHub's emails list.
 
-- [ ] **Step 1: Update the helpers and fixtures, then write the failing tests**
+- [x] **Step 1: Update the helpers and fixtures, then write the failing tests**
 
 Add the parameters above, and `"email_verified": True` to `GOOGLE_PROFILE`, so the existing Google tests keep passing once the check exists. Then:
 
@@ -166,16 +166,16 @@ async def test_google_authority(email, hd, expected):
     assert profile["email_authoritative"] is expected
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `docker compose exec app python -m pytest auth/tests/test_oauth.py -q -k "unverified or verified_address or authority"`
 Expected: unverified Google gets 302; the GitHub user gets `claimed@example.com`; `KeyError: 'email_authoritative'`.
 
-- [ ] **Step 3: Implement** the two fetchers and the `handle_callback` argument per the interface.
+- [x] **Step 3: Implement** the two fetchers and the `handle_callback` argument per the interface.
 
-- [ ] **Step 4: Run `auth/tests/test_oauth.py`, both modes.** Expected: all pass.
+- [x] **Step 4: Run `auth/tests/test_oauth.py`, both modes.** Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "OAuth: refuse unverified Google emails, use only GitHub's verified addresses"
@@ -194,7 +194,7 @@ git commit -m "OAuth: refuse unverified Google emails, use only GitHub's verifie
   2. Find the account holding the address: the user of the `EmailAddress` row with that address if there is one, else the `User` with that email. If one exists: inactive → `"Account is deactivated."` as today; link (create the `OAuthAccount`, change nothing on `EmailAddress`) only when `email_authoritative` is true and that row exists, belongs to that user and is verified; otherwise raise `OAuthError` with the link-refused copy. Never fall through to step 3.
   3. No account → create the user, the `OAuthAccount`, and `EmailAddress(verified=email_authoritative, primary=True)`.
 
-- [ ] **Step 1: Replace `test_oauth_callback_links_to_existing_user` with the failing tests**
+- [x] **Step 1: Replace `test_oauth_callback_links_to_existing_user` with the failing tests**
 
 It links an unverified `@example.com` account, which is now refused. A shared helper `_signup_with_email(client, mode, email) -> user_id` signs up in either mode, and a helper sets that user's `EmailAddress.verified` through `db_session`. Tests, both modes:
 - `test_oauth_refuses_to_link_an_unverified_account`: sign up with `victim@gmail.com`, never verify; Google profile `{"sub": "g-victim", "email": "victim@gmail.com", "email_verified": True, "name": "V"}` → 400 with the link-refused copy; no `OAuthAccount` for that user; the row is still unverified.
@@ -205,16 +205,16 @@ It links an unverified `@example.com` account, which is now refused. A shared he
 - `test_returning_oauth_user_with_unverified_address_still_signs_in`: create a user, an unverified `EmailAddress`, and an `OAuthAccount("google", GOOGLE_PROFILE["sub"])` directly → the full Google flow succeeds as that user. This one passes before the change; it guards the unchanged path.
 - `test_new_oauth_user_is_verified_only_when_authoritative`: Google `fresh@gmail.com` → row verified; Google `fresh@example.com` (no `hd`) → not verified; GitHub default → verified.
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `docker compose exec app python -m pytest auth/tests/test_oauth.py -q`
 Expected: the unverified, not-authoritative and no-record tests get 302 and link; `fresh@example.com` is verified; the returning-user test passes.
 
-- [ ] **Step 3: Implement** `get_or_create_oauth_user` per the interface.
+- [x] **Step 3: Implement** `get_or_create_oauth_user` per the interface.
 
-- [ ] **Step 4: Run the whole auth suite, both modes.** Expected: all pass.
+- [x] **Step 4: Run the whole auth suite, both modes.** Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "OAuth: link to an existing account only when both sides prove the address"
@@ -226,22 +226,22 @@ git commit -m "OAuth: link to an existing account only when both sides prove the
 - Modify: `{{ project_pascal }}/docs/auth.md` ("How the flow works" step 4; "Account linking"; one line on email case), `{{ project_pascal }}/docs/security.md` (the "Auto-linking by email" paragraph)
 - Modify: `proto/decisions.md` (DEC-013), `proto/IDEAS.md` (approach B), `proto/WORKLOG.md`, `proto/STATE.md`, this file (checkboxes)
 
-- [ ] **Step 1: Docs.** Replace the auto-linking text with the rule:
+- [x] **Step 1: Docs.** Replace the auto-linking text with the rule:
   - A social login joins an existing account only when the provider vouches for the address (Google: a Gmail address, or a Workspace account, which Google marks with `hd`; GitHub: a verified address) and the account's address is already verified. Otherwise the callback answers 400 with the link-refused copy. The user logs in with the password (or resets it), verifies the address with `/resend-verification`, then signs in with the provider again.
   - `/resend-verification` works in every `EMAIL_VERIFICATION` mode, but with `"none"` signup sends no verification mail, so a frontend that wants linking offers the resend button.
   - A new social account's address counts as verified only when the provider vouches for it. Google logins with an unverified email are refused.
   - Email addresses are stored and compared in lowercase.
   - Remove security.md's claim that OAuth users are auto-verified because the provider confirmed their email.
 
-- [ ] **Step 2: Record.** DEC-013 from "Decision to record". In `IDEAS.md`: "A 'connect a provider' flow for logged-in users (approach B)", parked 2026-12-07, from DEC-013.
+- [x] **Step 2: Record.** DEC-013 from "Decision to record". In `IDEAS.md`: "A 'connect a provider' flow for logged-in users (approach B)", parked 2026-12-07, from DEC-013.
 
-- [ ] **Step 3: Full suite, SQLite and Postgres, both auth modes.** Expected: the same pass/skip counts as `master` plus the new tests, minus the replaced one.
+- [x] **Step 3: Full suite, SQLite and Postgres, both auth modes.** Expected: the same pass/skip counts as `master` plus the new tests, minus the replaced one.
 
-- [ ] **Step 4: Real-path check on a fresh instance** (`make dev`, `docker compose up --build`, migrations): over HTTP, sign up `Jane.Case@Example.com`, log in as `jane.case@example.com` → 200; `forgot-password` with `JANE.CASE@EXAMPLE.COM` → the reset mail goes to `jane.case@example.com` (console backend). The OAuth rule has no real-provider check here; its tests mock the providers.
+- [x] **Step 4: Real-path check on a fresh instance** (`make dev`, `docker compose up --build`, migrations): over HTTP, sign up `Jane.Case@Example.com`, log in as `jane.case@example.com` → 200; `forgot-password` with `JANE.CASE@EXAMPLE.COM` → the reset mail goes to `jane.case@example.com` (console backend). The OAuth rule has no real-provider check here; its tests mock the providers.
 
-- [ ] **Step 5: Whole-branch review**, then fix forward on any finding that is upheld.
+- [x] **Step 5: Whole-branch review**, then fix forward on any finding that is upheld.
 
-- [ ] **Step 6: Log it.** Worklog entry (tags `auth`, `docs`; name DEC-013; Focus line: owner request, not a milestone item; Open state: not pushed, waiting on the owner's go). Update STATE. Correct `viking://resources/web/jwt-auth-for-api-backends.md`, whose OAuth line describes auto-linking by email as safe.
+- [x] **Step 6: Log it.** Worklog entry (tags `auth`, `docs`; name DEC-013; Focus line: owner request, not a milestone item; Open state: not pushed, waiting on the owner's go). Update STATE. Correct `viking://resources/web/jwt-auth-for-api-backends.md`, whose OAuth line describes auto-linking by email as safe.
 
 - [ ] **Step 7: Stop for the owner.** Push and open the PR only on their go. PR body:
   - Behaviour change: social logins no longer link into an account whose address isn't verified, or when the provider doesn't vouch for the address. It lands in `v0.2.0` if merged before the tag.
