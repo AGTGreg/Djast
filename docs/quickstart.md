@@ -386,7 +386,7 @@ Two things to know before you write many tests:
 - **The default test database is in-memory SQLite.** Run against PostgreSQL with
   `TEST_DATABASE_URL` before trusting a schema change.
 
-Full reference: [Testing](docs/testing.md).
+Full reference: [Testing](testing.md).
 
 ---
 

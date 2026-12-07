@@ -1,3 +1,4 @@
+{%- set docs_url = "https://github.com/AGTGreg/Djast/blob/" ~ (_copier_conf.vcs_ref_hash or "master") ~ "/docs" -%}
 # {{ project_name }}
 
 {{ project_description }}
@@ -27,23 +28,39 @@ docker compose up --build
 
 ## Documentation
 
-Djast's own documentation ships with this project and describes the framework
-version it was generated from. Read the relevant page before changing
-framework-adjacent behaviour.
+Djast's documentation lives in its repository. These links open it as it was
+at the commit this project was generated from, so it matches this code. Read
+the relevant page before changing framework-adjacent behaviour.
 
-| File | Covers |
+| Page | Covers |
 |------|--------|
-| [`quickstart.md`](quickstart.md) | End-to-end walkthrough: app, models, migrations, views, tests |
-| [`docs/conventions.md`](docs/conventions.md) | Project layout, coding rules, development workflow |
-| [`docs/models.md`](docs/models.md) | ORM base classes, Manager API, migrations, database config, Enum columns |
-| [`docs/auth.md`](docs/auth.md) | User models, JWT flow, OAuth, verification, password reset |
-| [`docs/admin.md`](docs/admin.md) | Registering models, `ModelAdmin` options, field types, admin API |
-| [`docs/testing.md`](docs/testing.md) | Fixtures, auth-mode-per-process, running against PostgreSQL |
-| [`docs/taskiq.md`](docs/taskiq.md) | Defining tasks, worker discovery, cron, retries |
-| [`docs/email.md`](docs/email.md) | Backends, templates, Taskiq dispatch |
-| [`docs/security.md`](docs/security.md) | Rate limiting, CSRF, lockout, production checklist |
-| [`docs/building_an_spa.md`](docs/building_an_spa.md) | `setup_app()` hook, SPA mounts, NGINX |
-| [`docs/production-deployment.md`](docs/production-deployment.md) | Prod compose, secrets, migrations, health checks |
+| [Quickstart]({{ docs_url }}/quickstart.md) | End-to-end walkthrough: app, models, migrations, views, tests |
+| [Conventions]({{ docs_url }}/conventions.md) | Project layout, coding rules, development workflow |
+| [Models]({{ docs_url }}/models.md) | ORM base classes, Manager API, migrations, database config, Enum columns |
+| [Auth]({{ docs_url }}/auth.md) | User models, JWT flow, OAuth, verification, password reset |
+| [Admin Panel]({{ docs_url }}/admin.md) | Registering models, `ModelAdmin` options, field types, admin API |
+| [Testing]({{ docs_url }}/testing.md) | Fixtures, auth-mode-per-process, running against PostgreSQL |
+| [Task Queue]({{ docs_url }}/taskiq.md) | Defining tasks, worker discovery, cron, retries |
+| [Email]({{ docs_url }}/email.md) | Backends, templates, Taskiq dispatch |
+| [Security]({{ docs_url }}/security.md) | Rate limiting, CSRF, lockout, production checklist |
+| [Building an SPA]({{ docs_url }}/building_an_spa.md) | `setup_app()` hook, SPA mounts, NGINX |
+| [Production Deployment]({{ docs_url }}/production-deployment.md) | Prod compose, secrets, migrations, health checks |
+
+## Rules that matter most
+
+The full rulebook, for people and coding agents alike, is
+[Conventions]({{ docs_url }}/conventions.md). The rules that matter most:
+
+- All code is async: `async def` for endpoints and for anything that touches the database or I/O. Never call blocking I/O inside them.
+- Views stay thin: parse input, call the logic in the app's `utils/`, return. `models.py` holds data only; `schemas.py` holds no logic.
+- Views never commit or roll back. `get_async_session` commits when the endpoint returns and rolls back if it raises. Code that runs after the response opens its own session with `async_session_factory()`.
+- Query through the Manager (`Model.objects(session)`). It flushes but never commits.
+- Configuration and secrets come from `app/djast/settings.py` and the env files. Never hardcode them.
+- New app: `manage.py startapp <name>`, then register its router in `app/djast/urls.py`.
+- Models changed: run `makemigrations` and `migrate`, and commit `migrations/` ([Migrations](#migrations)).
+- Tasks live in `<app>/tasks.py` ([Background tasks](#background-tasks)).
+- Every new endpoint gets tests for success, an auth failure and invalid input. Run the full suite once per auth mode before calling work done ([Running the tests](#running-the-tests)).
+- Validate input with Pydantic at the boundary, never return internal errors to the client, and rate-limit public endpoints.
 
 ## Commands
 

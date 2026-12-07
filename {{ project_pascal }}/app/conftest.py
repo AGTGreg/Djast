@@ -2,7 +2,7 @@
 
 Fixtures defined here are auto-discovered by pytest for any test under ``app/``,
 so an app's own tests can use ``auth_client`` and ``schema`` without repeating
-any setup. See docs/testing.md.
+any setup. See Djast's testing docs (linked from README.md).
 
 ``AUTH_USER_MODEL_TYPE`` is a build-time choice, not a per-test one: the ``User``
 model's shape is fixed when ``auth.models`` is imported. The suite therefore runs

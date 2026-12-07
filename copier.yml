@@ -9,8 +9,8 @@ _exclude:
   - "/AGENTS.md"
   - "/CLAUDE.md"
   - "/proto"
-  # Safety net: skills such as superpowers write plans to a root docs/ by
-  # default. The project's own docs live in {{ project_pascal }}/docs/.
+  # Djast's user documentation stays in the repository. A generated
+  # project's README.md links to it at the generating commit (DEC-015).
   - "/docs"
   - "/LICENSE.md"
   # No trailing slash on directory patterns: "x/" excludes the contents but
@@ -27,9 +27,6 @@ _exclude:
   - ".superpowers"
   - "copier.yml"
   - "/README.md"
-  # docs/ and quickstart.md live inside {{ project_pascal }}/ so they ship with
-  # every generated project: its README.md indexes them, and anyone working in
-  # the project needs to be able to read them.
   # Root .gitignore only (leading / = root-relative);
   # the project .gitignore inside {{ project_pascal }}/ is preserved
   - "/.gitignore"

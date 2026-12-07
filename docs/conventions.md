@@ -1,12 +1,13 @@
 # Conventions
 
 How a Djast project is laid out and how code in it is written. This page is the
-rulebook for anyone changing the project, people and coding agents alike. It
-describes the framework version this project was generated from.
+rulebook for anyone changing a Djast project, people and coding agents alike. A
+generated project's `README.md` links to this page as it was at the commit the
+project was generated from.
 
 ## Project Overview
 
-This project is a web application built with [Djast](https://github.com/AGTGreg/Djast) — a FastAPI + SQLAlchemy framework that provides Django-like developer experience with FastAPI's async performance. Python 3.12, SQLAlchemy 2.0 async ORM, Pydantic 2.0 settings, Alembic migrations.
+A Djast project is a web application built on [Djast](https://github.com/AGTGreg/Djast), a FastAPI + SQLAlchemy framework that provides Django-like developer experience with FastAPI's async performance. Python 3.12, SQLAlchemy 2.0 async ORM, Pydantic 2.0 settings, Alembic migrations.
 
 ## Architecture
 
@@ -101,7 +102,7 @@ class ArticleAdmin(ModelAdmin):
     field_options = {"status": ["draft", "published", "archived"]}
 ```
 
-Options: `app_name` (sidebar group), `list_display` (list columns), `search_fields`, `exclude_fields`, `field_options` (renders select dropdowns). Columns typed with a Python `Enum` become selects automatically — `field_options` is only needed to narrow them. User models hide the password field automatically and show a password-change action instead. See `docs/admin.md` for full details.
+Options: `app_name` (sidebar group), `list_display` (list columns), `search_fields`, `exclude_fields`, `field_options` (renders select dropdowns). Columns typed with a Python `Enum` become selects automatically — `field_options` is only needed to narrow them. User models hide the password field automatically and show a password-change action instead. See [Admin Panel](admin.md) for full details.
 
 ### Serving an SPA from an App
 
@@ -112,7 +113,7 @@ from djast.utils.staticfiles import SPAStaticFiles
 app.mount("/myapp", SPAStaticFiles(directory=str(dist_dir), html=True), name="myapp-spa")
 ```
 
-SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live under `APP_PREFIX` (e.g., `/api/v1/myapp/`). These don't conflict. The SPA mount claims its entire prefix — no API endpoints, WebSockets, or SSE under it. See `docs/building_an_spa.md` for gotchas (overlapping prefixes, NGINX production setup, media files).
+SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live under `APP_PREFIX` (e.g., `/api/v1/myapp/`). These don't conflict. The SPA mount claims its entire prefix — no API endpoints, WebSockets, or SSE under it. See [Building an SPA](building_an_spa.md) for gotchas (overlapping prefixes, NGINX production setup, media files).
 
 ### DRY (Don't Repeat Yourself)
 
