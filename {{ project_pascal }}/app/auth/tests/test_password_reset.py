@@ -84,6 +84,32 @@ async def test_forgot_password_returns_success_for_nonexistent_email(auth_client
 
 
 @pytest.mark.asyncio
+async def test_forgot_password_matches_email_in_any_case(auth_client):
+    client, mode, session = auth_client
+    signup_payload, _, resp = await _signup_user(client, mode, _strong_password())
+    email = _get_email_from_payload(signup_payload)
+
+    mock_send = AsyncMock()
+    with patch(
+        "auth.utils.auth_backend.check_email_cooldown",
+        new_callable=AsyncMock,
+    ), patch(
+        "djast.utils.email.send_template_email",
+        mock_send,
+    ):
+        resp = await client.post(
+            f"{_auth_prefix()}/forgot-password",
+            json={"email": email.upper()},
+        )
+
+    assert resp.status_code == 200
+    mock_send.assert_called_once()
+    call = mock_send.call_args
+    to = call.kwargs.get("to", call.args[1] if len(call.args) > 1 else [])
+    assert email.lower() in to
+
+
+@pytest.mark.asyncio
 async def test_forgot_password_sends_email(auth_client):
     client, mode, session = auth_client
     password = _strong_password()

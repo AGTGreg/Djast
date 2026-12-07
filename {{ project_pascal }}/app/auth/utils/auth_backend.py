@@ -510,8 +510,11 @@ async def create_user(session: AsyncSession, user_data: UserCreate) -> User:
     Returns:
         User: The newly created user instance.
     """
+    login_name = getattr(user_data, User.USERNAME_FIELD)
+    if User.USERNAME_FIELD == "email":
+        login_name = User.normalize_email(login_name)
     existing_user = await User.objects(session).get(
-        **{User.USERNAME_FIELD: getattr(user_data, User.USERNAME_FIELD)}
+        **{User.USERNAME_FIELD: login_name}
     )
 
     if existing_user:
@@ -568,7 +571,10 @@ async def authenticate_user(
     await _check_account_lockout(username)
     await cleanup_expired_refresh_tokens(session)
 
-    user = await User.objects(session).get(**{User.USERNAME_FIELD: username})
+    login_name = username
+    if User.USERNAME_FIELD == "email":
+        login_name = User.normalize_email(username)
+    user = await User.objects(session).get(**{User.USERNAME_FIELD: login_name})
 
     if not user:
         # Prevent timing attacks and user enumeration

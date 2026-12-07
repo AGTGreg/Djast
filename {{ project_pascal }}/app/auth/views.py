@@ -376,7 +376,9 @@ async def forgot_password(
         "If an account with that email exists, a reset link has been sent."
     )
 
-    email_addr = await EmailAddress.objects(session).get(email=payload.email)
+    email_addr = await EmailAddress.objects(session).get(
+        email=User.normalize_email(payload.email)
+    )
     if not email_addr:
         return BaseResponse(message=response_msg)
 

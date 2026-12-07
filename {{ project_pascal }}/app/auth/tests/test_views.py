@@ -95,6 +95,45 @@ async def test_signup_disabled_returns_403(auth_client):
 
 
 @pytest.mark.asyncio
+async def test_login_matches_email_in_any_case(auth_client):
+    client, mode, _db_session = auth_client
+    if mode != "email":
+        pytest.skip("the email is the login name only in email mode")
+    password = _strong_password()
+    email = f"Jane.{secrets.token_hex(4)}@Example.com"
+    signup = await client.post(
+        f"{_auth_prefix()}/signup", json={"email": email, "password": password}
+    )
+    assert signup.status_code == 201, signup.text
+
+    resp = await client.post(
+        f"{_auth_prefix()}/token",
+        data={"email": email.upper(), "password": password},
+    )
+    assert resp.status_code == 200, resp.text
+
+
+@pytest.mark.asyncio
+async def test_signup_rejects_same_email_in_other_case(auth_client):
+    client, mode, _db_session = auth_client
+    if mode != "email":
+        pytest.skip("the email is the login name only in email mode")
+    email = f"jane.{secrets.token_hex(4)}@example.com"
+    first = await client.post(
+        f"{_auth_prefix()}/signup",
+        json={"email": email, "password": _strong_password()},
+    )
+    assert first.status_code == 201, first.text
+
+    second = await client.post(
+        f"{_auth_prefix()}/signup",
+        json={"email": email.upper(), "password": _strong_password()},
+    )
+    assert second.status_code == 400, second.text
+    assert second.json()["detail"] == "This user already exists."
+
+
+@pytest.mark.asyncio
 async def test_signup_duplicate_returns_400(auth_client):
     client, mode, _db_session = auth_client
     password = _strong_password()
