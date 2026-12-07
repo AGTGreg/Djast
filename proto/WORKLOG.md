@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 17:33 — Docs move pushed as PR #28 [tags: docs, workspace]
+**Done:** Owner said push and open the PR. Branch `docs/move-to-root` pushed (first try failed on a dropped SSH connection; retry succeeded), PR #28 opened to `master` (DEC-015). A pinned docs link from the test project now answers 200.
+**Open state:** PR #28 awaiting the owner's merge.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
 ## 2026-12-07 16:16 — Djast's user documentation moved to the repo root [tags: docs, template]
 **Done:** Owner merged PR #27 (e58e423). Then, owner's approved plan: `{{ project_pascal }}/docs/` and `quickstart.md` moved to root `docs/`, with a new index `docs/README.md` (DEC-015, replaces DEC-006's docs rule). `README.md.jinja` links each page at the generating commit (`_copier_conf.vcs_ref_hash`, else `master`) and adds "Rules that matter most". Root `README.md`, `AGENTS.md`, `copier.yml` comments, four code comments, `proto/context/architecture.md` and the OpenViking lessons follow the new paths. Checked: a fresh `make dev` project has no `docs/` or `quickstart.md`, its links carry the hash, 58 relative links resolve, the link format answers 200 on a pushed commit; suite green on SQLite, both modes (django 341/4, email 336/9).
 **Open state:** Branch `docs/move-to-root` not pushed: waiting on the owner's go. A project generated from it has 404 doc links until the commit is on GitHub.
