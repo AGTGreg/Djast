@@ -347,7 +347,7 @@ Users cannot unlink their only authentication method. If an OAuth-only user with
 
 ### Username generation (Django mode)
 
-In `django` mode, OAuth users need a username. The system auto-generates one from the email prefix (e.g., `alice` from `alice@example.com`), sanitizing non-alphanumeric characters and appending a numeric suffix if taken (`alice1`, `alice2`, etc.).
+In `django` mode, OAuth users need a username. The system builds one from the email prefix (`alice` from `alice@example.com`), keeps only letters, digits, dots, hyphens and underscores, and always appends an underscore plus 8 random hex characters: `alice_3f9a1c2b`. It tries a new suffix if that name is taken.
 
 ---
 
