@@ -30,6 +30,7 @@ export interface SchemaField {
   type: string;
   editable: boolean;
   required: boolean;
+  default: string | number | boolean | null;
   options: string[] | null;
 }
 
