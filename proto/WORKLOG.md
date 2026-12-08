@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 16:31 — Project name validated in copier.yml [tags: template]
+**Done:** `copier.yml` `project_name` validator: letters, digits, spaces, `-`, `_`, starting with a letter or digit. The parked failures (quote in the secrets command, `---` rendering no files) were already gone with DEC-016, but `My "Best" App` still generated a `settings.py` that does not parse and `Tom's Blog` put an apostrophe in the prod database user. Checked: four bad names refused, three good names generate. README prompt row updated; IDEAS entry removed.
+**Open state:** Branch `fix/project-name-check` (on `chore/log-pr-33-merge`), local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 92af0ad
+
 ## 2026-12-08 16:16 — PRs #29–#33 merged; merged branches deleted [tags: workspace]
 **Done:** Owner merged #29 (PR #28 merge log), #30 (OAuth username docs), #31 (OAuth tests), #32 (refresh race), #33 (`copier update`, DEC-016); `master` = 474a532. Owner asked to clean up: deleted `chore/log-pr-28-merge`, `docs/oauth-username-example`, `test/oauth-provider-email`, `fix/refresh-race` and `feat/copier-update` on GitHub and locally, each checked as fully in `origin/master` first. Only `master` remains. STATE updated.
 **Open state:** This entry sits on local branch `chore/log-pr-33-merge`, not pushed; it rides along with the next PR. Until `v0.2.0` is tagged, `master`'s docs describe the new layout while `copier copy` builds `v0.1.0`. OpenViking `djast/djast-framework-traps.md` §1 still describes the old layout: refresh at the tag.
