@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 16:12 — Four branches pushed as PRs #30–#33 [tags: workspace]
+**Done:** Owner asked to push and open the PRs. Pushed `chore/log-pr-28-merge`, `docs/oauth-username-example`, `test/oauth-provider-email`, `fix/refresh-race` and `feat/copier-update` as AGTGreg. PRs, all against `master`, to merge in order: #30 docs example (carries the PR #28 merge log), #31 OAuth tests, #32 refresh race, #33 `copier update` (DEC-016). Not stacked bases: merged branches are not auto-deleted, so a stacked base could take a merge meant for `master`. STATE updated.
+**Open state:** Awaiting the owner's merges; #33 just before tagging `v0.2.0`. This entry rides on `feat/copier-update` (#33).
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
 ## 2026-12-08 16:02 — Generated projects can run `copier update` (DEC-016) [tags: template, docs]
 **Done:** Owner chose to drop the `MyProject/` level. `{{ project_pascal }}/` → `template/` (`_subdirectory`), answers file template added, root `_exclude` entries removed, `_tasks` path and `make dev` (still `/tmp/djast-dev/MyProject`) updated. A real update test found `copier update` regenerated `dev.env` secrets; fixed by rendering `dev.env.example` and creating `dev.env` only when missing. Retest: `dev.env` unchanged, new setting in the example, framework change merged, local edit kept. Same generated files as before plus `.copier-answers.yml`; suite 344/339 SQLite. Docs, AGENTS.md, architecture, DEC-016 (DEC-002/009 status). OpenViking `djast/template-and-framework-maintenance.md` §1 gained the lesson.
 **Open state:** Branch `feat/copier-update` (on `fix/refresh-race`), local, not pushed. Not run: Postgres suite on this branch (app code unchanged since `fix/refresh-race`, which passed it). OpenViking `djast/djast-framework-traps.md` §1 still describes the old layout: refresh when `v0.2.0` is tagged.

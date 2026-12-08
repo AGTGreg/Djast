@@ -6,8 +6,8 @@
 
 ## Next
 
-1. Owner: decide whether to push the four local branches (stacked, see Standing) and open their PRs.
-   Merge `feat/copier-update` right before tagging `v0.2.0`: until the tag, `copier copy gh:AGTGreg/Djast` still builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README would say `cd my-project`.
+1. Owner: review and merge PRs #30 → #31 → #32 → #33 in that order (all target `master`).
+   Merge #33 right before tagging `v0.2.0`: until the tag, `copier copy gh:AGTGreg/Djast` still builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README would say `cd my-project`.
 2. Owner: the real Dokploy deploy of a project generated from `master` once they merge: the generated layout changed (DEC-016), so the compose file now sits at the project root.
 3. Then tag `v0.2.0` on `master` (owner's go-ahead).
 
@@ -35,8 +35,8 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - `feat/copier-update`: Copier renders `template/` straight into the destination, projects ship `.copier-answers.yml`, and `copier update` keeps `dev.env` (DEC-016). It changes the generated layout (no `MyProject/` level): a MINOR change, meant for `v0.2.0`.
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- Local, not pushed, each branch on the one before: `chore/log-pr-28-merge` (PR #28 merge log) → `docs/oauth-username-example` → `test/oauth-provider-email` → `fix/refresh-race` → `feat/copier-update`.
+- Open PRs, each branch built on the one before: #30 `docs/oauth-username-example` (with the PR #28 merge log), #31 `test/oauth-provider-email`, #32 `fix/refresh-race`, #33 `feat/copier-update`.
 
 ## Waiting on
 
-- Owner: go to push the local branches; then the real Dokploy deploy before `v0.2.0`.
+- Owner: merge PRs #30–#33; then the real Dokploy deploy before `v0.2.0`.
