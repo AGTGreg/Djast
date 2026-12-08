@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-018 — Linking a provider needs a verified address (2026-12-08)
+**Status:** standing
+**Decision:** Adds to DEC-017. A user with any unverified `EmailAddress` row cannot link a provider: `POST /auth/oauth/{provider}/link` answers 400 "Verify your email address before linking a provider." and sets no cookie, and the callback refuses the same way. An account with no `EmailAddress` row can link. An unknown provider still answers 404 first.
+**Why:** A fresh review of the link flow found that anyone could sign up with another person's address (unverified), link their own Google or GitHub account, and keep signing in with it after the real owner took the account back through a password reset. A password reset mails only `EmailAddress` rows, so an account without one has nothing to reclaim. The callback repeats the check in the one function that writes the link, so no path links without it. Proposed by the agent from that review; the owner confirms. What would change our mind: projects that never verify addresses (then nobody could link).
+**Alternatives considered:** Check only the primary address: a second, unverified address is the same risk. Check only at the start: a state stored before the check would still link. Step-up re-authentication before linking: covers a stolen access token, not this case; left with the owner.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-017 — Social login never links automatically; a logged-in user links a provider (2026-12-08)
 **Status:** standing
 **Decision:** Replaces DEC-013's linking rule. The OAuth callback never joins an existing account: when an account already holds the provider's address, it answers 400 and creates nothing. A logged-in user links a provider with `POST /auth/oauth/{provider}/link`, which returns the provider's consent URL and sets an `oauth_link_state` cookie (HttpOnly, SameSite=Lax, 5 minutes, path `/auth/oauth`). The usual callback finds the user's id in the Redis state (`provider:user_id`), requires the cookie to equal the state, links the identity whatever the emails, issues no tokens, and redirects to the new `OAUTH_LINK_REDIRECT_URL?provider=…`. It refuses an identity linked to another account and a second identity on the same provider; linking the same identity again changes nothing. DEC-014 (new accounts only for addresses the provider vouches for) and DEC-013's lowercase and unverified-Google rules stand.
