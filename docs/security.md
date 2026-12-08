@@ -341,6 +341,7 @@ Before deploying to production:
 - [ ] Redis is running and accessible (required for rate limiting, token blacklist, brute-force protection)
 - [ ] HTTPS is configured (required for `Secure` cookies)
 - [ ] `OAUTH_LOGIN_REDIRECT_URL` and `OAUTH_LINK_REDIRECT_URL` point to your production frontend (if using OAuth)
+- [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider and keep signing in after the real owner resets the password.
 - [ ] OAuth client secrets are set via environment variables (never committed to source)
 - [ ] Rate limits are adjusted for expected traffic
 - [ ] `ACCOUNT_LOGIN_LOCKOUT_FAIL_OPEN` matches your availability vs security priority

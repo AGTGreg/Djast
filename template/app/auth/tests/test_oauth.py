@@ -850,6 +850,20 @@ async def test_link_callback_also_waits_for_a_verified_address(oauth_client, db_
 
 
 @pytest.mark.asyncio
+async def test_a_project_can_let_unverified_users_link(oauth_client, db_session, monkeypatch):
+    """OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false: the project accepts the risk."""
+    monkeypatch.setattr(settings, "OAUTH_LINK_REQUIRE_VERIFIED_EMAIL", False)
+    client, mode = oauth_client
+    user_id, token = await _signup_and_login(client, mode)  # address unverified
+
+    state = await _start_link(client, token)
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.status_code == 302
+    assert (await OAuthAccount.objects(db_session).get(user_id=user_id)) is not None
+
+
+@pytest.mark.asyncio
 async def test_an_account_without_an_email_record_can_link(oauth_client, db_session):
     """Nothing to claim by a password reset: forgot-password mails only
     EmailAddress rows."""
