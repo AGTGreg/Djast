@@ -735,6 +735,20 @@ async def test_create_pointing_at_a_missing_record_returns_400(admin_client, db_
     assert resp.json()["detail"] == "A record this one refers to does not exist."
 
 
+async def test_create_duplicating_a_unique_value_returns_409(admin_client):
+    """A real unique clash: the driver's error code must still be recognised."""
+    client, mode = admin_client
+    _, token = await _create_admin_user(client, mode)
+    field = "email" if mode == "email" else "username"
+    payload = {field: "dup@example.com", "password": _strong_password()}
+    headers = {"Authorization": f"Bearer {token}"}
+    first = await client.post(f"{_admin_prefix()}/Auth/User/", json=payload, headers=headers)
+    assert first.status_code == 201, first.text
+    resp = await client.post(f"{_admin_prefix()}/Auth/User/", json=payload, headers=headers)
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "A record with the given values already exists."
+
+
 class _DriverError(Exception):
     """Stands in for a driver error: asyncpg carries sqlstate, sqlite3 sqlite_errorname."""
 
