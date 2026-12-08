@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 15:31 — Two OAuth provider email tests [tags: auth]
+**Done:** `auth/tests/test_oauth.py`: `test_google_verified_flag_sent_as_text_is_accepted` and `test_github_prefers_the_primary_verified_address` (primary listed second on purpose). Both deferred from the PR #27 review. Each fails with its rule removed from `oauth.py` (checked on the generated copy, restored). OAuth file: 42 passed (django), 41 + 1 skipped (email), SQLite.
+**Open state:** Branch `test/oauth-provider-email` (on `docs/oauth-username-example`), local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 26eeea6
+
 ## 2026-12-08 15:24 — OAuth username docs example fixed; empty .git idea closed [tags: docs, template]
 **Done:** `docs/auth.md` "Username generation" now says the suffix is always `_` plus 8 hex characters (`_generate_username`), not a numeric suffix when taken. `proto/IDEAS.md`: removed that entry, and the empty `.git/` entry: 3871b44 already fixed it on `master` (worklog 2026-12-03 20:40); a fresh `make dev` today has no `.git` folder. `v0.1.0` still ships the empty folder.
 **Open state:** Branch `docs/oauth-username-example` (on `chore/log-pr-28-merge`), local, not pushed.
