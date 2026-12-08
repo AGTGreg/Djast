@@ -33,11 +33,10 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - Generated projects render straight into the destination folder, ship `.copier-answers.yml`, and `copier update` keeps `dev.env` (DEC-016, PR #33): a MINOR change for `v0.2.0`.
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- Seven stacked local branches, not pushed, each to become its own PR against `master`, in this order: `fix/project-name-check` (copier.yml name validator; also carries the `chore/log-pr-33-merge` log), `fix/admin-react-router` (react-router 7.18.7, bundle rebuilt), `fix/admin-error-answers` (set-password 404, constraint answers), `fix/admin-callable-defaults` (column defaults on create), `fix/admin-form-defaults` (new-record form prefills defaults), `feat/oauth-link` (link flow, DEC-017, DEC-018, DEC-019), `fix/oauth-login-browser-check` (sign-in bound to the browser, DEC-020).
+- PRs #34–#40 open against `master`, to merge in order: #34 `fix/project-name-check` (copier.yml name validator; carries the `chore/log-pr-33-merge` log), #35 react-router 7.18.7, #36 admin answers, #37 admin column defaults, #38 admin form prefill, #39 `feat/oauth-link` (link flow, DEC-017, DEC-018, DEC-019), #40 `fix/oauth-login-browser-check` (sign-in bound to the browser, DEC-020).
 - `feat/oauth-link` and `fix/oauth-login-browser-check` change behaviour for `v0.2.0` (MINOR): social login no longer joins an existing account by email; a logged-in user with a verified address (and their password, if they have one) links a provider; every OAuth flow must finish in the browser that started it. A project's frontend needs a Link button, a page at `OAUTH_LINK_REDIRECT_URL`, and must open `/authorize` as a navigation.
 
 ## Waiting on
 
 - Owner: the real Dokploy deploy before `v0.2.0`.
-- Owner: go-ahead to push the seven local branches and open their PRs.
-- Owner: confirm DEC-018 (linking needs a verified address).
+- Owner: merge PRs #34–#40 in order.

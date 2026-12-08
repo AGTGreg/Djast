@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 19:05 — Seven branches pushed as PRs #34–#40; DEC-018 confirmed [tags: workspace, auth, docs]
+**Done:** Owner confirmed DEC-018 (linking needs a verified address) and asked for its downsides. Main one: with the default `EMAIL_VERIFICATION="none"`, signup leaves the address unverified and sends no email, so password users must verify first (resend-verification or a password reset); a project that cannot send email leaves them unable to link. `docs/auth.md` now says so (51bdaa5). Pushed the seven branches as AGTGreg and opened PRs against `master`, to merge in order: #34 project name, #35 react-router, #36 admin answers, #37 admin defaults, #38 form defaults, #39 link flow, #40 sign-in browser check. All mergeable. PR bodies set through the REST API (`gh pr edit` fails on the classic Projects deprecation).
+**Open state:** PRs #34–#40 await the owner's merge, in order.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 51bdaa5
+
 ## 2026-12-08 18:47 — Every OAuth sign-in finishes in the browser that started it [tags: auth, docs]
 **Done:** Owner approved the fix (DEC-020). `auth/views.py`: `GET /oauth/{provider}/authorize` sets the state in an `oauth_state` cookie; the link start uses the same cookie (was `oauth_link_state`, DEC-017). `auth/utils/oauth.py`: `_same_browser` check in `handle_callback` for both flows (`state_cookie` argument), and the one-time code keeps the state so `consume_oauth_code` refuses another browser; the exchange clears the cookie. Tests (RED then GREEN): authorize cookie, callback from another browser, code from another browser; test helper `_store_oauth_state(..., browser=)` gives the test client the cookie. Chromium: a cross-site return in the same browser passes, a fresh browser is refused. `docs/auth.md` login flow (step 7 now a `fetch` example), `docs/security.md`. Full suite on a fresh `make dev`: SQLite 382/377, Postgres 383/378 passed (django/email), 0 failed.
 **Open state:** Branch `fix/oauth-login-browser-check` (on `feat/oauth-link`), local, not pushed. The code exchange's cookie check is covered by tests only, not in a browser (needs a real provider).
