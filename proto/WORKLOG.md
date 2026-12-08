@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 20:00 — PR #40 merged; merged branches deleted [tags: workspace]
+**Done:** Owner merged #40 (`master` = cf31773); all of #34–#40 are in `master`. Checked each branch was contained in `master` and matched its remote tip, then deleted the seven remote branches and the eight local ones (including `chore/log-pr-33-merge`). Only `master` remains. STATE updated.
+**Open state:** This log is on local branch `chore/log-pr-40-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log (merges done on GitHub)
+
 ## 2026-12-08 19:52 — PRs #34–#39 merged [tags: workspace]
 **Done:** Owner merged #34–#39 into `master` (23c69d7); #39's merge includes the linking setting (51bfd04). #40 is still open and merges cleanly. STATE updated.
 **Open state:** PR #40 awaits the owner's merge. Merged remote branches not deleted (not asked this time).
