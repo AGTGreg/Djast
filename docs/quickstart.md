@@ -12,7 +12,7 @@ project from it, you don't clone it.
 ```bash
 pip install copier
 copier copy --trust gh:AGTGreg/Djast blog   # asks for the project name
-cd blog/MyProject                           # the name in PascalCase: "My Project" -> MyProject
+cd blog
 docker compose up --build
 ```
 

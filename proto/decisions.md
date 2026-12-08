@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-016 — Copier renders only `template/`, into the destination; projects ship an answers file and keep `dev.env` on update (2026-12-08)
+**Status:** standing
+**Decision:** The template folder `{{ project_pascal }}/` becomes `template/`, set as `_subdirectory`, so `copier copy gh:AGTGreg/Djast my-project` makes `my-project/` the project (no `MyProject/` level). `template/{{ _copier_conf.answers_file }}.jinja` writes `.copier-answers.yml`. Copier renders `dev.env.example`; the secrets task creates `dev.env` from it only when `dev.env` is missing. The repository-root `_exclude` entries go: nothing outside `template/` ships.
+**Why:** The owner chose this on 2026-12-08 to make `copier update` work. Copier updates only when the folder it wrote into is inside a git repository, and the answers file lands in that folder; the old layout put both in the outer folder, while the generated README treats `MyProject/` as the repository. A real update test showed the old secrets task gave `dev.env` a new `SECRET_KEY` and database password, which an existing Postgres volume rejects; with the example rendered and `dev.env` left alone, the update kept `dev.env` and brought a new setting into `dev.env.example`. Generated output is otherwise unchanged (same files and contents, verified). Would change our mind: a Copier version that runs updates outside git.
+**Alternatives considered:** Keep the layout and make the outer `my-project/` folder the repository (one file, but it contradicts the generated README and leaves the repository without a root README); park the answers file again; `_skip_if_exists: [dev.env]` instead of rendering the example (one line, but new settings would never reach a project).
+**Owner:** Greg (owner); Claude (implementation).
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-015 — Djast's user documentation lives in the repository, not in generated projects (2026-12-07)
 **Status:** standing
 **Decision:** The user documentation moves from `{{ project_pascal }}/docs/` and `{{ project_pascal }}/quickstart.md` to the repo root `docs/`, which `/docs` in `copier.yml` keeps out of generated projects. `docs/README.md` indexes it. A generated project ships only its `README.md`, which links each page on GitHub at the commit the project was generated from (Copier's `_copier_conf.vcs_ref_hash`, falling back to `master`) and lists the rules that matter most from `docs/conventions.md`. This replaces DEC-006's rule that the rules move into the project's `docs/`; the rest of DEC-006 stands (no `CLAUDE.md`, no `CHANGELOG.md`).
@@ -55,7 +63,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-009 — Generated projects commit dev.env.example and git-ignore dev.env (2026-12-03)
-**Status:** standing
+**Status:** standing; since DEC-016 Copier renders `dev.env.example` and the task creates `dev.env` from it
 **Decision:** The secrets task writes `dev.env.example` (with the `GENERATE_ME` placeholders) before it fills `dev.env`, and the generated `.gitignore` ignores `dev.env`. A teammate who clones a project copies the example to `dev.env` and fills it in. Task A3 of [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md).
 **Why:** The owner approved recommendation D5 on 2026-12-03. Today the filled `dev.env` (a fresh `SECRET_KEY` and database password) is not ignored (finding Q1), and the secrets task also writes the database password into a commented line (Q2); both were confirmed by a generate. The settings guard already refuses `GENERATE_ME` at start-up (`app/djast/settings.py.jinja:15-22`), so a copy left unfilled fails loudly.
 **Alternatives considered:** Keep committing `dev.env`. Ship a script that teammates run to regenerate the secrets: more code for the same result.
@@ -111,7 +119,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-002 — Proto workspace lives on master, excluded from generated projects by Copier (2026-12-01)
-**Status:** standing
+**Status:** standing; since DEC-016 the workspace stays out because Copier renders only `template/`, not through `_exclude`
 **Decision:** `AGENTS.md`, `CLAUDE.md` and `proto/` are committed on `master` and listed root-anchored in `copier.yml` → `_exclude` as `/AGENTS.md`, `/CLAUDE.md`, `/proto`.
 **Why:** The record stays next to the code on every branch, and no generated project receives it. Verified on 2026-12-01 by generating at HEAD before the change (workspace leaked) and after (gone; `MyProject/` identical to the v0.1.0 output apart from generated secrets). The root anchor is required: an unanchored `CLAUDE.md` would also strip `{{ project_pascal }}/CLAUDE.md`. `/proto` takes no trailing slash: `/proto/` left an empty `proto/` folder in every generated project. Consequence: the workspace is public on GitHub, so nothing client-specific or secret goes in it (hard rule in `AGENTS.md`).
 **Alternatives considered:** The workspace on a dev branch only, with `master` as the clean template — rejected in DEC-001.

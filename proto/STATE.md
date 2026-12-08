@@ -2,12 +2,13 @@
 
 > Protocol: `AGENTS.md` → "STATE.md protocol". One screen, rewritten in place — history lives in [WORKLOG.md](WORKLOG.md), reasoning in [decisions.md](decisions.md).
 
-**As of:** 2026-12-07
+**As of:** 2026-12-08
 
 ## Next
 
-1. Owner: the real Dokploy deploy of a project generated from `master`.
-2. Then tag `v0.2.0` on `master` (owner's go-ahead).
+1. Owner: decide whether to push the four local branches (stacked, see Standing) and open their PRs.
+2. Owner: the real Dokploy deploy of a project generated from `master` once they merge: the generated layout changed (DEC-016), so the compose file now sits at the project root.
+3. Then tag `v0.2.0` on `master` (owner's go-ahead).
 
 ## Goal
 
@@ -30,11 +31,11 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 ## Standing
 
 - `master` = ad4378b: round 2 merged (PR #24 carried #10–#23, 79c48ca), the models docs examples (PR #25), the refresh-token reuse fix (PR #26, DEC-012), social login linking and email case (PR #27, DEC-013, DEC-014), then the user docs moved to the repo root (PR #28, DEC-015). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
-- Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
+- `feat/copier-update`: Copier renders `template/` straight into the destination, projects ship `.copier-answers.yml`, and `copier update` keeps `dev.env` (DEC-016). It changes the generated layout (no `MyProject/` level): a MINOR change, meant for `v0.2.0`.
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- `chore/log-pr-28-merge` (local, not pushed): the PR #28 merge log; rides along with the next PR.
+- Local, not pushed, each branch on the one before: `chore/log-pr-28-merge` (PR #28 merge log) → `docs/oauth-username-example` → `test/oauth-provider-email` → `fix/refresh-race` → `feat/copier-update`.
 
 ## Waiting on
 
-- Owner: the real Dokploy deploy before `v0.2.0`.
+- Owner: go to push the local branches; then the real Dokploy deploy before `v0.2.0`.
