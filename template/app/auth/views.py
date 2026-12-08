@@ -28,6 +28,7 @@ from auth.schemas import (
     VerifyEmailRequest,
     ForgotPasswordRequest,
     ResetPasswordRequest,
+    OAuthLinkStart,
 )
 from auth.utils.tokens import (
     get_email_verification_token_generator,
@@ -462,7 +463,7 @@ async def oauth_authorize(
 ) -> RedirectResponse:
     """Redirect to OAuth provider's consent screen."""
     try:
-        url = await oauth_utils.get_authorization_url(
+        url, _state = await oauth_utils.get_authorization_url(
             provider=provider,
             callback_url=_build_callback_url(request, provider),
         )
@@ -474,6 +475,52 @@ async def oauth_authorize(
     return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
 
 
+# A link must finish in the browser that started it: the start sets this
+# cookie to the state, the callback compares them.
+_OAUTH_LINK_COOKIE = "oauth_link_state"
+
+
+def _link_cookie_path() -> str:
+    return f"{settings.APP_PREFIX}/auth/oauth"
+
+
+@router.post("/oauth/{provider}/link", response_model=OAuthLinkStart)
+@limiter.limit(settings.AUTH_RATE_LIMIT_OAUTH)
+async def oauth_link_start(
+    request: Request,
+    response: Response,
+    provider: str,
+    user: Annotated[User, Depends(get_current_user)],
+) -> OAuthLinkStart:
+    """Start linking a provider to the logged-in user.
+
+    Returns the provider's consent URL for the browser to open. Call it from
+    the browser with credentials included, so the link cookie it sets comes
+    back on the callback.
+    """
+    try:
+        url, state = await oauth_utils.get_authorization_url(
+            provider=provider,
+            callback_url=_build_callback_url(request, provider),
+            link_user_id=user.id,
+        )
+    except auth_exceptions.OAuthProviderDisabled:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"OAuth provider '{provider}' is not available."
+        )
+    response.set_cookie(
+        key=_OAUTH_LINK_COOKIE,
+        value=state,
+        httponly=True,
+        secure=settings.DEBUG is False,
+        samesite="lax",
+        max_age=oauth_utils._OAUTH_STATE_TTL,
+        path=_link_cookie_path(),
+    )
+    return OAuthLinkStart(authorization_url=url)
+
+
 @router.get("/oauth/{provider}/callback")
 @limiter.limit(settings.AUTH_RATE_LIMIT_OAUTH)
 async def oauth_callback(
@@ -483,7 +530,7 @@ async def oauth_callback(
     code: str = Query(max_length=2048),
     state: str = Query(max_length=256),
 ) -> RedirectResponse:
-    """Handle OAuth callback, create/link user, issue tokens."""
+    """Handle the OAuth callback: sign the user in, or finish a link."""
     try:
         oauth_utils.validate_provider(provider)
     except auth_exceptions.OAuthProviderDisabled:
@@ -493,18 +540,27 @@ async def oauth_callback(
         )
 
     try:
-        user = await oauth_utils.handle_callback(
+        user, linked = await oauth_utils.handle_callback(
             provider=provider,
             code=code,
             state=state,
             callback_url=_build_callback_url(request, provider),
             session=session,
+            link_cookie=request.cookies.get(_OAUTH_LINK_COOKIE),
         )
     except auth_exceptions.OAuthError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )
+
+    if linked:
+        response = RedirectResponse(
+            url=f"{settings.OAUTH_LINK_REDIRECT_URL}?provider={provider}",
+            status_code=status.HTTP_302_FOUND,
+        )
+        response.delete_cookie(_OAUTH_LINK_COOKIE, path=_link_cookie_path())
+        return response
 
     # Issue tokens using the same flow as password auth
     access_token_data, access_token = auth_backend.encode_token(

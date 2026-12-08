@@ -63,3 +63,7 @@ class ResetPasswordRequest(BaseModel):
 # Response Schemas
 class BaseResponse(BaseModel):
     message: str
+
+
+class OAuthLinkStart(BaseModel):
+    authorization_url: str

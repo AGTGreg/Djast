@@ -39,6 +39,7 @@ DB_PASSWORD=your_password
 
 # Required if using OAuth
 OAUTH_LOGIN_REDIRECT_URL=https://yourdomain.com/auth/callback
+OAUTH_LINK_REDIRECT_URL=https://yourdomain.com/settings/accounts
 ```
 
 Generate a strong `SECRET_KEY`:

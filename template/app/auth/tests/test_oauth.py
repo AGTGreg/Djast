@@ -44,7 +44,7 @@ SIGNUP_REFUSED = (
 
 LINK_REFUSED = (
     "An account with this email address already exists. "
-    "Log in with your password, or reset it."
+    "Log in to it, then link this provider from your account."
 )
 
 
@@ -416,9 +416,11 @@ async def test_oauth_refuses_to_link_an_unverified_account(oauth_client, db_sess
     ("Jane@Gmail.com", "jane@gmail.com", None),
     ("jane@corp.example", "JANE@corp.example", "corp.example"),
 ])
-async def test_oauth_links_a_verified_account_when_provider_is_authoritative(
+async def test_oauth_never_links_an_existing_account_automatically(
     oauth_client, db_session, local, provider_email, hd,
 ):
+    """Even a verified address the provider vouches for: linking is the
+    logged-in user's choice (DEC-017)."""
     client, mode = oauth_client
     user_id = await _signup_with_email(client, mode, local)
     await _verify_email(db_session, user_id)
@@ -427,9 +429,13 @@ async def test_oauth_links_a_verified_account_when_provider_is_authoritative(
                "email_verified": True, "name": "Jane"}
     if hd:
         profile["hd"] = hd
-    token = await _do_oauth_flow(client, "google", profile=profile)
+    state = await _store_oauth_state("google")
+    resp = await _do_oauth_callback(client, "google", state, profile=profile)
 
-    assert await _me_id(client, token) == user_id
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == LINK_REFUSED
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+    assert await User.objects(db_session).count() == 1
 
 
 @pytest.mark.asyncio
@@ -452,14 +458,19 @@ async def test_oauth_refuses_to_link_when_google_is_not_authoritative(
 
 
 @pytest.mark.asyncio
-async def test_github_links_a_verified_account(oauth_client, db_session):
+async def test_github_never_links_an_existing_account_automatically(
+    oauth_client, db_session,
+):
     client, mode = oauth_client
     user_id = await _signup_with_email(client, mode, "github_user@example.com")
     await _verify_email(db_session, user_id)
 
-    token = await _do_oauth_flow(client, "github")
+    state = await _store_oauth_state("github")
+    resp = await _do_oauth_callback(client, "github", state)
 
-    assert await _me_id(client, token) == user_id
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == LINK_REFUSED
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
 
 
 @pytest.mark.asyncio
@@ -585,6 +596,139 @@ async def test_oauth_returning_user(oauth_client):
         headers={"Authorization": f"Bearer {token2}"},
     )
     assert me2.json()["id"] == user_id_1
+
+
+# ---------------------------------------------------------------------------
+# Tests: a logged-in user links a provider (DEC-017)
+# ---------------------------------------------------------------------------
+
+LINK_PROFILE = {"sub": "g-link", "email": "someone.else@gmail.com",
+                "email_verified": True, "name": "Linked"}
+
+
+async def _start_link(client: AsyncClient, token: str, provider: str = "google") -> str:
+    """Start linking as the user behind ``token``; return the state."""
+    from urllib.parse import parse_qs, urlparse
+    resp = await client.post(
+        f"{_auth_prefix()}/oauth/{provider}/link",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 200, resp.text
+    url = resp.json()["authorization_url"]
+    return parse_qs(urlparse(url).query)["state"][0]
+
+
+@pytest.mark.asyncio
+async def test_link_needs_a_logged_in_user(oauth_client):
+    client, _mode = oauth_client
+    resp = await client.post(f"{_auth_prefix()}/oauth/google/link")
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_link_to_an_unknown_provider_returns_404(oauth_client):
+    client, mode = oauth_client
+    _user_id, token = await _signup_and_login(client, mode)
+    resp = await client.post(
+        f"{_auth_prefix()}/oauth/twitter/link",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_link_attaches_the_provider_whatever_the_emails(oauth_client, db_session):
+    """The account's address is unverified and differs from the provider's:
+    neither matters, the logged-in user chose to link."""
+    client, mode = oauth_client
+    user_id, token = await _signup_and_login(client, mode)
+
+    state = await _start_link(client, token)
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.status_code == 302
+    location = resp.headers["location"]
+    assert location == f"{settings.OAUTH_LINK_REDIRECT_URL}?provider=google"
+    assert 'oauth_link_state=""' in resp.headers.get("set-cookie", "")
+    account = await OAuthAccount.objects(db_session).get(
+        provider="google", provider_user_id="g-link",
+    )
+    assert account.user_id == user_id
+    assert account.provider_email == "someone.else@gmail.com"
+    assert await User.objects(db_session).count() == 1
+
+    # From now on the provider signs in to that account.
+    login_token = await _do_oauth_flow(client, "google", profile=LINK_PROFILE)
+    assert await _me_id(client, login_token) == user_id
+
+
+@pytest.mark.asyncio
+async def test_link_finished_in_another_browser_is_refused(oauth_client, db_session):
+    """The state alone is not enough: the browser that started the link must
+    finish it, or a sent link could attach someone else's provider account."""
+    client, mode = oauth_client
+    user_id, token = await _signup_and_login(client, mode)
+    state = await _start_link(client, token)
+
+    client.cookies.clear()
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "This link request was not started in this browser."
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_link_of_an_identity_owned_by_another_account_is_refused(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    await _do_oauth_flow(client, "google", profile=LINK_PROFILE)
+    owner = await OAuthAccount.objects(db_session).get(provider_user_id="g-link")
+
+    user_id, token = await _signup_and_login(client, mode)
+    state = await _start_link(client, token)
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == (
+        "This provider account is already linked to another account."
+    )
+    account = await OAuthAccount.objects(db_session).get(provider_user_id="g-link")
+    assert account.user_id == owner.user_id
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_link_when_the_provider_is_already_linked_is_refused(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    user_id, token = await _signup_and_login(client, mode)
+    state = await _start_link(client, token)
+    await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    state = await _start_link(client, token)
+    resp = await _do_oauth_callback(
+        client, "google", state, profile={**LINK_PROFILE, "sub": "g-other"},
+    )
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == (
+        "Your account is already linked to this provider. Unlink it first."
+    )
+    assert await OAuthAccount.objects(db_session).count(user_id=user_id) == 1
+
+
+@pytest.mark.asyncio
+async def test_linking_the_same_identity_again_changes_nothing(oauth_client, db_session):
+    client, mode = oauth_client
+    user_id, token = await _signup_and_login(client, mode)
+    for _ in range(2):
+        state = await _start_link(client, token)
+        resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+        assert resp.status_code == 302
+    assert await OAuthAccount.objects(db_session).count(user_id=user_id) == 1
 
 
 # ---------------------------------------------------------------------------

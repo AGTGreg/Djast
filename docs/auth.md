@@ -62,6 +62,7 @@ All endpoints are mounted at `{APP_PREFIX}/auth` (default: `/api/v1/auth`). Ever
 | GET | `/oauth/{provider}/authorize` | No | Redirect to OAuth provider |
 | GET | `/oauth/{provider}/callback` | No | Handle OAuth callback |
 | POST | `/oauth/token` | No | Exchange one-time OAuth code for tokens |
+| POST | `/oauth/{provider}/link` | Yes | Start linking a provider to the logged-in user |
 | DELETE | `/oauth/{provider}/link` | Yes | Unlink a social account |
 
 ### Signup
@@ -171,6 +172,7 @@ Verification status is tracked in the `EmailAddress` model (table: `auth_email_a
 - If `EMAIL_VERIFICATION` is not `"none"`, a verification email is sent automatically.
 - A new social account's address is verified: one is created only when the provider vouches for the address (see [Account linking](#account-linking)).
 - A completed password reset marks the address verified, since the reset link reached the mailbox.
+- Accounts made with `python manage.py createsuperuser` or created in the admin panel get no `EmailAddress` record. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To fix that, add an `EmailAddress` row for the account in the admin panel (under Auth) with its address and `verified` checked.
 - Email addresses are stored and compared in lowercase, the whole address: someone who signs up as `Jane@Example.com` logs in and resets the password as `jane@example.com`.
 
 Verification tokens are HMAC-based (no database storage). They encode the user ID and a timestamp, signed with a hash of the user's current state (password, login timestamp, verification status). This means tokens:
@@ -283,7 +285,7 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
 3. After the user approves, the provider redirects to `GET /api/v1/auth/oauth/google/callback` with an authorization code.
 4. Backend exchanges the code for an access token, fetches the user's profile (email, name), and either:
    - Finds an existing `OAuthAccount` link → returns that user.
-   - Finds an existing account with the same email → links the OAuth identity only when the provider vouches for the address and the account's address is verified; otherwise answers 400 ([Account linking](#account-linking)).
+   - Finds an existing account with the same email → answers 400 and creates nothing: only that account's logged-in user can link the provider ([Account linking](#account-linking)).
    - Creates a new user with an unusable password + a new `OAuthAccount` record, only when the provider vouches for the address; otherwise answers 400.
 5. Backend issues JWT tokens and stores them behind a one-time authorization code in Redis (TTL: `OAUTH_CODE_TTL`, default 60 seconds).
 6. Backend redirects to `OAUTH_LOGIN_REDIRECT_URL?code={one-time-code}`. No tokens appear in the URL.
@@ -305,23 +307,37 @@ The authorization code is single-use — replaying it returns 400.
 
 ### Account linking
 
-A social login joins an existing account with the same email only when both hold:
+A social login never joins an existing account. When an account already holds the provider's email address, the callback answers 400 with `An account with this email address already exists. Log in to it, then link this provider from your account.` and creates nothing.
 
-- The provider vouches for who owns the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails.
-- The account's own address is already verified.
+A logged-in user links a provider themselves, for example from a settings page:
 
-Otherwise the callback answers 400 with `An account with this email address already exists. Log in with your password, or reset it.` and creates nothing. The user verifies the address, either by logging in with the password and using the link in the signup mail or `/resend-verification`, or by resetting the password, which verifies it too. Then they sign in with the provider again. From then on either method works.
+1. The frontend calls `POST /api/v1/auth/oauth/google/link` (or `github`) from the browser, with the access token and with credentials included. It answers `{"authorization_url": "..."}` and sets a cookie, valid 5 minutes, that ties the link to this browser.
+2. The frontend sends the browser to `authorization_url`.
+3. After the user approves, the provider redirects to the usual callback. The backend links the provider identity to the user who started, whatever the email addresses on either side, and redirects to `OAUTH_LINK_REDIRECT_URL?provider=google`. It issues no tokens: the user is already logged in.
+4. From then on, signing in with that provider logs in to this account.
 
-`/resend-verification` works in every `EMAIL_VERIFICATION` mode, but with `"none"` signup sends no verification mail, so a frontend that wants linking offers the resend button.
+```js
+const resp = await fetch("/api/v1/auth/oauth/google/link", {
+  method: "POST",
+  credentials: "include",
+  headers: { Authorization: `Bearer ${accessToken}` },
+});
+window.location.href = (await resp.json()).authorization_url;
+```
 
-Two cases never link, and the steps above do not change that:
+The callback answers 400 and links nothing when:
 
-- The provider doesn't vouch for the address (a Google account that is neither Gmail nor Workspace). The user keeps logging in with the password.
-- The account has no `EmailAddress` record. Accounts made with `python manage.py createsuperuser` or created in the admin panel get none. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To make such an account linkable, add an `EmailAddress` row for it in the admin panel (under Auth) with the account's address and `verified` checked. Password reset by email then works for it too.
+- The link is finished in another browser than the one that started it: `This link request was not started in this browser.` This stops a link URL sent to someone else from attaching their provider account to the sender's user.
+- That provider identity is already linked to another account: `This provider account is already linked to another account.`
+- The user already has another identity on that provider: `Your account is already linked to this provider. Unlink it first.`
 
-A social login creates a new account only when the provider vouches for the address. Otherwise the callback answers 400 with `Google cannot confirm who owns this email address. Sign up with a password instead.` A Google login whose email Google reports as unverified is refused with 400. A provider identity that is already linked signs in as before, whatever the state of its address.
+Linking the same identity again changes nothing. Like the login callback's errors, these answer with JSON from the API.
 
-A user can have multiple OAuth providers linked. Each provider is tracked in the `OAuthAccount` model (table: `auth_o_auth_account`).
+The browser has to keep the cookie the API sets on the `POST`. As for the refresh cookie, the frontend and the API must be on the same site (`app.example.com` and `api.example.com` work). When they are on different origins, set `CORS_ALLOW_CREDENTIALS=true` and list the frontend's origin in `CORS_ALLOW_ORIGINS`.
+
+A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback answers 400 with `Google cannot confirm who owns this email address. Sign up with a password instead.` A Google login whose email Google reports as unverified is refused with 400. A provider identity that is already linked signs in as before, whatever the state of its address.
+
+A user can link several providers, one identity per provider. Each link is an `OAuthAccount` row (table: `auth_o_auth_account`).
 
 ### Setting a password for OAuth-only users
 
@@ -539,6 +555,7 @@ All settings are in `app/djast/settings.py` and can be overridden via environmen
 | `OAUTH_GITHUB_CLIENT_ID` | `""` | GitHub OAuth client ID |
 | `OAUTH_GITHUB_CLIENT_SECRET` | `""` | GitHub OAuth client secret |
 | `OAUTH_LOGIN_REDIRECT_URL` | `"http://localhost:3000/auth/callback"` | Frontend redirect after OAuth callback |
+| `OAUTH_LINK_REDIRECT_URL` | `"http://localhost:3000/settings/accounts"` | Frontend redirect after a logged-in user links a provider; gets `?provider=<name>` |
 | `OAUTH_ALLOW_SET_PASSWORD` | `true` | Allow OAuth-only users to set a password |
 | `OAUTH_CODE_TTL` | `60` | One-time OAuth code TTL in seconds |
 | `EMAIL_VERIFICATION` | `"none"` | Verification mode: `"mandatory"`, `"optional"`, `"none"` |

@@ -107,6 +107,10 @@ class Settings(BaseSettings):
     # Frontend URL to redirect to after OAuth callback
     OAUTH_LOGIN_REDIRECT_URL: str = "http://localhost:3000/auth/callback"
 
+    # Frontend URL to redirect to after a logged-in user links a provider
+    # (gets ?provider=<name>)
+    OAUTH_LINK_REDIRECT_URL: str = "http://localhost:3000/settings/accounts"
+
     # TTL for OAuth authorization codes stored in Redis (seconds)
     OAUTH_CODE_TTL: int = 60
 
