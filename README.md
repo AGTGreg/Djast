@@ -37,7 +37,7 @@ You'll be prompted for:
 
 | Prompt | Description | Default |
 |--------|-------------|---------|
-| `project_name` | Human-readable project name | `My Project` |
+| `project_name` | Human-readable project name: letters, digits, spaces, `-` and `_` | `My Project` |
 | `project_description` | Short description | `A web application built with Djast` |
 | `author_name` | Author name | — |
 | `auth_user_model` | `django` (username) or `email` (email-based auth) | `django` |

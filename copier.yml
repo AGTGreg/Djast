@@ -31,6 +31,14 @@ project_name:
   type: str
   help: "Your project's human-readable name (e.g., 'My App')"
   default: "My Project"
+  # The name is written into Python strings, env files and database names:
+  # a double quote leaves settings.py unable to parse, an apostrophe ends up
+  # in the database user name. regex_search: jinja2-ansible-filters.
+  validator: >-
+    {% if not (project_name | regex_search('^[A-Za-z0-9][A-Za-z0-9 _-]*$')) %}
+    Use letters, digits, spaces, hyphens and underscores, starting with a
+    letter or digit.
+    {% endif %}
 
 project_slug:
   type: str

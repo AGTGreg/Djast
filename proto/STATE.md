@@ -6,10 +6,8 @@
 
 ## Next
 
-1. Owner: review and merge PRs #30 → #31 → #32 → #33 in that order (all target `master`).
-   Merge #33 right before tagging `v0.2.0`: until the tag, `copier copy gh:AGTGreg/Djast` still builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README would say `cd my-project`.
-2. Owner: the real Dokploy deploy of a project generated from `master` once they merge: the generated layout changed (DEC-016), so the compose file now sits at the project root.
-3. Then tag `v0.2.0` on `master` (owner's go-ahead).
+1. Owner: the real Dokploy deploy of a project generated from `master`. The layout changed (DEC-016): the project is the generated folder and the compose file sits at its root.
+2. Then tag `v0.2.0` on `master` (owner's go-ahead). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
 
 ## Goal
 
@@ -31,12 +29,12 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Standing
 
-- `master` = ad4378b: round 2 merged (PR #24 carried #10–#23, 79c48ca), the models docs examples (PR #25), the refresh-token reuse fix (PR #26, DEC-012), social login linking and email case (PR #27, DEC-013, DEC-014), then the user docs moved to the repo root (PR #28, DEC-015). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
-- `feat/copier-update`: Copier renders `template/` straight into the destination, projects ship `.copier-answers.yml`, and `copier update` keeps `dev.env` (DEC-016). It changes the generated layout (no `MyProject/` level): a MINOR change, meant for `v0.2.0`.
+- `master` = 474a532: round 2 merged (PR #24 carried #10–#23, 79c48ca), the models docs examples (PR #25), the refresh-token reuse fix (PR #26, DEC-012), social login linking and email case (PR #27, DEC-013, DEC-014), the user docs moved to the repo root (PR #28, DEC-015), then the OAuth docs example and tests, the refresh race fix and `copier update` support (PRs #29–#33, DEC-016). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
+- Generated projects render straight into the destination folder, ship `.copier-answers.yml`, and `copier update` keeps `dev.env` (DEC-016, PR #33): a MINOR change for `v0.2.0`.
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- Open PRs, each branch built on the one before: #30 `docs/oauth-username-example` (with the PR #28 merge log), #31 `test/oauth-provider-email`, #32 `fix/refresh-race`, #33 `feat/copier-update`.
+- `chore/log-pr-33-merge` (local, not pushed): the PRs #29–#33 merge log; rides along with the next PR.
 
 ## Waiting on
 
-- Owner: merge PRs #30–#33; then the real Dokploy deploy before `v0.2.0`.
+- Owner: the real Dokploy deploy before `v0.2.0`.
