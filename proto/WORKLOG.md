@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 18:31 — Linking asks for the password [tags: auth, docs]
+**Done:** Owner's decision (DEC-019). `auth/views.py` `oauth_link_start`: a user with a password must send it in the body (`OAuthLinkRequest`, `auth/schemas.py`); missing or wrong → 400, no cookie. Provider-only users link without one (owner chose option a). Rate limit switched to `AUTH_RATE_LIMIT_CHANGE_PASSWORD`. Tests in `auth/tests/test_oauth.py`: password asked (RED then GREEN), provider-only user links without one; link calls in tests now send the password. `docs/auth.md` link section and example updated. OAuth tests: 59 passed (django), 58 + 1 skipped (email); full suite runs with the next branch.
+**Open state:** Branch `feat/oauth-link`, local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 0b80ee8
+
 ## 2026-12-08 17:56 — Linking needs a verified address; docs and test helper fixed [tags: auth, docs]
 **Done:** From a fresh review of the link flow. `auth/utils/oauth.py` `ensure_can_link`: a user with an unverified address cannot link; called by `POST /oauth/{provider}/link` (400, no cookie) and by `link_oauth_account` in the callback. `auth/views.py`: an unknown provider answers 404 before that check. Tests in `auth/tests/test_oauth.py` (RED then GREEN; the callback test also failed with the check removed): verified-address rule at start and callback, cookie attributes, a wrong cookie, an account with no address row. The test cookie helper used domain `test`, which httpx never sends; now `test.local`. `docs/auth.md`, `docs/security.md`: link rules, provider email requirement, `OAUTH_LINK_REDIRECT_URL` in the checklist. DEC-018 recorded; OpenViking djast traps §12 added. Full suite on a fresh `make dev`: SQLite 377/372, Postgres 378/373 passed (django/email), 0 failed.
 **Open state:** DEC-018 awaits the owner's confirmation. Branch `feat/oauth-link` local, not pushed.
