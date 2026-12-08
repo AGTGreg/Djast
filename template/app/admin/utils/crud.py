@@ -254,10 +254,9 @@ async def admin_set_password(
     model = entry.model_class
     pk_col = _get_pk_col(entry)
     pk_value = _cast_pk(pk_col, record_id)
-    if pk_value is None:
-        return None
-    stmt = select(model).where(pk_col == pk_value)
-    user = await session.scalar(stmt)
+    user = None
+    if pk_value is not None:
+        user = await session.scalar(select(model).where(pk_col == pk_value))
     if user is None:
         raise LookupError("User not found.")
 
