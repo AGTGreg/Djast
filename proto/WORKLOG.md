@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 18:47 — Every OAuth sign-in finishes in the browser that started it [tags: auth, docs]
+**Done:** Owner approved the fix (DEC-020). `auth/views.py`: `GET /oauth/{provider}/authorize` sets the state in an `oauth_state` cookie; the link start uses the same cookie (was `oauth_link_state`, DEC-017). `auth/utils/oauth.py`: `_same_browser` check in `handle_callback` for both flows (`state_cookie` argument), and the one-time code keeps the state so `consume_oauth_code` refuses another browser; the exchange clears the cookie. Tests (RED then GREEN): authorize cookie, callback from another browser, code from another browser; test helper `_store_oauth_state(..., browser=)` gives the test client the cookie. Chromium: a cross-site return in the same browser passes, a fresh browser is refused. `docs/auth.md` login flow (step 7 now a `fetch` example), `docs/security.md`. Full suite on a fresh `make dev`: SQLite 382/377, Postgres 383/378 passed (django/email), 0 failed.
+**Open state:** Branch `fix/oauth-login-browser-check` (on `feat/oauth-link`), local, not pushed. The code exchange's cookie check is covered by tests only, not in a browser (needs a real provider).
+**Focus:** Owner request; not a milestone item.
+**Commits:** 3686196
+
 ## 2026-12-08 18:31 — Linking asks for the password [tags: auth, docs]
 **Done:** Owner's decision (DEC-019). `auth/views.py` `oauth_link_start`: a user with a password must send it in the body (`OAuthLinkRequest`, `auth/schemas.py`); missing or wrong → 400, no cookie. Provider-only users link without one (owner chose option a). Rate limit switched to `AUTH_RATE_LIMIT_CHANGE_PASSWORD`. Tests in `auth/tests/test_oauth.py`: password asked (RED then GREEN), provider-only user links without one; link calls in tests now send the password. `docs/auth.md` link section and example updated. OAuth tests: 59 passed (django), 58 + 1 skipped (email); full suite runs with the next branch.
 **Open state:** Branch `feat/oauth-link`, local, not pushed.
