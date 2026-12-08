@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 19:40 — Verified-address rule for linking is a setting [tags: auth, docs]
+**Done:** Owner's proposal (DEC-021; DEC-018 status updated). `djast/settings.py.jinja`: `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL: bool = True`, with a comment on the risk; `auth/utils/oauth.py` `ensure_can_link` skips the check when false. `prod.env.example.jinja`, `docs/auth.md` (link section, settings table), `docs/security.md` checklist. Test: with the setting false an unverified user links (RED then GREEN); the default is covered by the existing refusal tests; checked that `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false` in the environment turns it off. Committed on `feat/oauth-link` (PR #39, pushed, body updated) and merged into `fix/oauth-login-browser-check` (docs conflict kept both sentences; merge, not rebase, so logged hashes stay valid). Full suite: #39 SQLite 380/375, Postgres 381/376; #40 SQLite 383/378, Postgres 384/379 (django/email), 0 failed.
+**Open state:** PRs #34–#40 await the owner's merge, in order.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 51bfd04, c6724ab
+
 ## 2026-12-08 19:05 — Seven branches pushed as PRs #34–#40; DEC-018 confirmed [tags: workspace, auth, docs]
 **Done:** Owner confirmed DEC-018 (linking needs a verified address) and asked for its downsides. Main one: with the default `EMAIL_VERIFICATION="none"`, signup leaves the address unverified and sends no email, so password users must verify first (resend-verification or a password reset); a project that cannot send email leaves them unable to link. `docs/auth.md` now says so (51bdaa5). Pushed the seven branches as AGTGreg and opened PRs against `master`, to merge in order: #34 project name, #35 react-router, #36 admin answers, #37 admin defaults, #38 form defaults, #39 link flow, #40 sign-in browser check. All mergeable. PR bodies set through the REST API (`gh pr edit` fails on the classic Projects deprecation).
 **Open state:** PRs #34–#40 await the owner's merge, in order.
