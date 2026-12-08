@@ -1,44 +1,29 @@
 #!/usr/bin/env python3
-"""Generate unique secrets for dev.env. Run once after project creation, then delete.
+"""Create dev.env from dev.env.example with unique secrets.
 
-Also writes dev.env.example: the same file with the GENERATE_ME placeholders,
-for the repository (dev.env itself is git-ignored).
+Copier runs this after `copier copy` and after `copier update`, then deletes
+it. dev.env is git-ignored and belongs to the developer: when it already
+exists (an update), it is left alone, so SECRET_KEY and the database
+password never change under a running project. dev.env.example keeps the
+GENERATE_ME placeholders and is committed (DEC-009).
 """
 import re
 import secrets
 from pathlib import Path
 
-dev_env = Path(__file__).parent / "dev.env"
-example = dev_env.parent / "dev.env.example"
-content = dev_env.read_text()
-# Write the example only on a fresh copy, while dev.env still holds the
-# placeholders. If this script runs over a filled dev.env (a recopy that kept
-# it), copying it would put real secrets into the committed example.
-fresh = re.search(r'^SECRET_KEY="GENERATE_ME"', content, flags=re.MULTILINE)
-if fresh and not example.exists():
-    example.write_text(content)
+here = Path(__file__).parent
+dev_env = here / "dev.env"
 
-content = re.sub(
-    r'^SECRET_KEY="GENERATE_ME"',
-    f'SECRET_KEY="{secrets.token_urlsafe(50)}"',
-    content,
-    flags=re.MULTILINE,
-)
-
-db_password = secrets.token_urlsafe(24)
-
-content = re.sub(
-    r'^DB_PASSWORD="GENERATE_ME"',
-    f'DB_PASSWORD="{db_password}"',
-    content,
-    flags=re.MULTILINE,
-)
-
-content = re.sub(
-    r'^POSTGRES_PASSWORD="GENERATE_ME"',
-    f'POSTGRES_PASSWORD="{db_password}"',
-    content,
-    flags=re.MULTILINE,
-)
-
-dev_env.write_text(content)
+if not dev_env.exists():
+    content = (here / "dev.env.example").read_text()
+    db_password = secrets.token_urlsafe(24)
+    for name, value in (
+        ("SECRET_KEY", secrets.token_urlsafe(50)),
+        ("DB_PASSWORD", db_password),
+        ("POSTGRES_PASSWORD", db_password),
+    ):
+        content = re.sub(
+            rf'^{name}="GENERATE_ME"', f'{name}="{value}"', content,
+            flags=re.MULTILINE,
+        )
+    dev_env.write_text(content)
