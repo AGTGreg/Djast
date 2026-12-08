@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-07 17:39 — PR #28 merged; merged branches deleted [tags: workspace]
+**Done:** Owner merged PR #28 (ad4378b, DEC-015). Owner asked to clean up: deleted the merged branches `docs/move-to-root` and `fix/oauth-linking-email-case` on GitHub, and `docs/move-to-root` and `chore/log-pr-26-merge` locally; each was checked as fully in `origin/master` first. Only `master` remains.
+**Open state:** This entry sits on local branch `chore/log-pr-28-merge`, not pushed; it rides along with the next PR.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
 ## 2026-12-07 17:33 — Docs move pushed as PR #28 [tags: docs, workspace]
 **Done:** Owner said push and open the PR. Branch `docs/move-to-root` pushed (first try failed on a dropped SSH connection; retry succeeded), PR #28 opened to `master` (DEC-015). A pinned docs link from the test project now answers 200.
 **Open state:** PR #28 awaiting the owner's merge.

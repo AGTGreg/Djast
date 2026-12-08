@@ -6,9 +6,8 @@
 
 ## Next
 
-1. Owner: review and merge PR #28 (user docs to the repo root, DEC-015).
-2. Owner: the real Dokploy deploy of a project generated from `master`.
-3. Then tag `v0.2.0` on `master` (owner's go-ahead).
+1. Owner: the real Dokploy deploy of a project generated from `master`.
+2. Then tag `v0.2.0` on `master` (owner's go-ahead).
 
 ## Goal
 
@@ -30,13 +29,12 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Standing
 
-- `master` = e58e423: round 2 merged (PR #24 carried #10–#23, 79c48ca), the models docs examples (PR #25), the refresh-token reuse fix (PR #26, DEC-012), then social login linking and email case (PR #27, DEC-013, DEC-014). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
+- `master` = ad4378b: round 2 merged (PR #24 carried #10–#23, 79c48ca), the models docs examples (PR #25), the refresh-token reuse fix (PR #26, DEC-012), social login linking and email case (PR #27, DEC-013, DEC-014), then the user docs moved to the repo root (PR #28, DEC-015). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
 - Generated projects cannot run `copier update`: the template ships no answers file. Parked in [IDEAS.md](IDEAS.md).
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- `docs/move-to-root`: Djast's user documentation moved to the repo root; generated projects link to it at their commit (DEC-015). Suite green; pushed as PR #28.
+- `chore/log-pr-28-merge` (local, not pushed): the PR #28 merge log; rides along with the next PR.
 
 ## Waiting on
 
-- Owner: merge PR #28.
 - Owner: the real Dokploy deploy before `v0.2.0`.
