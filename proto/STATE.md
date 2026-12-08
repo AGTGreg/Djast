@@ -7,6 +7,7 @@
 ## Next
 
 1. Owner: decide whether to push the four local branches (stacked, see Standing) and open their PRs.
+   Merge `feat/copier-update` right before tagging `v0.2.0`: until the tag, `copier copy gh:AGTGreg/Djast` still builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README would say `cd my-project`.
 2. Owner: the real Dokploy deploy of a project generated from `master` once they merge: the generated layout changed (DEC-016), so the compose file now sits at the project root.
 3. Then tag `v0.2.0` on `master` (owner's go-ahead).
 
