@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-020 — Every OAuth flow finishes in the browser that started it (2026-12-08)
+**Status:** standing
+**Decision:** The social login gets the same browser check as the link flow. `GET /auth/oauth/{provider}/authorize` sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax, 5 minutes, path `/auth/oauth`); the callback refuses a browser without the matching cookie (400 "This sign-in was not started in this browser."). The one-time code is bound too: its Redis entry keeps the state, `POST /auth/oauth/token` refuses a browser whose cookie does not match (400 "Invalid or expired authorization code.") and clears the cookie on success. The link flow's cookie is renamed from `oauth_link_state` (DEC-017) to the shared `oauth_state`.
+**Why:** The owner approved the fix on 2026-12-08. Without it, a sign-in URL started by one person and opened by another signs the second person in to the first person's account (OAuth login CSRF, RFC 6749 section 10.12). Binding only the callback is not enough: the sender could pass on the code URL instead, so the code exchange checks the cookie too. The exchange already sets the refresh cookie, so frontends already call it from the browser with credentials: no new frontend requirement. One cookie for both flows keeps one check in one place. What would change our mind: a client that exchanges the code outside the browser, such as a server-side frontend.
+**Alternatives considered:** Bind only the callback: the code URL stays open to the same trick. A separate cookie per flow: two names and two checks for the same rule. PKCE with the verifier in the cookie: protects the provider code, but the browser check is what stops this, and the state cookie already gives it.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-019 — Linking a provider asks for the password; users without one link without it (2026-12-08)
 **Status:** standing
 **Decision:** Adds to DEC-017. `POST /auth/oauth/{provider}/link` takes `{"password": "..."}`. A user who has a password must send the right one: missing → 400 "Enter your password to link a provider.", wrong → 400 "Password is incorrect.", no cookie either way. A user who signed up with a provider has no password and links without one. The endpoint now uses the `/change-password` rate limit (`AUTH_RATE_LIMIT_CHANGE_PASSWORD`, 3/minute) instead of the OAuth one.

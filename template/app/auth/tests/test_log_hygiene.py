@@ -46,6 +46,7 @@ async def test_oauth_failure_logs_the_type_not_the_text(caplog, monkeypatch):
         with pytest.raises(auth_exceptions.OAuthError):
             await oauth.handle_callback(
                 "google", "code", "state", "https://test/cb", None,
+                state_cookie="state",
             )
 
     assert secret not in caplog.text

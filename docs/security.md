@@ -290,6 +290,8 @@ OAuth providers (Google, GitHub) are disabled by default. Each provider requires
 
 This prevents token leakage via browser history, referrer headers, or server logs.
 
+**Bound to the browser**: The authorize redirect (or the link start) sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax). The callback and the code exchange refuse a browser whose cookie does not match, so a sign-in or link URL sent to someone else cannot sign them in to the sender's account or attach their provider account to the sender's user.
+
 **No automatic linking**: A social login never joins an existing account. When an account already holds the provider's email address, the callback answers 400 and creates nothing; the user logs in and links the provider from their account. Linking needs a verified address on the account and must finish in the browser that started it. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
 
 ---

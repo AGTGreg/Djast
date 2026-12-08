@@ -216,7 +216,7 @@ async def _do_oauth_flow(
     emails: list | None = None,
 ) -> str:
     """Run a full OAuth callback + code exchange, returning the access token."""
-    state = await _store_oauth_state(provider)
+    state = await _store_oauth_state(provider, browser=client)
     resp = await _do_oauth_callback(client, provider, state, profile, emails)
     assert resp.status_code == 302
 
@@ -232,9 +232,24 @@ async def _do_oauth_flow(
     return exchange_resp.json()["access_token"]
 
 
-async def _store_oauth_state(provider: str, link_user_id: int | None = None) -> str:
+def _set_state_cookie(client: AsyncClient, value: str) -> None:
+    """Give the test browser the cookie that ties an OAuth flow to it."""
+    # The cookie jar files a dotless host such as "test" under "test.local";
+    # a cookie set for domain "test" is never sent.
+    client.cookies.set(
+        "oauth_state", value, domain="test.local",
+        path=f"{_auth_prefix()}/oauth",
+    )
+
+
+async def _store_oauth_state(
+    provider: str,
+    link_user_id: int | None = None,
+    browser: AsyncClient | None = None,
+) -> str:
     """Store a valid OAuth state token in Redis and return it: a login's, or
-    with ``link_user_id`` a link's."""
+    with ``link_user_id`` a link's. With ``browser``, that test client also
+    gets the state cookie, as if it had started the flow."""
     import secrets
     import redis.asyncio as redis
     client = redis.from_url(
@@ -248,6 +263,8 @@ async def _store_oauth_state(provider: str, link_user_id: int | None = None) -> 
         await close()
     else:
         await client.close()
+    if browser is not None:
+        _set_state_cookie(browser, state)
     return state
 
 
@@ -313,6 +330,51 @@ async def test_authorize_redirects_to_github(oauth_client):
         assert "github.com" in resp.headers["location"]
 
 
+@pytest.mark.asyncio
+async def test_authorize_ties_the_login_to_this_browser(oauth_client):
+    from urllib.parse import parse_qs, urlparse
+    client, _mode = oauth_client
+    resp = await client.get(f"{_auth_prefix()}/oauth/google/authorize")
+    assert resp.status_code == 302
+    state = parse_qs(urlparse(resp.headers["location"]).query)["state"][0]
+    cookie = resp.headers["set-cookie"]
+    assert cookie.startswith(f"oauth_state={state};")
+    for attribute in ("HttpOnly", "SameSite=lax", f"Path={_auth_prefix()}/oauth", "Max-Age=300"):
+        assert attribute in cookie
+
+
+@pytest.mark.asyncio
+async def test_login_finished_in_another_browser_is_refused(oauth_client, db_session):
+    """A sign-in link sent to someone else must not sign them in to the
+    sender's account."""
+    client, _mode = oauth_client
+    users_before = await User.objects(db_session).count()
+    state = await _store_oauth_state("google")  # started elsewhere: no cookie
+
+    resp = await _do_oauth_callback(client, "google", state)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "This sign-in was not started in this browser."
+    assert await User.objects(db_session).count() == users_before
+
+
+@pytest.mark.asyncio
+async def test_login_code_used_in_another_browser_is_refused(oauth_client):
+    """The one-time code is bound to the browser too, or the sender could
+    pass on the code link instead."""
+    client, _mode = oauth_client
+    state = await _store_oauth_state("google", browser=client)
+    resp = await _do_oauth_callback(client, "google", state)
+    assert resp.status_code == 302
+    code = resp.headers["location"].split("code=")[1].split("&")[0]
+
+    client.cookies.clear()
+    resp = await client.post(f"{_auth_prefix()}/oauth/token", json={"code": code})
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Invalid or expired authorization code."
+
+
 # ---------------------------------------------------------------------------
 # Tests: Callback — new user creation
 # ---------------------------------------------------------------------------
@@ -320,7 +382,7 @@ async def test_authorize_redirects_to_github(oauth_client):
 @pytest.mark.asyncio
 async def test_google_callback_creates_new_user(oauth_client):
     client, mode = oauth_client
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
 
     resp = await _do_oauth_callback(client, "google", state)
     assert resp.status_code == 302
@@ -344,7 +406,7 @@ async def test_google_callback_creates_new_user(oauth_client):
 @pytest.mark.asyncio
 async def test_github_callback_creates_new_user(oauth_client):
     client, mode = oauth_client
-    state = await _store_oauth_state("github")
+    state = await _store_oauth_state("github", browser=client)
 
     resp = await _do_oauth_callback(client, "github", state)
     assert resp.status_code == 302
@@ -400,7 +462,7 @@ async def test_oauth_refuses_to_link_an_unverified_account(oauth_client, db_sess
     client, mode = oauth_client
     user_id = await _signup_with_email(client, mode, "victim@gmail.com")
 
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile={
         "sub": "g-victim", "email": "victim@gmail.com",
         "email_verified": True, "name": "V",
@@ -431,7 +493,7 @@ async def test_oauth_never_links_an_existing_account_automatically(
                "email_verified": True, "name": "Jane"}
     if hd:
         profile["hd"] = hd
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile=profile)
 
     assert resp.status_code == 400
@@ -448,7 +510,7 @@ async def test_oauth_refuses_to_link_when_google_is_not_authoritative(
     user_id = await _signup_with_email(client, mode, "jane@example.com")
     await _verify_email(db_session, user_id)
 
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile={
         "sub": "g-jane", "email": "jane@example.com",
         "email_verified": True, "name": "Jane",
@@ -467,7 +529,7 @@ async def test_github_never_links_an_existing_account_automatically(
     user_id = await _signup_with_email(client, mode, "github_user@example.com")
     await _verify_email(db_session, user_id)
 
-    state = await _store_oauth_state("github")
+    state = await _store_oauth_state("github", browser=client)
     resp = await _do_oauth_callback(client, "github", state)
 
     assert resp.status_code == 400
@@ -484,7 +546,7 @@ async def test_oauth_refuses_an_account_without_an_email_record(
         db_session, **await _user_fields(mode, "nobody@gmail.com", "nobody")
     )
 
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile={
         "sub": "g-nobody", "email": "nobody@gmail.com",
         "email_verified": True, "name": "N",
@@ -561,7 +623,7 @@ async def test_google_signup_refused_when_google_is_not_authoritative(
     oauth_client, db_session,
 ):
     client, _mode = oauth_client
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile={
         "sub": "g-new", "email": "new@example.com",
         "email_verified": True, "name": "N",
@@ -615,15 +677,6 @@ async def _linkable_user(client: AsyncClient, mode: str, session) -> tuple[int, 
     return user_id, token
 
 
-def _set_link_cookie(client: AsyncClient, value: str) -> None:
-    # The cookie jar files a dotless host such as "test" under "test.local";
-    # a cookie set for domain "test" is never sent.
-    client.cookies.set(
-        "oauth_link_state", value, domain="test.local",
-        path=f"{_auth_prefix()}/oauth",
-    )
-
-
 async def _start_link(client: AsyncClient, token: str, provider: str = "google") -> str:
     """Start linking as the user behind ``token``; return the state."""
     from urllib.parse import parse_qs, urlparse
@@ -668,7 +721,7 @@ async def test_link_attaches_the_provider_whatever_the_emails(oauth_client, db_s
     assert resp.status_code == 302
     location = resp.headers["location"]
     assert location == f"{settings.OAUTH_LINK_REDIRECT_URL}?provider=google"
-    assert 'oauth_link_state=""' in resp.headers.get("set-cookie", "")
+    assert 'oauth_state=""' in resp.headers.get("set-cookie", "")
     account = await OAuthAccount.objects(db_session).get(
         provider="google", provider_user_id="g-link",
     )
@@ -707,7 +760,7 @@ async def test_link_start_sets_a_short_lived_httponly_cookie(oauth_client, db_se
         json={"password": _strong_password()},
     )
     cookie = resp.headers["set-cookie"]
-    assert cookie.startswith("oauth_link_state=")
+    assert cookie.startswith("oauth_state=")
     for attribute in ("HttpOnly", "SameSite=lax", f"Path={_auth_prefix()}/oauth", "Max-Age=300"):
         assert attribute in cookie
     assert ("Secure" in cookie) is (settings.DEBUG is False)
@@ -720,7 +773,7 @@ async def test_link_with_a_different_cookie_is_refused(oauth_client, db_session)
     state = await _start_link(client, token)
 
     client.cookies.clear()
-    _set_link_cookie(client, "another-state")
+    _set_state_cookie(client, "another-state")
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
     assert resp.status_code == 400
@@ -787,7 +840,7 @@ async def test_link_callback_also_waits_for_a_verified_address(oauth_client, db_
     client, mode = oauth_client
     user_id, _token = await _signup_and_login(client, mode)
     state = await _store_oauth_state("google", link_user_id=user_id)
-    _set_link_cookie(client, state)
+    _set_state_cookie(client, state)
 
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
@@ -822,7 +875,7 @@ async def test_a_link_cookie_that_is_not_ascii_is_refused_not_a_crash(oauth_clie
         await oauth.handle_callback(
             provider="google", code="mock-code", state=state,
             callback_url="https://test/cb", session=db_session,
-            link_cookie="caf\u00e9",
+            state_cookie="caf\u00e9",
         )
 
 
@@ -936,7 +989,7 @@ async def test_unlink_oauth_with_password(oauth_client):
     user_id, access_token = await _signup_and_login(client, mode)
 
     # Link Google OAuth to this user
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     # The user already exists with the same email, so this will auto-link
     # We need to use a different email for Google profile to avoid conflict
     # Actually, the user was created with test@example.com and Google uses
@@ -1103,7 +1156,7 @@ async def test_password_auth_still_works(oauth_client):
 async def test_oauth_code_exchange_full_flow(oauth_client):
     """Full flow: callback → one-time code → exchange for tokens."""
     client, mode = oauth_client
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state)
     assert resp.status_code == 302
 
@@ -1147,7 +1200,7 @@ async def test_oauth_code_exchange_expired_code(oauth_client):
 async def test_oauth_code_exchange_reused_code(oauth_client):
     """Authorization code should be single-use; second exchange must fail."""
     client, mode = oauth_client
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state)
     assert resp.status_code == 302
 
@@ -1172,7 +1225,7 @@ async def test_oauth_code_exchange_reused_code(oauth_client):
 async def test_oauth_callback_no_tokens_in_redirect_url(oauth_client):
     """Callback redirect should contain a code param, not raw tokens."""
     client, mode = oauth_client
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state)
     assert resp.status_code == 302
 
@@ -1195,7 +1248,7 @@ async def test_google_unverified_email_is_refused(oauth_client, db_session, flag
     if flag is None:
         del profile["email_verified"]                   # Google left it out
 
-    state = await _store_oauth_state("google")
+    state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile=profile)
 
     assert resp.status_code == 400

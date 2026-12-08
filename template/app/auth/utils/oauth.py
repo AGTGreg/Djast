@@ -253,13 +253,27 @@ _PROFILE_FETCHERS = {
 }
 
 
+def _same_browser(state_cookie: str | None, state: str | None) -> bool:
+    """True when the browser's state cookie matches the flow's state.
+
+    Every OAuth flow must finish in the browser that started it: otherwise a
+    callback or code link sent to someone else would sign them in to the
+    sender's account, or attach their provider account to the sender's user.
+    """
+    # Bytes: compare_digest raises on non-ASCII str, and the cookie is
+    # whatever the browser sent.
+    return bool(state_cookie and state) and secrets.compare_digest(
+        state_cookie.encode(), state.encode()
+    )
+
+
 async def handle_callback(
     provider: str,
     code: str,
     state: str,
     callback_url: str,
     session: AsyncSession,
-    link_cookie: str | None = None,
+    state_cookie: str | None = None,
 ) -> tuple[User, bool]:
     """Process an OAuth callback: exchange code, fetch profile, then sign the
     user in or link the provider to the user who started a link.
@@ -270,8 +284,8 @@ async def handle_callback(
         state: The state parameter for CSRF validation.
         callback_url: The callback URL (must match what was sent to provider).
         session: The async database session.
-        link_cookie: The browser's link cookie: a link must finish in the
-            browser that started it.
+        state_cookie: The browser's state cookie, set when the flow started:
+            the flow must finish in that browser.
 
     Returns:
         The user, and True when the callback linked a provider rather than
@@ -279,16 +293,11 @@ async def handle_callback(
     """
     validate_provider(provider)
     link_user_id = await _validate_state(state, provider)
-    if link_user_id is not None and not (
-        # Bytes: compare_digest raises on non-ASCII str, and the cookie is
-        # whatever the browser sent.
-        link_cookie
-        and secrets.compare_digest(link_cookie.encode(), state.encode())
-    ):
-        # Without this, a link URL sent to someone else would attach their
-        # provider account to the sender's user.
+    if not _same_browser(state_cookie, state):
         raise auth_exceptions.OAuthError(
-            "This link request was not started in this browser."
+            "This sign-in was not started in this browser."
+            if link_user_id is None
+            else "This link request was not started in this browser."
         )
 
     # Exchange authorization code for access token
@@ -560,16 +569,20 @@ async def store_oauth_tokens(
     access_token: str,
     refresh_token: str,
     user_id: int,
+    state: str,
 ) -> str:
     """Store tokens in Redis keyed by a one-time authorization code.
 
-    Returns the code for the frontend to exchange via POST.
+    ``state`` is the sign-in's state: only the browser holding it as its
+    state cookie can exchange the code. Returns the code for the frontend to
+    exchange via POST.
     """
     code = secrets.token_urlsafe(32)
     payload = json.dumps({
         "access_token": access_token,
         "refresh_token": refresh_token,
         "user_id": user_id,
+        "state": state,
     })
     await redis_client.setex(
         f"{_OAUTH_CODE_PREFIX}{code}",
@@ -579,16 +592,18 @@ async def store_oauth_tokens(
     return code
 
 
-async def consume_oauth_code(code: str) -> dict:
+async def consume_oauth_code(code: str, state_cookie: str | None = None) -> dict:
     """Consume a one-time authorization code and return stored tokens.
 
     Raises:
-        auth_exceptions.OAuthError: If the code is invalid or expired.
+        auth_exceptions.OAuthError: If the code is invalid or expired, or
+            the browser is not the one that signed in.
     """
     key = f"{_OAUTH_CODE_PREFIX}{code}"
     payload = await redis_client.getdel(key)  # atomic get+delete
-    if not payload:
+    data = json.loads(payload) if payload else None
+    if not data or not _same_browser(state_cookie, data.get("state")):
         raise auth_exceptions.OAuthError(
             "Invalid or expired authorization code."
         )
-    return json.loads(payload)
+    return data
