@@ -39,6 +39,7 @@ DB_PASSWORD=your_password
 
 # Required if using OAuth
 OAUTH_LOGIN_REDIRECT_URL=https://yourdomain.com/auth/callback
+OAUTH_LINK_REDIRECT_URL=https://yourdomain.com/settings/accounts
 ```
 
 Generate a strong `SECRET_KEY`:
@@ -289,7 +290,7 @@ OAuth providers (Google, GitHub) are disabled by default. Each provider requires
 
 This prevents token leakage via browser history, referrer headers, or server logs.
 
-**Linking by email**: A social login joins an existing account with the same email only when the provider vouches for who owns the address (Google: a Gmail address or a Workspace account; GitHub: a verified address) and the account's own address is already verified. Otherwise the callback answers 400 and creates nothing. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
+**No automatic linking**: A social login never joins an existing account. When an account already holds the provider's email address, the callback answers 400 and creates nothing; the user logs in and links the provider from their account. Linking needs a verified address on the account and must finish in the browser that started it. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
 
 ---
 
@@ -337,7 +338,8 @@ Before deploying to production:
 - [ ] Database is PostgreSQL (not SQLite)
 - [ ] Redis is running and accessible (required for rate limiting, token blacklist, brute-force protection)
 - [ ] HTTPS is configured (required for `Secure` cookies)
-- [ ] `OAUTH_LOGIN_REDIRECT_URL` points to your production frontend (if using OAuth)
+- [ ] `OAUTH_LOGIN_REDIRECT_URL` and `OAUTH_LINK_REDIRECT_URL` point to your production frontend (if using OAuth)
+- [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider and keep signing in after the real owner resets the password.
 - [ ] OAuth client secrets are set via environment variables (never committed to source)
 - [ ] Rate limits are adjusted for expected traffic
 - [ ] `ACCOUNT_LOGIN_LOCKOUT_FAIL_OPEN` matches your availability vs security priority

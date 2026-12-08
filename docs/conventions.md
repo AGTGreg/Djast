@@ -34,7 +34,7 @@ Each app is a self-contained module with `models.py`, `views.py`, `schemas.py`, 
 ### Auth Module (`app/auth/`)
 
 - **models.py** — User model hierarchy: `AbstractBaseUser` → `AbstractDjangoUser`/`AbstractEmailUser` → `User`. `RefreshToken` model with rotation and blacklisting. `OAuthAccount` for social identities. `AUTH_USER_MODEL_TYPE` setting switches between username ("django") and email-based auth.
-- **views.py** — Auth endpoints: signup, login, token refresh (rotation + replay detection), logout, change password, user info. OAuth endpoints: `GET /auth/oauth/{provider}/authorize`, `GET /auth/oauth/{provider}/callback`, `POST /auth/oauth/token`, `DELETE /auth/oauth/{provider}/link`, `POST /auth/set-password`.
+- **views.py** — Auth endpoints: signup, login, token refresh (rotation + replay detection), logout, change password, user info. OAuth endpoints: `GET /auth/oauth/{provider}/authorize`, `GET /auth/oauth/{provider}/callback`, `POST /auth/oauth/token`, `GET /auth/oauth/links`, `POST /auth/oauth/{provider}/link` (a logged-in user starts linking a provider), `DELETE /auth/oauth/{provider}/link`, `POST /auth/set-password`.
 - **utils/auth_backend.py** — JWT generation, user creation, authentication logic.
 - **utils/hashers.py** — Django-compatible async pbkdf2_sha256 password hashing.
 - **utils/oauth.py** — OAuth2 social login (Google, GitHub) via Authlib. Redis-backed state tokens for CSRF. Authorization code exchange pattern. Toggled via `OAUTH_GOOGLE_ENABLED` / `OAUTH_GITHUB_ENABLED` (disabled by default).

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, EmailStr, Field
 from djast.settings import settings
@@ -63,3 +64,19 @@ class ResetPasswordRequest(BaseModel):
 # Response Schemas
 class BaseResponse(BaseModel):
     message: str
+
+
+class OAuthLinkRequest(BaseModel):
+    # Asked of users who have a password; those who signed up with a
+    # provider have none and leave it out.
+    password: str | None = Field(default=None, max_length=100)
+
+
+class OAuthLinkStart(BaseModel):
+    authorization_url: str
+
+
+class OAuthLinkRead(BaseModel):
+    provider: str
+    provider_email: str
+    created_at: datetime

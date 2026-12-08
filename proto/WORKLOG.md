@@ -4,6 +4,24 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 18:31 — Linking asks for the password [tags: auth, docs]
+**Done:** Owner's decision (DEC-019). `auth/views.py` `oauth_link_start`: a user with a password must send it in the body (`OAuthLinkRequest`, `auth/schemas.py`); missing or wrong → 400, no cookie. Provider-only users link without one (owner chose option a). Rate limit switched to `AUTH_RATE_LIMIT_CHANGE_PASSWORD`. Tests in `auth/tests/test_oauth.py`: password asked (RED then GREEN), provider-only user links without one; link calls in tests now send the password. `docs/auth.md` link section and example updated. OAuth tests: 59 passed (django), 58 + 1 skipped (email); full suite runs with the next branch.
+**Open state:** Branch `feat/oauth-link`, local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 0b80ee8
+
+## 2026-12-08 17:56 — Linking needs a verified address; docs and test helper fixed [tags: auth, docs]
+**Done:** From a fresh review of the link flow. `auth/utils/oauth.py` `ensure_can_link`: a user with an unverified address cannot link; called by `POST /oauth/{provider}/link` (400, no cookie) and by `link_oauth_account` in the callback. `auth/views.py`: an unknown provider answers 404 before that check. Tests in `auth/tests/test_oauth.py` (RED then GREEN; the callback test also failed with the check removed): verified-address rule at start and callback, cookie attributes, a wrong cookie, an account with no address row. The test cookie helper used domain `test`, which httpx never sends; now `test.local`. `docs/auth.md`, `docs/security.md`: link rules, provider email requirement, `OAUTH_LINK_REDIRECT_URL` in the checklist. DEC-018 recorded; OpenViking djast traps §12 added. Full suite on a fresh `make dev`: SQLite 377/372, Postgres 378/373 passed (django/email), 0 failed.
+**Open state:** DEC-018 awaits the owner's confirmation. Branch `feat/oauth-link` local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 9c8c723
+
+## 2026-12-08 17:39 — Social login never links automatically; link flow for logged-in users [tags: auth, docs]
+**Done:** Owner chose "replace" for the parked "connect a provider" item (DEC-017, replaces DEC-013's linking rule). `auth/utils/oauth.py`: the callback answers 400 when an account already holds the email; `get_authorization_url` stores `provider:user_id` for a link; the callback requires the `oauth_link_state` cookie to equal the state (compared as bytes), links via `link_oauth_account`, issues no tokens. `auth/views.py`: `POST /oauth/{provider}/link`, `GET /oauth/links`, redirect to new `OAUTH_LINK_REDIRECT_URL` (`settings.py.jinja`, `prod.env.example.jinja`). Tests RED then GREEN; browser check in Chromium of the cookie (same browser passes, fresh context refused). Docs: `auth.md`, `security.md`, `conventions.md`. IDEAS entry removed.
+**Open state:** Branch `feat/oauth-link` (on `fix/admin-form-defaults`), local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 0429b3e, e1ebf08
+
 ## 2026-12-08 17:24 — Admin new-record form prefills column defaults [tags: admin]
 **Done:** Owner asked to fix the parked item. `admin/frontend/src/components/screens/DetailScreen.tsx`: a new record starts from `field.default` (already sent by the schema API; `SchemaField` in `api/admin.ts` now declares it); `build_output/` rebuilt. Browser check: new user shows `is_active` checked, new email address `primary` checked, a user saved from the form is active, existing records unchanged. No frontend test runner exists, so the browser check is the test (before: `is_active` unchecked, seen 16:57). IDEAS entry removed.
 **Open state:** Branch `fix/admin-form-defaults` (on `fix/admin-callable-defaults`), local, not pushed.

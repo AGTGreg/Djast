@@ -108,22 +108,26 @@ def _create_oauth_client(provider: str) -> AsyncOAuth2Client:
 async def get_authorization_url(
     provider: str,
     callback_url: str,
-) -> str:
+    link_user_id: int | None = None,
+) -> tuple[str, str]:
     """Generate the OAuth authorization URL and store state in Redis.
 
     Args:
         provider: The OAuth provider name (e.g. "google", "github").
         callback_url: The callback URL for the OAuth provider to redirect to.
+        link_user_id: The logged-in user who is linking this provider, or
+            None for a social login.
 
     Returns:
-        The full authorization URL to redirect the user to.
+        The authorization URL to send the user to, and its state.
     """
     validate_provider(provider)
     client = _create_oauth_client(provider)
 
     state = secrets.token_urlsafe(32)
+    stored = provider if link_user_id is None else f"{provider}:{link_user_id}"
     await redis_client.setex(
-        f"{_OAUTH_STATE_PREFIX}{state}", _OAUTH_STATE_TTL, provider
+        f"{_OAUTH_STATE_PREFIX}{state}", _OAUTH_STATE_TTL, stored
     )
 
     url, _ = client.create_authorization_url(
@@ -131,23 +135,28 @@ async def get_authorization_url(
         redirect_uri=callback_url,
         state=state,
     )
-    return url
+    return url, state
 
 
-async def _validate_state(state: str, provider: str) -> None:
+async def _validate_state(state: str, provider: str) -> int | None:
     """Validate and consume a one-time OAuth state token from Redis.
+
+    Returns:
+        The id of the user linking this provider, or None for a social login.
 
     Raises:
         auth_exceptions.OAuthError: If the state is invalid or expired.
     """
     key = f"{_OAUTH_STATE_PREFIX}{state}"
-    stored_provider = await redis_client.getdel(key)  # atomic get+delete
+    stored = await redis_client.getdel(key)  # atomic get+delete
 
-    if not stored_provider:
+    if not stored:
         raise auth_exceptions.OAuthError("Invalid or expired OAuth state.")
 
+    stored_provider, _, link_user_id = stored.partition(":")
     if stored_provider != provider:
         raise auth_exceptions.OAuthError("OAuth state mismatch.")
+    return int(link_user_id) if link_user_id else None
 
 
 async def _fetch_google_profile(
@@ -250,8 +259,10 @@ async def handle_callback(
     state: str,
     callback_url: str,
     session: AsyncSession,
-) -> User:
-    """Process an OAuth callback: exchange code, fetch profile, create/link user.
+    link_cookie: str | None = None,
+) -> tuple[User, bool]:
+    """Process an OAuth callback: exchange code, fetch profile, then sign the
+    user in or link the provider to the user who started a link.
 
     Args:
         provider: The OAuth provider name.
@@ -259,12 +270,26 @@ async def handle_callback(
         state: The state parameter for CSRF validation.
         callback_url: The callback URL (must match what was sent to provider).
         session: The async database session.
+        link_cookie: The browser's link cookie: a link must finish in the
+            browser that started it.
 
     Returns:
-        The authenticated User instance.
+        The user, and True when the callback linked a provider rather than
+        signing in.
     """
     validate_provider(provider)
-    await _validate_state(state, provider)
+    link_user_id = await _validate_state(state, provider)
+    if link_user_id is not None and not (
+        # Bytes: compare_digest raises on non-ASCII str, and the cookie is
+        # whatever the browser sent.
+        link_cookie
+        and secrets.compare_digest(link_cookie.encode(), state.encode())
+    ):
+        # Without this, a link URL sent to someone else would attach their
+        # provider account to the sender's user.
+        raise auth_exceptions.OAuthError(
+            "This link request was not started in this browser."
+        )
 
     # Exchange authorization code for access token
     client = _create_oauth_client(provider)
@@ -298,7 +323,17 @@ async def handle_callback(
         )
         raise auth_exceptions.OAuthError("OAuth authentication failed.")
 
-    return await get_or_create_oauth_user(
+    if link_user_id is not None:
+        user = await link_oauth_account(
+            session=session,
+            user_id=link_user_id,
+            provider=provider,
+            provider_user_id=profile["provider_user_id"],
+            email=profile["email"],
+        )
+        return user, True
+
+    user = await get_or_create_oauth_user(
         session=session,
         provider=provider,
         provider_user_id=profile["provider_user_id"],
@@ -307,6 +342,71 @@ async def handle_callback(
         email_verified=profile["email_verified"],
         email_authoritative=profile["email_authoritative"],
     )
+    return user, False
+
+
+async def ensure_can_link(session: AsyncSession, user: User) -> None:
+    """Refuse linking while the user has an unverified address, unless the
+    project turned that off (OAUTH_LINK_REQUIRE_VERIFIED_EMAIL).
+
+    Whoever signed up with another person's address could otherwise link
+    their own provider, and keep signing in with it after the real owner
+    takes the account back through a password reset.
+    """
+    if not settings.OAUTH_LINK_REQUIRE_VERIFIED_EMAIL:
+        return
+    if await EmailAddress.objects(session).exists(user_id=user.id, verified=False):
+        raise auth_exceptions.OAuthError(
+            "Verify your email address before linking a provider."
+        )
+
+
+async def link_oauth_account(
+    session: AsyncSession,
+    user_id: int,
+    provider: str,
+    provider_user_id: str,
+    email: str,
+) -> User:
+    """Link a provider identity to the logged-in user who asked for it.
+
+    The two email addresses need not match: the user chose to link, and the
+    provider proved they hold the identity (DEC-017). The user's own address
+    must be verified (see ensure_can_link).
+
+    Raises:
+        auth_exceptions.OAuthError: The user is deactivated or has an
+            unverified address, the identity belongs to another user, or the
+            user already has another identity on this provider.
+    """
+    user = await User.objects(session).get(id=user_id, is_active=True)
+    if not user:
+        raise auth_exceptions.OAuthError("Account is deactivated.")
+    await ensure_can_link(session, user)
+
+    existing = await OAuthAccount.objects(session).get(
+        provider=provider, provider_user_id=provider_user_id
+    )
+    if existing:
+        if existing.user_id == user.id:
+            return user
+        raise auth_exceptions.OAuthError(
+            "This provider account is already linked to another account."
+        )
+    if await OAuthAccount.objects(session).get(
+        provider=provider, user_id=user.id
+    ):
+        raise auth_exceptions.OAuthError(
+            "Your account is already linked to this provider. Unlink it first."
+        )
+
+    await OAuthAccount.objects(session).create(
+        user_id=user.id,
+        provider=provider,
+        provider_user_id=provider_user_id,
+        provider_email=User.normalize_email(email),
+    )
+    return user
 
 
 async def get_or_create_oauth_user(
@@ -321,9 +421,9 @@ async def get_or_create_oauth_user(
     """Find or create a user for the given OAuth identity.
 
     1. If OAuthAccount exists for (provider, provider_user_id) → return linked user.
-    2. If an account already holds the email → link only when the provider
-       is authoritative for it and the account's own address is verified;
-       otherwise refuse. Never create a second account (DEC-013).
+    2. If an account already holds the email → refuse: never link
+       automatically, never create a second account. The user logs in and
+       links the provider (DEC-017).
     3. Create a new User (with unusable password) + OAuthAccount, only when
        the provider is authoritative for the email; otherwise refuse
        (DEC-014).
@@ -362,30 +462,15 @@ async def get_or_create_oauth_user(
             f"{provider.title()} account email address is not verified."
         )
 
-    # 2. An account already holds this address: link only when both sides
-    #    prove it, else refuse (DEC-013).
-    email_addr = await EmailAddress.objects(session).get(email=email)
-    if email_addr:
-        user = await User.objects(session).get(id=email_addr.user_id)
-    else:
-        user = await User.objects(session).get(email=email)
-    if user:
-        if not user.is_active:
-            raise auth_exceptions.OAuthError(
-                "Account is deactivated."
-            )
-        if not (email_authoritative and email_addr and email_addr.verified):
-            raise auth_exceptions.OAuthError(
-                "An account with this email address already exists. "
-                "Log in with your password, or reset it."
-            )
-        await OAuthAccount.objects(session).create(
-            user_id=user.id,
-            provider=provider,
-            provider_user_id=provider_user_id,
-            provider_email=email,
+    # 2. An account already holds this address: refuse. Only its logged-in
+    #    user may link a provider to it (DEC-017).
+    if await EmailAddress.objects(session).get(email=email) or (
+        await User.objects(session).get(email=email)
+    ):
+        raise auth_exceptions.OAuthError(
+            "An account with this email address already exists. "
+            "Log in to it, then link this provider from your account."
         )
-        return user
 
     # 3. A new account only for an address the provider vouches for: else it
     #    would hold the address against its real owner (DEC-014).

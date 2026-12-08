@@ -107,6 +107,16 @@ class Settings(BaseSettings):
     # Frontend URL to redirect to after OAuth callback
     OAUTH_LOGIN_REDIRECT_URL: str = "http://localhost:3000/auth/callback"
 
+    # Frontend URL to redirect to after a logged-in user links a provider
+    # (gets ?provider=<name>)
+    OAUTH_LINK_REDIRECT_URL: str = "http://localhost:3000/settings/accounts"
+    # Linking a provider needs a verified email address. Turned off, someone
+    # who signs up with another person's address can link their own provider
+    # and keep signing in after the real owner resets the password. Turn it
+    # off only when users cannot create accounts with an address they do not
+    # own, for example when only admins create accounts.
+    OAUTH_LINK_REQUIRE_VERIFIED_EMAIL: bool = True
+
     # TTL for OAuth authorization codes stored in Redis (seconds)
     OAUTH_CODE_TTL: int = 60
 
