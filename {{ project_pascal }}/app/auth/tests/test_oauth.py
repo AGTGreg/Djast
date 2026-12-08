@@ -901,6 +901,30 @@ async def test_github_uses_only_a_verified_address(oauth_client, db_session):
 
 
 @pytest.mark.asyncio
+async def test_google_verified_flag_sent_as_text_is_accepted(oauth_client, db_session):
+    client, _mode = oauth_client
+    profile = {**GOOGLE_PROFILE, "email_verified": "true"}
+
+    await _do_oauth_flow(client, "google", profile=profile)
+
+    assert await User.objects(db_session).get(email=GOOGLE_PROFILE["email"]) is not None
+
+
+@pytest.mark.asyncio
+async def test_github_prefers_the_primary_verified_address(oauth_client, db_session):
+    client, _mode = oauth_client
+    emails = [                                  # primary is not first on purpose
+        {"email": "backup@example.com", "primary": False, "verified": True},
+        {"email": "main@example.com", "primary": True, "verified": True},
+    ]
+
+    await _do_oauth_flow(client, "github", emails=emails)
+
+    assert await User.objects(db_session).get(email="main@example.com") is not None
+    assert await User.objects(db_session).get(email="backup@example.com") is None
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("email,hd,expected", [
     ("jane@gmail.com", None, True),
     ("jane@corp.example", "corp.example", True),
