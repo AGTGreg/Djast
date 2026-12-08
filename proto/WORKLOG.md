@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 16:36 — Admin frontend react-router bumped to 7.18.7 [tags: admin]
+**Done:** `npm audit fix --omit=dev` in `template/app/admin/frontend/`: `react-router` and `react-router-dom` 7.13.1 → 7.18.7 (`set-cookie-parser` 2.7.2 → 2.7.3); `package.json` floor `^7.18.7`; `build_output/` rebuilt. Production audit now 0 vulnerabilities. Browser check on a generated instance: login, lists, detail, deep-link reload, back, create → list redirect; no page errors. IDEAS entry removed.
+**Open state:** Branch `fix/admin-react-router` (on `fix/project-name-check`), local, not pushed. Not checked in the browser: the JSON editor (no built-in model has a JSON column; its file is served, 200).
+**Focus:** Owner request; not a milestone item.
+**Commits:** 7e7dd71
+
 ## 2026-12-08 16:31 — Project name validated in copier.yml [tags: template]
 **Done:** `copier.yml` `project_name` validator: letters, digits, spaces, `-`, `_`, starting with a letter or digit. The parked failures (quote in the secrets command, `---` rendering no files) were already gone with DEC-016, but `My "Best" App` still generated a `settings.py` that does not parse and `Tom's Blog` put an apostrophe in the prod database user. Checked: four bad names refused, three good names generate. README prompt row updated; IDEAS entry removed.
 **Open state:** Branch `fix/project-name-check` (on `chore/log-pr-33-merge`), local, not pushed.
