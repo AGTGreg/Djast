@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 17:24 — Admin new-record form prefills column defaults [tags: admin]
+**Done:** Owner asked to fix the parked item. `admin/frontend/src/components/screens/DetailScreen.tsx`: a new record starts from `field.default` (already sent by the schema API; `SchemaField` in `api/admin.ts` now declares it); `build_output/` rebuilt. Browser check: new user shows `is_active` checked, new email address `primary` checked, a user saved from the form is active, existing records unchanged. No frontend test runner exists, so the browser check is the test (before: `is_active` unchecked, seen 16:57). IDEAS entry removed.
+**Open state:** Branch `fix/admin-form-defaults` (on `fix/admin-callable-defaults`), local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** f7e6df7
+
 ## 2026-12-08 17:06 — Admin defaults docs corrected; real unique clash test [tags: admin, docs]
 **Done:** `docs/admin.md`: the nullable-column sentence claimed an empty field saves `None`; empty text saves `""`, so it now says only that the default is not applied (2e04280). `admin/tests/test_views.py`: a real duplicate user through the admin answers 409, both auth modes on SQLite and Postgres; it pins the unique path of the 16:45 fix against real driver errors. Written after the code, so not a RED test. It is on `fix/admin-callable-defaults`, not `fix/admin-error-answers`, so the hashes already logged stay valid.
 **Open state:** Four local branches, not pushed (see STATE).
