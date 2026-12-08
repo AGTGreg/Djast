@@ -280,7 +280,10 @@ async def handle_callback(
     validate_provider(provider)
     link_user_id = await _validate_state(state, provider)
     if link_user_id is not None and not (
-        link_cookie and secrets.compare_digest(link_cookie, state)
+        # Bytes: compare_digest raises on non-ASCII str, and the cookie is
+        # whatever the browser sent.
+        link_cookie
+        and secrets.compare_digest(link_cookie.encode(), state.encode())
     ):
         # Without this, a link URL sent to someone else would attach their
         # provider account to the sender's user.

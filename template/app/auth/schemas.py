@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, EmailStr, Field
 from djast.settings import settings
@@ -67,3 +68,9 @@ class BaseResponse(BaseModel):
 
 class OAuthLinkStart(BaseModel):
     authorization_url: str
+
+
+class OAuthLinkRead(BaseModel):
+    provider: str
+    provider_email: str
+    created_at: datetime

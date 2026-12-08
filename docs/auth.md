@@ -62,6 +62,7 @@ All endpoints are mounted at `{APP_PREFIX}/auth` (default: `/api/v1/auth`). Ever
 | GET | `/oauth/{provider}/authorize` | No | Redirect to OAuth provider |
 | GET | `/oauth/{provider}/callback` | No | Handle OAuth callback |
 | POST | `/oauth/token` | No | Exchange one-time OAuth code for tokens |
+| GET | `/oauth/links` | Yes | List the providers linked to the logged-in user |
 | POST | `/oauth/{provider}/link` | Yes | Start linking a provider to the logged-in user |
 | DELETE | `/oauth/{provider}/link` | Yes | Unlink a social account |
 
@@ -337,7 +338,11 @@ The browser has to keep the cookie the API sets on the `POST`. As for the refres
 
 A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback answers 400 with `Google cannot confirm who owns this email address. Sign up with a password instead.` A Google login whose email Google reports as unverified is refused with 400. A provider identity that is already linked signs in as before, whatever the state of its address.
 
-A user can link several providers, one identity per provider. Each link is an `OAuthAccount` row (table: `auth_o_auth_account`).
+A user can link several providers, one identity per provider. Each link is an `OAuthAccount` row (table: `auth_o_auth_account`). `GET /api/v1/auth/oauth/links` lists the logged-in user's links, so a settings page can offer Link or Unlink per provider:
+
+```json
+[{"provider": "google", "provider_email": "jane@gmail.com", "created_at": "2026-12-08T15:40:00Z"}]
+```
 
 ### Setting a password for OAuth-only users
 

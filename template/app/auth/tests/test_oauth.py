@@ -232,15 +232,17 @@ async def _do_oauth_flow(
     return exchange_resp.json()["access_token"]
 
 
-async def _store_oauth_state(provider: str) -> str:
-    """Store a valid OAuth state token in Redis and return it."""
+async def _store_oauth_state(provider: str, link_user_id: int | None = None) -> str:
+    """Store a valid OAuth state token in Redis and return it: a login's, or
+    with ``link_user_id`` a link's."""
     import secrets
     import redis.asyncio as redis
     client = redis.from_url(
         settings.REDIS_URL, encoding="utf-8", decode_responses=True
     )
     state = secrets.token_urlsafe(32)
-    await client.setex(f"oauth_state:{state}", 300, provider)
+    value = provider if link_user_id is None else f"{provider}:{link_user_id}"
+    await client.setex(f"oauth_state:{state}", 300, value)
     close = getattr(client, "aclose", None)
     if callable(close):
         await close()
@@ -679,6 +681,18 @@ async def test_link_finished_in_another_browser_is_refused(oauth_client, db_sess
 
 
 @pytest.mark.asyncio
+async def test_a_link_cookie_that_is_not_ascii_is_refused_not_a_crash(oauth_client, db_session):
+    _client, _mode = oauth_client
+    state = await _store_oauth_state("google", link_user_id=1)
+    with pytest.raises(oauth.auth_exceptions.OAuthError):
+        await oauth.handle_callback(
+            provider="google", code="mock-code", state=state,
+            callback_url="https://test/cb", session=db_session,
+            link_cookie="caf\u00e9",
+        )
+
+
+@pytest.mark.asyncio
 async def test_link_of_an_identity_owned_by_another_account_is_refused(
     oauth_client, db_session,
 ):
@@ -729,6 +743,32 @@ async def test_linking_the_same_identity_again_changes_nothing(oauth_client, db_
         resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
         assert resp.status_code == 302
     assert await OAuthAccount.objects(db_session).count(user_id=user_id) == 1
+
+
+@pytest.mark.asyncio
+async def test_links_lists_only_the_users_own_providers(oauth_client):
+    client, mode = oauth_client
+    await _do_oauth_flow(client, "google")  # someone else's link
+    _user_id, token = await _signup_and_login(client, mode)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    resp = await client.get(f"{_auth_prefix()}/oauth/links", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+    state = await _start_link(client, token)
+    await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+    resp = await client.get(f"{_auth_prefix()}/oauth/links", headers=headers)
+    assert [(link["provider"], link["provider_email"]) for link in resp.json()] == [
+        ("google", "someone.else@gmail.com"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_links_needs_a_logged_in_user(oauth_client):
+    client, _mode = oauth_client
+    resp = await client.get(f"{_auth_prefix()}/oauth/links")
+    assert resp.status_code == 401
 
 
 # ---------------------------------------------------------------------------

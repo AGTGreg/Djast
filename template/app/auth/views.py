@@ -29,6 +29,7 @@ from auth.schemas import (
     ForgotPasswordRequest,
     ResetPasswordRequest,
     OAuthLinkStart,
+    OAuthLinkRead,
 )
 from auth.utils.tokens import (
     get_email_verification_token_generator,
@@ -473,6 +474,23 @@ async def oauth_authorize(
             detail=f"OAuth provider '{provider}' is not available."
         )
     return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
+
+
+@router.get("/oauth/links", response_model=list[OAuthLinkRead])
+async def oauth_links(
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> list[OAuthLinkRead]:
+    """List the providers linked to the logged-in user."""
+    accounts = await OAuthAccount.objects(session).filter(user_id=user.id)
+    return [
+        OAuthLinkRead(
+            provider=a.provider,
+            provider_email=a.provider_email,
+            created_at=a.created_at,
+        )
+        for a in accounts
+    ]
 
 
 # A link must finish in the browser that started it: the start sets this
