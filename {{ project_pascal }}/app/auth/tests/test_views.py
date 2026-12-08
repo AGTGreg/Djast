@@ -562,6 +562,32 @@ async def test_refresh_reuse_after_grace_revokes_every_refresh_token(
 
 
 @pytest.mark.asyncio
+async def test_refresh_race_loser_gets_the_winners_replacement(
+    real_session_client,
+):
+    """Two refreshes race with one token, each in its own session. B read the
+    token row before A rotated it and committed, so B's rotation matches no
+    row. B must answer with A's replacement, not a 401."""
+    client, mode, factory = real_session_client
+    _user_id, form = await _signup(client, mode)
+    _access, old_refresh = await _login(client, form)
+    jti = auth.utils.auth_backend.decode_token(old_refresh, verify_exp=False).jti
+
+    async with factory() as session_b:
+        row = await auth.models.RefreshToken.objects(session_b).get(key=jti)
+        assert row.used_at is None                  # B has read the row
+
+        winner = await _refresh(client, old_refresh)   # A rotates, commits
+        assert winner.status_code == 200, winner.text
+
+        _access_b, refresh_b = await auth.utils.auth_backend.refresh_access_token(
+            session_b, old_refresh
+        )
+
+    assert refresh_b == winner.cookies.get("refresh_token")
+
+
+@pytest.mark.asyncio
 async def test_refresh_reuse_revocation_survives_a_redis_failure(
     real_session_client, monkeypatch, caplog
 ):

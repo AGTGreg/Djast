@@ -815,7 +815,11 @@ async def refresh_access_token(
     rows = int(getattr(result, "rowcount", 0) or 0)
 
     if rows != 1:
-        current = await RefreshToken.objects(session).get(key=db_refresh_token.key)
+        # Another request rotated the token first. Reload the row from the
+        # database: a plain query hands back this session's stale copy.
+        current = await session.get(
+            RefreshToken, db_refresh_token.id, populate_existing=True
+        )
         if (
             current
             and current.revoked_at is None
