@@ -613,6 +613,18 @@ async def test_set_password_user_not_found(admin_client):
     assert resp.status_code == 404
 
 
+async def test_set_password_with_an_id_that_is_not_a_number_returns_404(admin_client):
+    client, mode = admin_client
+    _, token = await _create_admin_user(client, mode)
+
+    resp = await client.post(
+        f"{_admin_prefix()}/Auth/User/abc/set-password/",
+        json={"new_password": _strong_password()},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 404
+
+
 # ---------------------------------------------------------------------------
 # Schema validation
 # ---------------------------------------------------------------------------
@@ -707,6 +719,53 @@ async def test_delete_blocked_by_a_reference_returns_409(admin_client, monkeypat
         resp = await client.post(f"{_admin_prefix()}/Auth/User/bulk-delete/", json={"ids": [user_id]}, headers=headers)
     assert resp.status_code == 409
     assert resp.json()["detail"] == "This record is still used by other records."
+
+
+async def test_create_pointing_at_a_missing_record_returns_400(admin_client, db_session):
+    if db_session.bind.dialect.name == "sqlite":
+        pytest.skip("SQLite here does not enforce foreign keys")
+    client, mode = admin_client
+    _, token = await _create_admin_user(client, mode)
+    resp = await client.post(
+        f"{_admin_prefix()}/Auth/EmailAddress/",
+        json={"user_id": 99999, "email": "nobody@example.com", "verified": False, "primary": False},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "A record this one refers to does not exist."
+
+
+class _DriverError(Exception):
+    """Stands in for a driver error: asyncpg carries sqlstate, sqlite3 sqlite_errorname."""
+
+    def __init__(self, **codes):
+        super().__init__("constraint failed")
+        self.__dict__.update(codes)
+
+
+@pytest.mark.parametrize("endpoint", ["create", "update"])
+@pytest.mark.parametrize("codes, status, detail", [
+    ({"sqlstate": "23503"}, 400, "A record this one refers to does not exist."),
+    ({"sqlite_errorname": "SQLITE_CONSTRAINT_FOREIGNKEY"}, 400, "A record this one refers to does not exist."),
+    ({"sqlstate": "23505"}, 409, "A record with the given values already exists."),
+    ({"sqlite_errorname": "SQLITE_CONSTRAINT_UNIQUE"}, 409, "A record with the given values already exists."),
+    ({"sqlite_errorname": "SQLITE_CONSTRAINT_CHECK"}, 400, "The database refused these values."),
+])
+async def test_write_refused_by_a_constraint_names_the_cause(admin_client, monkeypatch, endpoint, codes, status, detail):
+    import admin.views
+    from sqlalchemy.exc import IntegrityError
+    client, mode = admin_client
+    user_id, token = await _create_admin_user(client, mode)
+    refused = IntegrityError("INSERT ...", {}, _DriverError(**codes))
+    monkeypatch.setattr(admin.views, "create_record", _refuse(refused))
+    monkeypatch.setattr(admin.views, "update_record", _refuse(refused))
+    headers = {"Authorization": f"Bearer {token}"}
+    if endpoint == "create":
+        resp = await client.post(f"{_admin_prefix()}/Auth/EmailAddress/", json={}, headers=headers)
+    else:
+        resp = await client.put(f"{_admin_prefix()}/Auth/User/{user_id}/", json={}, headers=headers)
+    assert resp.status_code == status
+    assert resp.json()["detail"] == detail
 
 
 def test_write_errors_from_a_model_validator_are_json():

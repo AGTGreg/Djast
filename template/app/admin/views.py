@@ -59,12 +59,14 @@ def _resolve_entry(app: str, model: str):
 
 
 _DELETE_CONFLICT = "This record is still used by other records."
+_FOREIGN_KEY_CODES = {"23503", "SQLITE_CONSTRAINT_FOREIGNKEY"}
+_UNIQUE_CODES = {
+    "23505", "SQLITE_CONSTRAINT_UNIQUE", "SQLITE_CONSTRAINT_PRIMARYKEY",
+}
 
 
 @contextmanager
-def _handle_write_errors(
-    conflict_detail: str = "A record with the given values already exists.",
-):
+def _handle_write_errors(conflict_detail: str | None = None):
     """Shared error handling for create, update and delete operations.
 
     A refusal (validation error, ValueError from the model, database
@@ -85,7 +87,20 @@ def _handle_write_errors(
         )
     except (PasswordIsWeak, ValueError) as e:
         raise HTTPException(400, str(e))
-    except IntegrityError:
+    except IntegrityError as e:
+        if conflict_detail is None:
+            # Create and update: name the constraint. asyncpg errors carry
+            # the SQLSTATE, sqlite3 errors the extended result code.
+            code = getattr(e.orig, "sqlstate", None) or getattr(
+                e.orig, "sqlite_errorname", None
+            )
+            if code in _FOREIGN_KEY_CODES:
+                raise HTTPException(
+                    400, "A record this one refers to does not exist."
+                )
+            if code not in _UNIQUE_CODES:
+                raise HTTPException(400, "The database refused these values.")
+            conflict_detail = "A record with the given values already exists."
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=conflict_detail,
