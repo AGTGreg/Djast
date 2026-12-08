@@ -4,6 +4,30 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 19:52 — PRs #34–#39 merged [tags: workspace]
+**Done:** Owner merged #34–#39 into `master` (23c69d7); #39's merge includes the linking setting (51bfd04). #40 is still open and merges cleanly. STATE updated.
+**Open state:** PR #40 awaits the owner's merge. Merged remote branches not deleted (not asked this time).
+**Focus:** Owner request; not a milestone item.
+**Commits:** none (merges done on GitHub)
+
+## 2026-12-08 19:40 — Verified-address rule for linking is a setting [tags: auth, docs]
+**Done:** Owner's proposal (DEC-021; DEC-018 status updated). `djast/settings.py.jinja`: `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL: bool = True`, with a comment on the risk; `auth/utils/oauth.py` `ensure_can_link` skips the check when false. `prod.env.example.jinja`, `docs/auth.md` (link section, settings table), `docs/security.md` checklist. Test: with the setting false an unverified user links (RED then GREEN); the default is covered by the existing refusal tests; checked that `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false` in the environment turns it off. Committed on `feat/oauth-link` (PR #39, pushed, body updated) and merged into `fix/oauth-login-browser-check` (docs conflict kept both sentences; merge, not rebase, so logged hashes stay valid). Full suite: #39 SQLite 380/375, Postgres 381/376; #40 SQLite 383/378, Postgres 384/379 (django/email), 0 failed.
+**Open state:** PRs #34–#40 await the owner's merge, in order.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 51bfd04, c6724ab
+
+## 2026-12-08 19:05 — Seven branches pushed as PRs #34–#40; DEC-018 confirmed [tags: workspace, auth, docs]
+**Done:** Owner confirmed DEC-018 (linking needs a verified address) and asked for its downsides. Main one: with the default `EMAIL_VERIFICATION="none"`, signup leaves the address unverified and sends no email, so password users must verify first (resend-verification or a password reset); a project that cannot send email leaves them unable to link. `docs/auth.md` now says so (51bdaa5). Pushed the seven branches as AGTGreg and opened PRs against `master`, to merge in order: #34 project name, #35 react-router, #36 admin answers, #37 admin defaults, #38 form defaults, #39 link flow, #40 sign-in browser check. All mergeable. PR bodies set through the REST API (`gh pr edit` fails on the classic Projects deprecation).
+**Open state:** PRs #34–#40 await the owner's merge, in order.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 51bdaa5
+
+## 2026-12-08 18:47 — Every OAuth sign-in finishes in the browser that started it [tags: auth, docs]
+**Done:** Owner approved the fix (DEC-020). `auth/views.py`: `GET /oauth/{provider}/authorize` sets the state in an `oauth_state` cookie; the link start uses the same cookie (was `oauth_link_state`, DEC-017). `auth/utils/oauth.py`: `_same_browser` check in `handle_callback` for both flows (`state_cookie` argument), and the one-time code keeps the state so `consume_oauth_code` refuses another browser; the exchange clears the cookie. Tests (RED then GREEN): authorize cookie, callback from another browser, code from another browser; test helper `_store_oauth_state(..., browser=)` gives the test client the cookie. Chromium: a cross-site return in the same browser passes, a fresh browser is refused. `docs/auth.md` login flow (step 7 now a `fetch` example), `docs/security.md`. Full suite on a fresh `make dev`: SQLite 382/377, Postgres 383/378 passed (django/email), 0 failed.
+**Open state:** Branch `fix/oauth-login-browser-check` (on `feat/oauth-link`), local, not pushed. The code exchange's cookie check is covered by tests only, not in a browser (needs a real provider).
+**Focus:** Owner request; not a milestone item.
+**Commits:** 3686196
+
 ## 2026-12-08 18:31 — Linking asks for the password [tags: auth, docs]
 **Done:** Owner's decision (DEC-019). `auth/views.py` `oauth_link_start`: a user with a password must send it in the body (`OAuthLinkRequest`, `auth/schemas.py`); missing or wrong → 400, no cookie. Provider-only users link without one (owner chose option a). Rate limit switched to `AUTH_RATE_LIMIT_CHANGE_PASSWORD`. Tests in `auth/tests/test_oauth.py`: password asked (RED then GREEN), provider-only user links without one; link calls in tests now send the password. `docs/auth.md` link section and example updated. OAuth tests: 59 passed (django), 58 + 1 skipped (email); full suite runs with the next branch.
 **Open state:** Branch `feat/oauth-link`, local, not pushed.

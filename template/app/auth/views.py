@@ -457,15 +457,41 @@ def _build_callback_url(request: Request, provider: str) -> str:
     return str(request.url_for("oauth_callback", provider=provider))
 
 
+# An OAuth flow must finish in the browser that started it: authorize (a
+# sign-in) or link (a link) sets this cookie to the state; the callback and
+# the code exchange compare them.
+_OAUTH_STATE_COOKIE = "oauth_state"
+
+
+def _state_cookie_path() -> str:
+    return f"{settings.APP_PREFIX}/auth/oauth"
+
+
+def _set_state_cookie(response: Response, state: str, max_age: int) -> None:
+    response.set_cookie(
+        key=_OAUTH_STATE_COOKIE,
+        value=state,
+        httponly=True,
+        secure=settings.DEBUG is False,
+        samesite="lax",
+        max_age=max_age,
+        path=_state_cookie_path(),
+    )
+
+
 @router.get("/oauth/{provider}/authorize")
 @limiter.limit(settings.AUTH_RATE_LIMIT_OAUTH)
 async def oauth_authorize(
     request: Request,
     provider: str,
 ) -> RedirectResponse:
-    """Redirect to OAuth provider's consent screen."""
+    """Redirect to OAuth provider's consent screen.
+
+    Open it in the browser (a link or a redirect, not fetch): the state
+    cookie it sets ties the sign-in to that browser.
+    """
     try:
-        url, _state = await oauth_utils.get_authorization_url(
+        url, state = await oauth_utils.get_authorization_url(
             provider=provider,
             callback_url=_build_callback_url(request, provider),
         )
@@ -474,7 +500,9 @@ async def oauth_authorize(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"OAuth provider '{provider}' is not available."
         )
-    return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
+    response = RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
+    _set_state_cookie(response, state, oauth_utils._OAUTH_STATE_TTL)
+    return response
 
 
 @router.get("/oauth/links", response_model=list[OAuthLinkRead])
@@ -494,13 +522,6 @@ async def oauth_links(
     ]
 
 
-# A link must finish in the browser that started it: the start sets this
-# cookie to the state, the callback compares them.
-_OAUTH_LINK_COOKIE = "oauth_link_state"
-
-
-def _link_cookie_path() -> str:
-    return f"{settings.APP_PREFIX}/auth/oauth"
 
 
 @router.post("/oauth/{provider}/link", response_model=OAuthLinkStart)
@@ -546,15 +567,7 @@ async def oauth_link_start(
         callback_url=_build_callback_url(request, provider),
         link_user_id=user.id,
     )
-    response.set_cookie(
-        key=_OAUTH_LINK_COOKIE,
-        value=state,
-        httponly=True,
-        secure=settings.DEBUG is False,
-        samesite="lax",
-        max_age=oauth_utils._OAUTH_STATE_TTL,
-        path=_link_cookie_path(),
-    )
+    _set_state_cookie(response, state, oauth_utils._OAUTH_STATE_TTL)
     return OAuthLinkStart(authorization_url=url)
 
 
@@ -583,7 +596,7 @@ async def oauth_callback(
             state=state,
             callback_url=_build_callback_url(request, provider),
             session=session,
-            link_cookie=request.cookies.get(_OAUTH_LINK_COOKIE),
+            state_cookie=request.cookies.get(_OAUTH_STATE_COOKIE),
         )
     except auth_exceptions.OAuthError as e:
         raise HTTPException(
@@ -596,7 +609,7 @@ async def oauth_callback(
             url=f"{settings.OAUTH_LINK_REDIRECT_URL}?provider={provider}",
             status_code=status.HTTP_302_FOUND,
         )
-        response.delete_cookie(_OAUTH_LINK_COOKIE, path=_link_cookie_path())
+        response.delete_cookie(_OAUTH_STATE_COOKIE, path=_state_cookie_path())
         return response
 
     # Issue tokens using the same flow as password auth
@@ -620,14 +633,18 @@ async def oauth_callback(
         access_token=access_token,
         refresh_token=refresh_token,
         user_id=user.id,
+        state=state,
     )
 
     redirect_url = (
         f"{settings.OAUTH_LOGIN_REDIRECT_URL}?code={auth_code}"
     )
-    return RedirectResponse(
+    response = RedirectResponse(
         url=redirect_url, status_code=status.HTTP_302_FOUND
     )
+    # The code exchange checks the cookie too; keep it as long as the code.
+    _set_state_cookie(response, state, settings.OAUTH_CODE_TTL)
+    return response
 
 
 @router.post("/oauth/token", response_model=AccessToken)
@@ -637,9 +654,14 @@ async def oauth_token_exchange(
     response: Response,
     code: str = Body(embed=True, max_length=256),
 ) -> AccessToken:
-    """Exchange a one-time OAuth authorization code for tokens."""
+    """Exchange a one-time OAuth authorization code for tokens.
+
+    Call it from the browser that signed in, with credentials included.
+    """
     try:
-        token_data = await oauth_utils.consume_oauth_code(code)
+        token_data = await oauth_utils.consume_oauth_code(
+            code, request.cookies.get(_OAUTH_STATE_COOKIE)
+        )
     except auth_exceptions.OAuthError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -647,6 +669,7 @@ async def oauth_token_exchange(
         )
 
     set_refresh_cookie(response, token_data["refresh_token"])
+    response.delete_cookie(_OAUTH_STATE_COOKIE, path=_state_cookie_path())
 
     return AccessToken(
         access_token=token_data["access_token"],

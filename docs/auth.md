@@ -281,8 +281,8 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
 
 ### How the flow works
 
-1. Frontend directs the user to `GET /api/v1/auth/oauth/google/authorize` (or `github`).
-2. Backend generates a CSRF state token (stored in Redis, 5-minute TTL), then redirects to the provider's consent screen.
+1. Frontend sends the browser to `GET /api/v1/auth/oauth/google/authorize` (or `github`): a link or a redirect, not `fetch`.
+2. Backend generates a CSRF state token (stored in Redis, 5-minute TTL), sets it in an `oauth_state` cookie (HttpOnly, 5 minutes) that ties the sign-in to this browser, then redirects to the provider's consent screen.
 3. After the user approves, the provider redirects to `GET /api/v1/auth/oauth/google/callback` with an authorization code.
 4. Backend exchanges the code for an access token, fetches the user's profile (email, name), and either:
    - Finds an existing `OAuthAccount` link → returns that user.
@@ -290,19 +290,25 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
    - Creates a new user with an unusable password + a new `OAuthAccount` record, only when the provider vouches for the address; otherwise answers 400.
 5. Backend issues JWT tokens and stores them behind a one-time authorization code in Redis (TTL: `OAUTH_CODE_TTL`, default 60 seconds).
 6. Backend redirects to `OAUTH_LOGIN_REDIRECT_URL?code={one-time-code}`. No tokens appear in the URL.
-7. Frontend POSTs the code to `POST /api/v1/auth/oauth/token` to receive the access token and refresh cookie.
+7. Frontend POSTs the code to `POST /api/v1/auth/oauth/token` from the same browser, with credentials included, to receive the access token and refresh cookie.
 
-```bash
-# Step 7: Exchange the one-time code for tokens
-curl -X POST http://localhost:8001/api/v1/auth/oauth/token \
-  -H "Content-Type: application/json" \
-  -d '{"code": "the-one-time-code"}'
+```js
+// Step 7, on the page at OAUTH_LOGIN_REDIRECT_URL
+const code = new URLSearchParams(window.location.search).get("code");
+const resp = await fetch("/api/v1/auth/oauth/token", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ code }),
+});
 ```
 
 Response (200):
 ```json
 {"access_token": "eyJ...", "token_type": "bearer", "expires_in": 1800}
 ```
+
+The sign-in must finish in the browser that started it, so a sign-in link someone else sends cannot sign you in to their account. A callback without the matching cookie answers 400 with `This sign-in was not started in this browser.`; a code exchanged without it answers 400 with `Invalid or expired authorization code.` Starting a second sign-in in the same browser replaces the first. As for the refresh cookie, the frontend and the API must be on the same site.
 
 The authorization code is single-use — replaying it returns 400.
 
@@ -312,7 +318,7 @@ A social login never joins an existing account. When an account already holds th
 
 A logged-in user links a provider themselves, for example from a settings page:
 
-1. The frontend calls `POST /api/v1/auth/oauth/google/link` (or `github`) from the browser, with the access token, with credentials included, and with the user's password in the body: `{"password": "..."}`. A stolen access token alone then cannot link a provider. A user who signed up with a provider has no password and sends no body. It answers `{"authorization_url": "..."}` and sets a cookie, valid 5 minutes, that ties the link to this browser. Starting a second link in the same browser replaces the first. The user's own email address must be verified, unless the project sets `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false`: otherwise it answers 400 with `Verify your email address before linking a provider.` and sets no cookie.
+1. The frontend calls `POST /api/v1/auth/oauth/google/link` (or `github`) from the browser, with the access token, with credentials included, and with the user's password in the body: `{"password": "..."}`. A stolen access token alone then cannot link a provider. A user who signed up with a provider has no password and sends no body. It answers `{"authorization_url": "..."}` and sets a cookie, valid 5 minutes, that ties the link to this browser. Starting a second link in the same browser replaces the first. The user's own email address must be verified, unless the project sets `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false`: otherwise it answers 400 with `Verify your email address before linking a provider.` and sets no cookie. With `EMAIL_VERIFICATION="none"` (the default) signup sends no verification email, so offer `POST /api/v1/auth/resend-verification` on the linking page; a completed password reset also verifies the address. A project that cannot send email leaves its password users unable to link, unless it turns the rule off.
 2. The frontend sends the browser to `authorization_url`.
 3. After the user approves, the provider redirects to the usual callback. The backend links the provider identity to the user who started, even when the provider's email address differs from the account's, and redirects to `OAUTH_LINK_REDIRECT_URL?provider=google`. It issues no tokens: the user is already logged in.
 4. From then on, signing in with that provider logs in to this account.

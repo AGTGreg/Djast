@@ -4,6 +4,22 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-021 — The verified-address rule for linking is a setting, on by default (2026-12-08)
+**Status:** standing
+**Decision:** Adds to DEC-018. `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL: bool = True` in `settings.py`, overridable from the environment like every setting. When false, `ensure_can_link` skips the check and an unverified user can link. The settings comment, `prod.env.example`, `docs/auth.md` and the production checklist in `docs/security.md` say what turning it off risks.
+**Why:** The owner asked for it on 2026-12-08: Djast is a framework, so the project's developer decides. DEC-018's main cost is that with `EMAIL_VERIFICATION="none"` (the default) password users must verify before linking, and a project that cannot send email leaves them unable to link at all. The default stays on so a new project is safe without action. Turning it off fits projects whose users cannot sign up with an address they do not own, for example when only admins create accounts. What would change our mind: evidence that projects turn it off without that condition, then a stronger warning or a startup check.
+**Alternatives considered:** Keep the rule fixed (DEC-018 as written): safe, but no way out for projects without email. Default off: simpler first run, but new projects open to the takeover DEC-018 describes.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-020 — Every OAuth flow finishes in the browser that started it (2026-12-08)
+**Status:** standing
+**Decision:** The social login gets the same browser check as the link flow. `GET /auth/oauth/{provider}/authorize` sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax, 5 minutes, path `/auth/oauth`); the callback refuses a browser without the matching cookie (400 "This sign-in was not started in this browser."). The one-time code is bound too: its Redis entry keeps the state, `POST /auth/oauth/token` refuses a browser whose cookie does not match (400 "Invalid or expired authorization code.") and clears the cookie on success. The link flow's cookie is renamed from `oauth_link_state` (DEC-017) to the shared `oauth_state`.
+**Why:** The owner approved the fix on 2026-12-08. Without it, a sign-in URL started by one person and opened by another signs the second person in to the first person's account (OAuth login CSRF, RFC 6749 section 10.12). Binding only the callback is not enough: the sender could pass on the code URL instead, so the code exchange checks the cookie too. The exchange already sets the refresh cookie, so frontends already call it from the browser with credentials: no new frontend requirement. One cookie for both flows keeps one check in one place. What would change our mind: a client that exchanges the code outside the browser, such as a server-side frontend.
+**Alternatives considered:** Bind only the callback: the code URL stays open to the same trick. A separate cookie per flow: two names and two checks for the same rule. PKCE with the verifier in the cookie: protects the provider code, but the browser check is what stops this, and the state cookie already gives it.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-019 — Linking a provider asks for the password; users without one link without it (2026-12-08)
 **Status:** standing
 **Decision:** Adds to DEC-017. `POST /auth/oauth/{provider}/link` takes `{"password": "..."}`. A user who has a password must send the right one: missing → 400 "Enter your password to link a provider.", wrong → 400 "Password is incorrect.", no cookie either way. A user who signed up with a provider has no password and links without one. The endpoint now uses the `/change-password` rate limit (`AUTH_RATE_LIMIT_CHANGE_PASSWORD`, 3/minute) instead of the OAuth one.
@@ -13,7 +29,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-018 — Linking a provider needs a verified address (2026-12-08)
-**Status:** standing
+**Status:** standing; made a setting, on by default, by DEC-021
 **Decision:** Adds to DEC-017. A user with any unverified `EmailAddress` row cannot link a provider: `POST /auth/oauth/{provider}/link` answers 400 "Verify your email address before linking a provider." and sets no cookie, and the callback refuses the same way. An account with no `EmailAddress` row can link. An unknown provider still answers 404 first.
 **Why:** A fresh review of the link flow found that anyone could sign up with another person's address (unverified), link their own Google or GitHub account, and keep signing in with it after the real owner took the account back through a password reset. A password reset mails only `EmailAddress` rows, so an account without one has nothing to reclaim. The callback repeats the check in the one function that writes the link, so no path links without it. Proposed by the agent from that review; the owner confirms. What would change our mind: projects that never verify addresses (then nobody could link).
 **Alternatives considered:** Check only the primary address: a second, unverified address is the same risk. Check only at the start: a state stored before the check would still link. Step-up re-authentication before linking: covers a stolen access token, not this case; left with the owner.
