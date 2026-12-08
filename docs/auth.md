@@ -312,9 +312,9 @@ A social login never joins an existing account. When an account already holds th
 
 A logged-in user links a provider themselves, for example from a settings page:
 
-1. The frontend calls `POST /api/v1/auth/oauth/google/link` (or `github`) from the browser, with the access token and with credentials included. It answers `{"authorization_url": "..."}` and sets a cookie, valid 5 minutes, that ties the link to this browser.
+1. The frontend calls `POST /api/v1/auth/oauth/google/link` (or `github`) from the browser, with the access token and with credentials included. It answers `{"authorization_url": "..."}` and sets a cookie, valid 5 minutes, that ties the link to this browser. Starting a second link in the same browser replaces the first. The user's own email address must be verified: otherwise it answers 400 with `Verify your email address before linking a provider.` and sets no cookie.
 2. The frontend sends the browser to `authorization_url`.
-3. After the user approves, the provider redirects to the usual callback. The backend links the provider identity to the user who started, whatever the email addresses on either side, and redirects to `OAUTH_LINK_REDIRECT_URL?provider=google`. It issues no tokens: the user is already logged in.
+3. After the user approves, the provider redirects to the usual callback. The backend links the provider identity to the user who started, even when the provider's email address differs from the account's, and redirects to `OAUTH_LINK_REDIRECT_URL?provider=google`. It issues no tokens: the user is already logged in.
 4. From then on, signing in with that provider logs in to this account.
 
 ```js
@@ -328,6 +328,8 @@ window.location.href = (await resp.json()).authorization_url;
 
 The callback answers 400 and links nothing when:
 
+- The user's address is not verified: `Verify your email address before linking a provider.` Without this, someone who signed up with another person's address could link their own provider and keep signing in after the real owner takes the account back with a password reset.
+- The provider returns no email address (GitHub: no verified one): `Google account has no email address.` or `GitHub account has no verified email address.`
 - The link is finished in another browser than the one that started it: `This link request was not started in this browser.` This stops a link URL sent to someone else from attaching their provider account to the sender's user.
 - That provider identity is already linked to another account: `This provider account is already linked to another account.`
 - The user already has another identity on that provider: `Your account is already linked to this provider. Unlink it first.`

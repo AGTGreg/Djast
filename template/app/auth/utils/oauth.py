@@ -345,6 +345,19 @@ async def handle_callback(
     return user, False
 
 
+async def ensure_can_link(session: AsyncSession, user: User) -> None:
+    """Refuse linking while the user has an unverified address.
+
+    Whoever signed up with another person's address could otherwise link
+    their own provider, and keep signing in with it after the real owner
+    takes the account back through a password reset.
+    """
+    if await EmailAddress.objects(session).exists(user_id=user.id, verified=False):
+        raise auth_exceptions.OAuthError(
+            "Verify your email address before linking a provider."
+        )
+
+
 async def link_oauth_account(
     session: AsyncSession,
     user_id: int,
@@ -354,17 +367,19 @@ async def link_oauth_account(
 ) -> User:
     """Link a provider identity to the logged-in user who asked for it.
 
-    The emails on either side play no part: the user chose to link, and the
-    provider proved they hold the identity (DEC-017).
+    The two email addresses need not match: the user chose to link, and the
+    provider proved they hold the identity (DEC-017). The user's own address
+    must be verified (see ensure_can_link).
 
     Raises:
-        auth_exceptions.OAuthError: The user is deactivated, the identity
-            belongs to another user, or the user already has another
-            identity on this provider.
+        auth_exceptions.OAuthError: The user is deactivated or has an
+            unverified address, the identity belongs to another user, or the
+            user already has another identity on this provider.
     """
     user = await User.objects(session).get(id=user_id, is_active=True)
     if not user:
         raise auth_exceptions.OAuthError("Account is deactivated.")
+    await ensure_can_link(session, user)
 
     existing = await OAuthAccount.objects(session).get(
         provider=provider, provider_user_id=provider_user_id

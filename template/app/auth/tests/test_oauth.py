@@ -608,6 +608,22 @@ LINK_PROFILE = {"sub": "g-link", "email": "someone.else@gmail.com",
                 "email_verified": True, "name": "Linked"}
 
 
+async def _linkable_user(client: AsyncClient, mode: str, session) -> tuple[int, str]:
+    """A logged-in user whose address is verified, so linking is allowed."""
+    user_id, token = await _signup_and_login(client, mode)
+    await _verify_email(session, user_id)
+    return user_id, token
+
+
+def _set_link_cookie(client: AsyncClient, value: str) -> None:
+    # The cookie jar files a dotless host such as "test" under "test.local";
+    # a cookie set for domain "test" is never sent.
+    client.cookies.set(
+        "oauth_link_state", value, domain="test.local",
+        path=f"{_auth_prefix()}/oauth",
+    )
+
+
 async def _start_link(client: AsyncClient, token: str, provider: str = "google") -> str:
     """Start linking as the user behind ``token``; return the state."""
     from urllib.parse import parse_qs, urlparse
@@ -640,10 +656,10 @@ async def test_link_to_an_unknown_provider_returns_404(oauth_client):
 
 @pytest.mark.asyncio
 async def test_link_attaches_the_provider_whatever_the_emails(oauth_client, db_session):
-    """The account's address is unverified and differs from the provider's:
-    neither matters, the logged-in user chose to link."""
+    """The account's address differs from the provider's: that does not
+    matter, the logged-in user chose to link."""
     client, mode = oauth_client
-    user_id, token = await _signup_and_login(client, mode)
+    user_id, token = await _linkable_user(client, mode, db_session)
 
     state = await _start_link(client, token)
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
@@ -669,7 +685,7 @@ async def test_link_finished_in_another_browser_is_refused(oauth_client, db_sess
     """The state alone is not enough: the browser that started the link must
     finish it, or a sent link could attach someone else's provider account."""
     client, mode = oauth_client
-    user_id, token = await _signup_and_login(client, mode)
+    user_id, token = await _linkable_user(client, mode, db_session)
     state = await _start_link(client, token)
 
     client.cookies.clear()
@@ -681,10 +697,91 @@ async def test_link_finished_in_another_browser_is_refused(oauth_client, db_sess
 
 
 @pytest.mark.asyncio
+async def test_link_start_sets_a_short_lived_httponly_cookie(oauth_client, db_session):
+    client, mode = oauth_client
+    _user_id, token = await _linkable_user(client, mode, db_session)
+    resp = await client.post(
+        f"{_auth_prefix()}/oauth/google/link",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    cookie = resp.headers["set-cookie"]
+    assert cookie.startswith("oauth_link_state=")
+    for attribute in ("HttpOnly", "SameSite=lax", f"Path={_auth_prefix()}/oauth", "Max-Age=300"):
+        assert attribute in cookie
+    assert ("Secure" in cookie) is (settings.DEBUG is False)
+
+
+@pytest.mark.asyncio
+async def test_link_with_a_different_cookie_is_refused(oauth_client, db_session):
+    client, mode = oauth_client
+    user_id, token = await _linkable_user(client, mode, db_session)
+    state = await _start_link(client, token)
+
+    client.cookies.clear()
+    _set_link_cookie(client, "another-state")
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "This link request was not started in this browser."
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+VERIFY_FIRST = "Verify your email address before linking a provider."
+
+
+@pytest.mark.asyncio
+async def test_link_waits_for_a_verified_address(oauth_client, db_session):
+    """Otherwise someone who signed up with another person's address could
+    link their own provider, and keep signing in after the real owner takes
+    the account back with a password reset."""
+    client, mode = oauth_client
+    _user_id, token = await _signup_and_login(client, mode)
+    resp = await client.post(
+        f"{_auth_prefix()}/oauth/google/link",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == VERIFY_FIRST
+    assert "set-cookie" not in resp.headers
+
+
+@pytest.mark.asyncio
+async def test_link_callback_also_waits_for_a_verified_address(oauth_client, db_session):
+    client, mode = oauth_client
+    user_id, _token = await _signup_and_login(client, mode)
+    state = await _store_oauth_state("google", link_user_id=user_id)
+    _set_link_cookie(client, state)
+
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == VERIFY_FIRST
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_an_account_without_an_email_record_can_link(oauth_client, db_session):
+    """Nothing to claim by a password reset: forgot-password mails only
+    EmailAddress rows."""
+    client, mode = oauth_client
+    user_id, token = await _signup_and_login(client, mode)
+    row = await EmailAddress.objects(db_session).get(user_id=user_id)
+    await row.delete(db_session)
+
+    state = await _start_link(client, token)
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.status_code == 302
+    assert (await OAuthAccount.objects(db_session).get(user_id=user_id)) is not None
+
+
+@pytest.mark.asyncio
 async def test_a_link_cookie_that_is_not_ascii_is_refused_not_a_crash(oauth_client, db_session):
     _client, _mode = oauth_client
     state = await _store_oauth_state("google", link_user_id=1)
-    with pytest.raises(oauth.auth_exceptions.OAuthError):
+    with pytest.raises(
+        oauth.auth_exceptions.OAuthError, match="not started in this browser",
+    ):
         await oauth.handle_callback(
             provider="google", code="mock-code", state=state,
             callback_url="https://test/cb", session=db_session,
@@ -700,7 +797,7 @@ async def test_link_of_an_identity_owned_by_another_account_is_refused(
     await _do_oauth_flow(client, "google", profile=LINK_PROFILE)
     owner = await OAuthAccount.objects(db_session).get(provider_user_id="g-link")
 
-    user_id, token = await _signup_and_login(client, mode)
+    user_id, token = await _linkable_user(client, mode, db_session)
     state = await _start_link(client, token)
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
@@ -718,7 +815,7 @@ async def test_link_when_the_provider_is_already_linked_is_refused(
     oauth_client, db_session,
 ):
     client, mode = oauth_client
-    user_id, token = await _signup_and_login(client, mode)
+    user_id, token = await _linkable_user(client, mode, db_session)
     state = await _start_link(client, token)
     await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
@@ -737,7 +834,7 @@ async def test_link_when_the_provider_is_already_linked_is_refused(
 @pytest.mark.asyncio
 async def test_linking_the_same_identity_again_changes_nothing(oauth_client, db_session):
     client, mode = oauth_client
-    user_id, token = await _signup_and_login(client, mode)
+    user_id, token = await _linkable_user(client, mode, db_session)
     for _ in range(2):
         state = await _start_link(client, token)
         resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
@@ -746,10 +843,10 @@ async def test_linking_the_same_identity_again_changes_nothing(oauth_client, db_
 
 
 @pytest.mark.asyncio
-async def test_links_lists_only_the_users_own_providers(oauth_client):
+async def test_links_lists_only_the_users_own_providers(oauth_client, db_session):
     client, mode = oauth_client
     await _do_oauth_flow(client, "google")  # someone else's link
-    _user_id, token = await _signup_and_login(client, mode)
+    _user_id, token = await _linkable_user(client, mode, db_session)
     headers = {"Authorization": f"Bearer {token}"}
 
     resp = await client.get(f"{_auth_prefix()}/oauth/links", headers=headers)

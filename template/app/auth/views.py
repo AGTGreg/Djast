@@ -509,6 +509,7 @@ async def oauth_link_start(
     response: Response,
     provider: str,
     user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> OAuthLinkStart:
     """Start linking a provider to the logged-in user.
 
@@ -516,17 +517,20 @@ async def oauth_link_start(
     the browser with credentials included, so the link cookie it sets comes
     back on the callback.
     """
-    try:
-        url, state = await oauth_utils.get_authorization_url(
-            provider=provider,
-            callback_url=_build_callback_url(request, provider),
-            link_user_id=user.id,
-        )
-    except auth_exceptions.OAuthProviderDisabled:
+    if not oauth_utils.is_provider_enabled(provider):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"OAuth provider '{provider}' is not available."
         )
+    try:
+        await oauth_utils.ensure_can_link(session, user)
+    except auth_exceptions.OAuthError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    url, state = await oauth_utils.get_authorization_url(
+        provider=provider,
+        callback_url=_build_callback_url(request, provider),
+        link_user_id=user.id,
+    )
     response.set_cookie(
         key=_OAUTH_LINK_COOKIE,
         value=state,
