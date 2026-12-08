@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 19:52 — PRs #34–#39 merged [tags: workspace]
+**Done:** Owner merged #34–#39 into `master` (23c69d7); #39's merge includes the linking setting (51bfd04). #40 is still open and merges cleanly. STATE updated.
+**Open state:** PR #40 awaits the owner's merge. Merged remote branches not deleted (not asked this time).
+**Focus:** Owner request; not a milestone item.
+**Commits:** none (merges done on GitHub)
+
 ## 2026-12-08 19:40 — Verified-address rule for linking is a setting [tags: auth, docs]
 **Done:** Owner's proposal (DEC-021; DEC-018 status updated). `djast/settings.py.jinja`: `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL: bool = True`, with a comment on the risk; `auth/utils/oauth.py` `ensure_can_link` skips the check when false. `prod.env.example.jinja`, `docs/auth.md` (link section, settings table), `docs/security.md` checklist. Test: with the setting false an unverified user links (RED then GREEN); the default is covered by the existing refusal tests; checked that `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false` in the environment turns it off. Committed on `feat/oauth-link` (PR #39, pushed, body updated) and merged into `fix/oauth-login-browser-check` (docs conflict kept both sentences; merge, not rebase, so logged hashes stay valid). Full suite: #39 SQLite 380/375, Postgres 381/376; #40 SQLite 383/378, Postgres 384/379 (django/email), 0 failed.
 **Open state:** PRs #34–#40 await the owner's merge, in order.

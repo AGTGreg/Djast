@@ -29,14 +29,14 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Standing
 
-- `master` = 474a532: round 2 merged (PR #24 carried #10–#23, 79c48ca), the models docs examples (PR #25), the refresh-token reuse fix (PR #26, DEC-012), social login linking and email case (PR #27, DEC-013, DEC-014), the user docs moved to the repo root (PR #28, DEC-015), then the OAuth docs example and tests, the refresh race fix and `copier update` support (PRs #29–#33, DEC-016). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
+- `master` = 23c69d7: round 2 merged (PR #24 carried #10–#23, 79c48ca), then PRs #25–#33 (DEC-012 to DEC-016), then #34–#39 merged 2026-12-08: project name validator, react-router, admin answers and defaults, and the OAuth link flow (DEC-017, DEC-018, DEC-019, DEC-021). Latest release: `v0.1.0` = 565de36; `copier copy gh:AGTGreg/Djast` builds from it until `v0.2.0` is tagged.
 - Generated projects render straight into the destination folder, ship `.copier-answers.yml`, and `copier update` keeps `dev.env` (DEC-016, PR #33): a MINOR change for `v0.2.0`.
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
-- PRs #34–#40 open against `master`, to merge in order: #34 `fix/project-name-check` (copier.yml name validator; carries the `chore/log-pr-33-merge` log), #35 react-router 7.18.7, #36 admin answers, #37 admin column defaults, #38 admin form prefill, #39 `feat/oauth-link` (link flow, DEC-017, DEC-018, DEC-019, DEC-021), #40 `fix/oauth-login-browser-check` (sign-in bound to the browser, DEC-020).
+- PR #40 `fix/oauth-login-browser-check` open (sign-in bound to the browser, DEC-020; carries the proto log since #34): mergeable, clean.
 - `feat/oauth-link` and `fix/oauth-login-browser-check` change behaviour for `v0.2.0` (MINOR): social login no longer joins an existing account by email; a logged-in user with a verified address (a setting, on by default) and their password, if they have one, links a provider; every OAuth flow must finish in the browser that started it. A project's frontend needs a Link button, a page at `OAUTH_LINK_REDIRECT_URL`, and must open `/authorize` as a navigation.
 
 ## Waiting on
 
 - Owner: the real Dokploy deploy before `v0.2.0`.
-- Owner: merge PRs #34–#40 in order.
+- Owner: merge PR #40.
