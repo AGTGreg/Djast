@@ -346,12 +346,15 @@ async def handle_callback(
 
 
 async def ensure_can_link(session: AsyncSession, user: User) -> None:
-    """Refuse linking while the user has an unverified address.
+    """Refuse linking while the user has an unverified address, unless the
+    project turned that off (OAUTH_LINK_REQUIRE_VERIFIED_EMAIL).
 
     Whoever signed up with another person's address could otherwise link
     their own provider, and keep signing in with it after the real owner
     takes the account back through a password reset.
     """
+    if not settings.OAUTH_LINK_REQUIRE_VERIFIED_EMAIL:
+        return
     if await EmailAddress.objects(session).exists(user_id=user.id, verified=False):
         raise auth_exceptions.OAuthError(
             "Verify your email address before linking a provider."
