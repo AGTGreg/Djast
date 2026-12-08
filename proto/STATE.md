@@ -39,3 +39,5 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 ## Waiting on
 
 - Owner: the real Dokploy deploy before `v0.2.0`.
+- Owner: go-ahead to push the four local branches and open their PRs.
+- Owner: answer on "connect a provider": does email-match linking (DEC-013) stay beside it, or does it replace it?
