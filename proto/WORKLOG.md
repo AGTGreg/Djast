@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 15:52 — Refresh race fixed: the losing request gets the winner's token [tags: auth]
+**Done:** `auth/utils/auth_backend.py` `refresh_access_token`: after a 0-row consume UPDATE, the re-read is `session.get(RefreshToken, id, populate_existing=True)`; the plain query returned the session's stale copy, so the second of two racing refreshes got 401 (DEC-012 follow-up). New `test_refresh_race_loser_gets_the_winners_replacement` (`auth/tests/test_views.py`): two sessions in a fixed order, no timing. Failed on the old code on SQLite and PostgreSQL (`auth_backend.py:832`). Full suite: 344 passed (django), 339 (email), on SQLite and PostgreSQL. IDEAS entry removed.
+**Open state:** Branch `fix/refresh-race` (on `test/oauth-provider-email`), local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 726423f
+
 ## 2026-12-08 15:31 — Two OAuth provider email tests [tags: auth]
 **Done:** `auth/tests/test_oauth.py`: `test_google_verified_flag_sent_as_text_is_accepted` and `test_github_prefers_the_primary_verified_address` (primary listed second on purpose). Both deferred from the PR #27 review. Each fails with its rule removed from `oauth.py` (checked on the generated copy, restored). OAuth file: 42 passed (django), 41 + 1 skipped (email), SQLite.
 **Open state:** Branch `test/oauth-provider-email` (on `docs/oauth-username-example`), local, not pushed.
