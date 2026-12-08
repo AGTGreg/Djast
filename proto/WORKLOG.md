@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 16:45 — Two misleading admin answers fixed [tags: admin]
+**Done:** `admin/utils/crud.py` `admin_set_password`: an id that cannot be cast now answers 404, not 200. `admin/views.py` `_handle_write_errors`: on create and update the driver error code picks the answer: missing foreign-key target → 400 "A record this one refers to does not exist.", unique → 409 as before, other constraints → 400 "The database refused these values."; delete unchanged. Tests in `admin/tests/test_views.py`, RED then GREEN, including a real foreign-key refusal on Postgres. Full suite: SQLite 355/350, Postgres 356/351 passed (django/email), 0 failed. IDEAS entry removed.
+**Open state:** Branch `fix/admin-error-answers` (on `fix/admin-react-router`), local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** a4552b7
+
 ## 2026-12-08 16:36 — Admin frontend react-router bumped to 7.18.7 [tags: admin]
 **Done:** `npm audit fix --omit=dev` in `template/app/admin/frontend/`: `react-router` and `react-router-dom` 7.13.1 → 7.18.7 (`set-cookie-parser` 2.7.2 → 2.7.3); `package.json` floor `^7.18.7`; `build_output/` rebuilt. Production audit now 0 vulnerabilities. Browser check on a generated instance: login, lists, detail, deep-link reload, back, create → list redirect; no page errors. IDEAS entry removed.
 **Open state:** Branch `fix/admin-react-router` (on `fix/project-name-check`), local, not pushed. Not checked in the browser: the JSON editor (no built-in model has a JSON column; its file is served, 200).
