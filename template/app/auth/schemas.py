@@ -66,6 +66,12 @@ class BaseResponse(BaseModel):
     message: str
 
 
+class OAuthLinkRequest(BaseModel):
+    # Asked of users who have a password; those who signed up with a
+    # provider have none and leave it out.
+    password: str | None = Field(default=None, max_length=100)
+
+
 class OAuthLinkStart(BaseModel):
     authorization_url: str
 

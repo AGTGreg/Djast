@@ -312,7 +312,7 @@ A social login never joins an existing account. When an account already holds th
 
 A logged-in user links a provider themselves, for example from a settings page:
 
-1. The frontend calls `POST /api/v1/auth/oauth/google/link` (or `github`) from the browser, with the access token and with credentials included. It answers `{"authorization_url": "..."}` and sets a cookie, valid 5 minutes, that ties the link to this browser. Starting a second link in the same browser replaces the first. The user's own email address must be verified: otherwise it answers 400 with `Verify your email address before linking a provider.` and sets no cookie.
+1. The frontend calls `POST /api/v1/auth/oauth/google/link` (or `github`) from the browser, with the access token, with credentials included, and with the user's password in the body: `{"password": "..."}`. A stolen access token alone then cannot link a provider. A user who signed up with a provider has no password and sends no body. It answers `{"authorization_url": "..."}` and sets a cookie, valid 5 minutes, that ties the link to this browser. Starting a second link in the same browser replaces the first. The user's own email address must be verified: otherwise it answers 400 with `Verify your email address before linking a provider.` and sets no cookie.
 2. The frontend sends the browser to `authorization_url`.
 3. After the user approves, the provider redirects to the usual callback. The backend links the provider identity to the user who started, even when the provider's email address differs from the account's, and redirects to `OAUTH_LINK_REDIRECT_URL?provider=google`. It issues no tokens: the user is already logged in.
 4. From then on, signing in with that provider logs in to this account.
@@ -321,10 +321,13 @@ A logged-in user links a provider themselves, for example from a settings page:
 const resp = await fetch("/api/v1/auth/oauth/google/link", {
   method: "POST",
   credentials: "include",
-  headers: { Authorization: `Bearer ${accessToken}` },
+  headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ password }),  // leave out the body for users without a password
 });
 window.location.href = (await resp.json()).authorization_url;
 ```
+
+The `POST` answers 400 and sets no cookie when the password is missing (`Enter your password to link a provider.`) or wrong (`Password is incorrect.`). It shares the `/change-password` rate limit (`AUTH_RATE_LIMIT_CHANGE_PASSWORD`).
 
 The callback answers 400 and links nothing when:
 

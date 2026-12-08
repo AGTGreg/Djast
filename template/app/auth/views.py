@@ -28,6 +28,7 @@ from auth.schemas import (
     VerifyEmailRequest,
     ForgotPasswordRequest,
     ResetPasswordRequest,
+    OAuthLinkRequest,
     OAuthLinkStart,
     OAuthLinkRead,
 )
@@ -503,25 +504,39 @@ def _link_cookie_path() -> str:
 
 
 @router.post("/oauth/{provider}/link", response_model=OAuthLinkStart)
-@limiter.limit(settings.AUTH_RATE_LIMIT_OAUTH)
+@limiter.limit(settings.AUTH_RATE_LIMIT_CHANGE_PASSWORD)
 async def oauth_link_start(
     request: Request,
     response: Response,
     provider: str,
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_async_session)],
+    body: OAuthLinkRequest | None = None,
 ) -> OAuthLinkStart:
     """Start linking a provider to the logged-in user.
 
-    Returns the provider's consent URL for the browser to open. Call it from
-    the browser with credentials included, so the link cookie it sets comes
-    back on the callback.
+    A user who has a password must send it, so a stolen access token alone
+    cannot link a provider. Returns the provider's consent URL for the
+    browser to open. Call it from the browser with credentials included, so
+    the link cookie it sets comes back on the callback.
     """
     if not oauth_utils.is_provider_enabled(provider):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"OAuth provider '{provider}' is not available."
         )
+    if await user.has_usable_password():
+        password = body.password if body else None
+        if not password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Enter your password to link a provider.",
+            )
+        if not await user.authenticate(session, password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Password is incorrect.",
+            )
     try:
         await oauth_utils.ensure_can_link(session, user)
     except auth_exceptions.OAuthError as e:

@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-019 — Linking a provider asks for the password; users without one link without it (2026-12-08)
+**Status:** standing
+**Decision:** Adds to DEC-017. `POST /auth/oauth/{provider}/link` takes `{"password": "..."}`. A user who has a password must send the right one: missing → 400 "Enter your password to link a provider.", wrong → 400 "Password is incorrect.", no cookie either way. A user who signed up with a provider has no password and links without one. The endpoint now uses the `/change-password` rate limit (`AUTH_RATE_LIMIT_CHANGE_PASSWORD`, 3/minute) instead of the OAuth one.
+**Why:** The owner chose this on 2026-12-08: a stolen access token alone should not be enough to attach someone else's provider account to a user. For users without a password the owner chose option (a), link without it: their account already depends on a social login, so a password check adds little, and the other options (set a password first, or sign in again with the current provider) add friction or a second OAuth round trip. The stricter rate limit fits an endpoint that now checks a password. What would change our mind: a need to protect provider-only accounts the same way, then re-authentication through the current provider.
+**Alternatives considered:** (b) require provider-only users to set a password first; (c) require them to sign in again with their current provider; no password step at all (the state before).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-018 — Linking a provider needs a verified address (2026-12-08)
 **Status:** standing
 **Decision:** Adds to DEC-017. A user with any unverified `EmailAddress` row cannot link a provider: `POST /auth/oauth/{provider}/link` answers 400 "Verify your email address before linking a provider." and sets no cookie, and the callback refuses the same way. An account with no `EmailAddress` row can link. An unknown provider still answers 404 first.

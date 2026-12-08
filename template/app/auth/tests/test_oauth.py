@@ -630,6 +630,7 @@ async def _start_link(client: AsyncClient, token: str, provider: str = "google")
     resp = await client.post(
         f"{_auth_prefix()}/oauth/{provider}/link",
         headers={"Authorization": f"Bearer {token}"},
+        json={"password": _strong_password()},
     )
     assert resp.status_code == 200, resp.text
     url = resp.json()["authorization_url"]
@@ -703,6 +704,7 @@ async def test_link_start_sets_a_short_lived_httponly_cookie(oauth_client, db_se
     resp = await client.post(
         f"{_auth_prefix()}/oauth/google/link",
         headers={"Authorization": f"Bearer {token}"},
+        json={"password": _strong_password()},
     )
     cookie = resp.headers["set-cookie"]
     assert cookie.startswith("oauth_link_state=")
@@ -727,6 +729,40 @@ async def test_link_with_a_different_cookie_is_refused(oauth_client, db_session)
 
 
 VERIFY_FIRST = "Verify your email address before linking a provider."
+PASSWORD_NEEDED = "Enter your password to link a provider."
+
+
+@pytest.mark.asyncio
+async def test_link_asks_for_the_password(oauth_client, db_session):
+    """A stolen access token alone must not be enough to link a provider."""
+    client, mode = oauth_client
+    _user_id, token = await _linkable_user(client, mode, db_session)
+    for body, detail in (
+        (None, PASSWORD_NEEDED),
+        ({"password": ""}, PASSWORD_NEEDED),
+        ({"password": "Wrong-password-1"}, "Password is incorrect."),
+    ):
+        resp = await client.post(
+            f"{_auth_prefix()}/oauth/google/link",
+            headers={"Authorization": f"Bearer {token}"},
+            json=body,
+        )
+        assert resp.status_code == 400, body
+        assert resp.json()["detail"] == detail
+        assert "set-cookie" not in resp.headers
+
+
+@pytest.mark.asyncio
+async def test_a_user_without_a_password_links_without_one(oauth_client, db_session):
+    """Signed up with a provider, so there is no password to ask for."""
+    client, _mode = oauth_client
+    token = await _do_oauth_flow(client, "google")
+    resp = await client.post(
+        f"{_auth_prefix()}/oauth/github/link",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 200, resp.text
+    assert "authorization_url" in resp.json()
 
 
 @pytest.mark.asyncio
@@ -739,6 +775,7 @@ async def test_link_waits_for_a_verified_address(oauth_client, db_session):
     resp = await client.post(
         f"{_auth_prefix()}/oauth/google/link",
         headers={"Authorization": f"Bearer {token}"},
+        json={"password": _strong_password()},
     )
     assert resp.status_code == 400
     assert resp.json()["detail"] == VERIFY_FIRST
