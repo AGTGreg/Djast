@@ -4,9 +4,6 @@ Protocol: `AGENTS.md` → "IDEAS.md protocol" (capture format, promote/reject li
 
 ---
 
-## Fix the OAuth username example in `docs/auth.md` (2026-12-07)
-It says django-mode OAuth usernames get a numeric suffix if taken (`alice1`); `_generate_username` in `auth/utils/oauth.py` always appends `_` plus 8 hex characters. Seen while editing the linking docs (worklog 2026-12-07).
-
 ## A "connect a provider" flow for logged-in users (approach B) (2026-12-07)
 A logged-in user links Google or GitHub from their settings, so linking no longer depends on matching emails. Parked as the larger alternative to DEC-013: a new endpoint plus frontend work in every project.
 
@@ -15,9 +12,6 @@ Reported by the review of the refresh-reuse fix, from a probe on SQLAlchemy 2.1.
 
 ## Ship a Copier answers file so generated projects can run `copier update` (2026-12-01)
 The template has no `{{ _copier_conf.answers_file }}.jinja`, so new projects get no `.copier-answers.yml` and cannot pull framework fixes with `copier update`, tags or not. Found while setting up release tags (worklog 2026-12-01, DEC-001). When it lands, `_tasks` also run on update: check that an update does not regenerate `dev.env` secrets (the script already refuses to copy a filled `dev.env` into `dev.env.example`, worklog 2026-12-03 A3).
-
-## Every generated project ships an empty `.git/` folder (2026-12-01)
-`copier.yml` excludes `.git/` with a trailing slash, which drops the folder's contents but not the folder — the same bug DEC-002 hit with `/proto/`. Seen in the v0.1.0 output too, so it is shipped. Fix on its own branch: `.git/` → `.git`, then regenerate and check (worklog 2026-12-01).
 
 ## Bump react-router in the admin frontend (2026-12-03)
 `npm audit --omit=dev` reports two high-severity advisories against the locked `react-router` (range 6.0.0–7.18.4), present before and after P3. Own branch: bump, rebuild, browser-check the admin (worklog 2026-12-03 19:51).

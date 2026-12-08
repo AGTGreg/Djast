@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 15:24 — OAuth username docs example fixed; empty .git idea closed [tags: docs, template]
+**Done:** `docs/auth.md` "Username generation" now says the suffix is always `_` plus 8 hex characters (`_generate_username`), not a numeric suffix when taken. `proto/IDEAS.md`: removed that entry, and the empty `.git/` entry: 3871b44 already fixed it on `master` (worklog 2026-12-03 20:40); a fresh `make dev` today has no `.git` folder. `v0.1.0` still ships the empty folder.
+**Open state:** Branch `docs/oauth-username-example` (on `chore/log-pr-28-merge`), local, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** 012e6c8
+
 ## 2026-12-07 17:39 — PR #28 merged; merged branches deleted [tags: workspace]
 **Done:** Owner merged PR #28 (ad4378b, DEC-015). Owner asked to clean up: deleted the merged branches `docs/move-to-root` and `fix/oauth-linking-email-case` on GitHub, and `docs/move-to-root` and `chore/log-pr-26-merge` locally; each was checked as fully in `origin/master` first. Only `master` remains.
 **Open state:** This entry sits on local branch `chore/log-pr-28-merge`, not pushed; it rides along with the next PR.
