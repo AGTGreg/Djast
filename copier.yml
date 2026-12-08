@@ -1,39 +1,30 @@
 _min_copier_version: "9.0.0"
 _templates_suffix: ".jinja"
 
+# Only template/ is rendered, straight into the destination folder:
+# `copier copy gh:AGTGreg/Djast my-project` makes my-project/ the project.
+# The repository root (docs/, proto/, AGENTS.md, Makefile, this file) never
+# ships, so it needs no exclude entries (DEC-016).
+_subdirectory: template
+
 _exclude:
-  # Leading / = root-relative.
-  # The maintainers' ProtoFramework workspace (decisions, worklog, state).
-  # Root-anchored: an unanchored pattern matches at every depth, so it
-  # would also strip a same-named file inside {{ project_pascal }}/.
-  - "/AGENTS.md"
-  - "/CLAUDE.md"
-  - "/proto"
-  # Djast's user documentation stays in the repository. A generated
-  # project's README.md links to it at the generating commit (DEC-015).
-  - "/docs"
-  - "/LICENSE.md"
+  # Patterns are relative to template/. A leading / means template/'s own
+  # root: never add /README.md or /.gitignore here, they are the project's.
   # No trailing slash on directory patterns: "x/" excludes the contents but
   # still creates an empty x/ in every generated project (DEC-002).
   - ".claude"
   - ".specs"
-  - "Makefile"
+  - ".superpowers"
   - "__pycache__/"
   - "*.pyc"
   - "*.sqlite3"
   - "migrations/"
   - "alembic.ini"
   - "node_modules/"
-  - ".superpowers"
-  - "copier.yml"
-  - "/README.md"
-  # Root .gitignore only (leading / = root-relative);
-  # the project .gitignore inside {{ project_pascal }}/ is preserved
-  - "/.gitignore"
   - ".git"
 
 _tasks:
-  - "python3 {{ project_pascal }}/_generate_secrets.py && rm {{ project_pascal }}/_generate_secrets.py"
+  - "python3 _generate_secrets.py && rm _generate_secrets.py"
 
 # Questions
 project_name:
@@ -45,14 +36,6 @@ project_slug:
   type: str
   help: "Project slug used for database names and identifiers"
   default: "{{ project_name | lower | replace(' ', '_') | replace('-', '_') }}"
-  when: false
-
-project_pascal:
-  type: str
-  help: "PascalCase project folder name"
-  # Capitalise the first letter of each word and keep the rest as typed:
-  # "GameHub" stays GameHub ("title" would give Gamehub), "my-blog_app" -> MyBlogApp.
-  default: "{% for w in project_name.replace('-', ' ').replace('_', ' ').split() %}{{ w[0] | upper }}{{ w[1:] }}{% endfor %}"
   when: false
 
 project_host:
