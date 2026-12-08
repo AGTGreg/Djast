@@ -61,6 +61,8 @@ class ModelAdminEntry:
     is_user_model: bool = False
     write_schema: type | None = None
     update_schema: type | None = None
+    # Form values that mean "use the model default" on create, by field.
+    blank_defaults: dict[str, tuple[Any, ...]] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -273,6 +275,31 @@ class AdminSite:
                 __base__=base_schema,
                 **json_fields,
             )
+        # A NOT NULL column with a default is optional: create_record leaves
+        # a blank value out so the model default applies. get_schema keeps
+        # only scalar defaults, so a callable one would be required here.
+        # Blank is null, or '' outside JSON fields ('' is a JSON value).
+        defaulted = [
+            col for col in model_class.columns_meta(schema_exclude)
+            if col.has_default and not col.nullable
+        ]
+        optional = {
+            col.name: (
+                base_schema.model_fields[col.name].rebuild_annotation(), None
+            )
+            for col in defaulted
+            if base_schema.model_fields[col.name].is_required()
+        }
+        if optional:
+            base_schema = create_model(
+                f"{model_class.__name__}AdminSchema",
+                __base__=base_schema,
+                **optional,
+            )
+        blank_defaults = {
+            col.name: (None,) if col.is_json else (None, "")
+            for col in defaulted
+        }
         if is_user:
             write_schema = create_model(
                 f"{model_class.__name__}AdminWrite",
@@ -294,6 +321,7 @@ class AdminSite:
             is_user_model=is_user,
             write_schema=write_schema,
             update_schema=base_schema,
+            blank_defaults=blank_defaults,
         )
 
         app_name = config.app_name

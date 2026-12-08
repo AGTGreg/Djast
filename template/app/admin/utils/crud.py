@@ -149,6 +149,11 @@ async def create_record(
 ) -> dict[str, Any]:
     """Validate and create a new record."""
     model = entry.model_class
+    # The form sends every field; a blank one means the model default.
+    data = {
+        name: value for name, value in data.items()
+        if value not in entry.blank_defaults.get(name, ())
+    }
     validated = entry.write_schema.model_validate(data)
     clean = validated.model_dump(exclude_unset=True)
 
