@@ -274,7 +274,8 @@ export default function DetailScreen() {
                 <FormRow
                   key={field.name}
                   field={field}
-                  value={record ? record[field.name] : ''}
+                  // A new record starts from the column's default, if it has a plain one.
+                  value={record ? record[field.name] : (field.default ?? '')}
                   isNew={isNew}
                   error={fieldErrors[field.name]}
                 />
