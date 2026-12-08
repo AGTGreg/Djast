@@ -42,12 +42,26 @@ You'll be prompted for:
 | `author_name` | Author name | — |
 | `auth_user_model` | `django` (username) or `email` (email-based auth) | `django` |
 
-Copier generates a project folder (PascalCase) with a unique `SECRET_KEY` and `DB_PASSWORD` in `dev.env`, ready to run:
+Copier generates the project in `my-project/`, with a unique `SECRET_KEY` and `DB_PASSWORD` in `dev.env`, ready to run:
 
 ```bash
-cd my-project/MyProject
+cd my-project
 docker compose up --build
 ```
+
+### Update a project
+
+A project records its Djast version in `.copier-answers.yml`. To pull in a
+newer release, commit your work, then run this in the project folder:
+
+```bash
+copier update --trust
+```
+
+Copier merges the framework changes into your files; review them with
+`git diff`. Your `dev.env` is never touched: a new setting shows up in
+`dev.env.example`. The project folder must be a git repository. Projects
+generated before `v0.2.0` have no answers file and cannot be updated this way.
 
 ### Learn more
 

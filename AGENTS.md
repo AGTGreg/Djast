@@ -81,7 +81,7 @@ Everything done or claimed must be grounded in something solid — a document, a
 
 - **This repo is public.** Nothing client-specific, no secrets, no unpublished security weaknesses in any committed file, `proto/` included.
 - **One branch per fix or feature → PR → `master`.** No dev branch. `master` is the template Copier ships; a release is a version tag on `master` (DEC-001).
-- **Keep the workspace out of generated projects.** `/AGENTS.md`, `/CLAUDE.md` and `/proto` stay in `copier.yml` → `_exclude` with the leading `/`. Without it the pattern matches at every depth and would also strip a same-named file inside `{{ project_pascal }}/`. A directory pattern takes no trailing slash: `/proto/` left an empty `proto/` folder in every new project (DEC-002).
+- **Keep the workspace out of generated projects.** Copier renders only `template/` (`_subdirectory`), so nothing at the repo root ships; never put maintainer files inside `template/`. `_exclude` patterns are relative to `template/`: a leading `/` means `template/`'s root, so never add `/README.md` or `/.gitignore`, which are the project's own. A directory pattern takes no trailing slash: it leaves an empty folder (DEC-002, DEC-016).
 - **Run the app's Python inside Docker.** `pytest`, `manage.py` and the app's `python` run in the generated test instance's `app` container, never on the host — the host has no Python environment for the app. Copier and its secrets task (`make dev`) are the exception: they run on the host.
 - **Push and use `gh` as AGTGreg.** The remote uses the `github.com-agtgreg` SSH alias; check `gh auth status` before any `gh` action.
 - **Record every change in `proto/WORKLOG.md`** per the worklog protocol. There is no framework changelog (DEC-003), and generated projects ship no `CHANGELOG.md` or `CLAUDE.md` (DEC-006).
@@ -91,9 +91,9 @@ Everything done or claimed must be grounded in something solid — a document, a
 
 ## Working on the code
 
-The template lives in `{{ project_pascal }}/`. The repo root holds maintainer files and Djast's user documentation (`docs/`). Stack, layout and services: `proto/context/architecture.md`.
+The template lives in `template/`. The repo root holds maintainer files and Djast's user documentation (`docs/`). Stack, layout and services: `proto/context/architecture.md`.
 
-- Generate a throwaway test instance from the current branch: `make dev` (writes `/tmp/djast-dev`). Edit the template, never the generated copy — the next `make dev` deletes it.
+- Generate a throwaway test instance from the current branch: `make dev` (writes `/tmp/djast-dev/MyProject`). Edit the template, never the generated copy — the next `make dev` deletes it.
 - Run it: `cd /tmp/djast-dev/MyProject && docker compose up --build`
 - Test it in both auth modes (a pytest process runs under one mode only):
   `docker compose exec app python -m pytest`

@@ -139,3 +139,16 @@ After adding an app with tasks, confirm once:
 docker compose logs taskiq-worker | grep Importing
 ```
 
+
+## Updating Djast
+
+`.copier-answers.yml` records the Djast version this project was generated
+from; do not edit it by hand. To pull in a newer release, commit your work,
+then run in this folder:
+
+```bash
+copier update --trust
+```
+
+Review the merged framework changes with `git diff`. `dev.env` is never
+touched: a new setting shows up in `dev.env.example`, so copy it across.
