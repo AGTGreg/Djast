@@ -4,6 +4,18 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-08 17:06 — Admin defaults docs corrected; real unique clash test [tags: admin, docs]
+**Done:** `docs/admin.md`: the nullable-column sentence claimed an empty field saves `None`; empty text saves `""`, so it now says only that the default is not applied (2e04280). `admin/tests/test_views.py`: a real duplicate user through the admin answers 409, both auth modes on SQLite and Postgres; it pins the unique path of the 16:45 fix against real driver errors. Written after the code, so not a RED test. It is on `fix/admin-callable-defaults`, not `fix/admin-error-answers`, so the hashes already logged stay valid.
+**Open state:** Four local branches, not pushed (see STATE).
+**Focus:** Owner request; not a milestone item.
+**Commits:** 2e04280, 018a4eb
+
+## 2026-12-08 16:57 — Admin applies column defaults to blank fields on create [tags: admin, docs]
+**Done:** `admin/utils/registry.py`: admin write/update schemas make every NOT NULL column with a default optional (type and constraints kept); `admin/utils/crud.py` `create_record` drops a blank value (null; '' outside JSON) for those fields so the model default applies. Covers callable defaults (the parked item) and scalar defaults on number fields (same cause). Update unchanged; `get_schema` and `FieldMeta.required` untouched (an existing test pins `required` = cannot be empty). New `admin/tests/test_model_defaults.py`, RED then GREEN. `docs/admin.md` rule added. Full suite on a fresh `make dev`: SQLite 361/356, Postgres 362/357 passed (django/email), 0 failed. IDEAS: entry replaced by "form does not prefill defaults" (browser-confirmed: new user shows `is_active` unchecked).
+**Open state:** Branch `fix/admin-callable-defaults` (on `fix/admin-error-answers`), local, not pushed. Not checked in a browser: no built-in model has an editable NOT NULL column with a callable default.
+**Focus:** Owner request; not a milestone item.
+**Commits:** c353ad2
+
 ## 2026-12-08 16:45 — Two misleading admin answers fixed [tags: admin]
 **Done:** `admin/utils/crud.py` `admin_set_password`: an id that cannot be cast now answers 404, not 200. `admin/views.py` `_handle_write_errors`: on create and update the driver error code picks the answer: missing foreign-key target → 400 "A record this one refers to does not exist.", unique → 409 as before, other constraints → 400 "The database refused these values."; delete unchanged. Tests in `admin/tests/test_views.py`, RED then GREEN, including a real foreign-key refusal on Postgres. Full suite: SQLite 355/350, Postgres 356/351 passed (django/email), 0 failed. IDEAS entry removed.
 **Open state:** Branch `fix/admin-error-answers` (on `fix/admin-react-router`), local, not pushed.

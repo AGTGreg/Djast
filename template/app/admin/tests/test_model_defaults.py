@@ -1,0 +1,90 @@
+"""Column defaults through the admin's create and update paths.
+
+The admin form sends every editable field: '' for empty text, null for an
+empty number or JSON field. A NOT NULL column with a default must get that
+default on create, whether the default is a value or a callable.
+"""
+import pytest
+import pytest_asyncio
+from pydantic import ValidationError
+from sqlalchemy import JSON, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from admin.utils.crud import create_record, update_record
+from djast.db.models import Model
+
+
+def _generated_label() -> str:
+    return "generated"
+
+
+class _TestDefaults(Model):
+    __tablename__ = "test_defaults"
+
+    label: Mapped[str] = mapped_column(String(20), default=_generated_label)
+    count: Mapped[int] = mapped_column(default=lambda: 3)
+    rank: Mapped[int] = mapped_column(default=7)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+DEFAULTS = {"label": "generated", "count": 3, "rank": 7, "data": {}}
+
+
+def _defaulted(record: dict) -> dict:
+    return {name: record[name] for name in DEFAULTS}
+
+
+@pytest_asyncio.fixture
+async def defaults_entry(schema, db_session):
+    from admin.registry import AdminSite
+    site = AdminSite()
+    site.register(_TestDefaults, "TestApp")
+    yield site.get_model_entry("TestApp", "_TestDefaults"), db_session
+    await db_session.rollback()
+
+
+async def test_blank_fields_from_the_form_get_the_model_defaults(defaults_entry):
+    entry, session = defaults_entry
+    blank = {"label": "", "count": None, "rank": None, "data": None}
+    created = await create_record(session, entry, blank)
+    assert _defaulted(created) == DEFAULTS
+
+
+async def test_left_out_fields_get_the_model_defaults(defaults_entry):
+    entry, session = defaults_entry
+    created = await create_record(session, entry, {})
+    assert _defaulted(created) == DEFAULTS
+
+
+async def test_a_given_value_wins_over_the_default(defaults_entry):
+    entry, session = defaults_entry
+    given = {"label": "mine", "count": 0, "rank": 1, "data": {"a": 1}}
+    created = await create_record(session, entry, given)
+    assert _defaulted(created) == given
+
+
+async def test_an_empty_json_string_is_a_value(defaults_entry):
+    """Typing "" in the JSON editor sends ''; only null is a blank JSON field."""
+    entry, session = defaults_entry
+    created = await create_record(session, entry, {"data": ""})
+    assert created["data"] == ""
+
+
+async def test_update_still_refuses_to_clear_a_not_null_column(defaults_entry):
+    entry, session = defaults_entry
+    created = await create_record(session, entry, {})
+    for name in ("count", "rank", "data"):
+        with pytest.raises(ValidationError):
+            await update_record(
+                session, entry, str(created["id"]), {name: None}
+            )
+
+
+
+async def test_update_saves_emptied_text_as_an_empty_string(defaults_entry):
+    entry, session = defaults_entry
+    created = await create_record(session, entry, {})
+    updated = await update_record(
+        session, entry, str(created["id"]), {"label": ""}
+    )
+    assert updated["label"] == ""
