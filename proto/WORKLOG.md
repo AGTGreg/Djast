@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-09 11:27 — Framework audit stopped at the usage limit; handoff written [tags: audit]
+**Done:** Owner asked for a deep audit of the framework. A 13-auditor workflow ran on 2026-12-08: 2 auditors finished with 37 raw findings; 10 stopped at the 5-hour usage limit and 1 on an API timeout. Coverage, dedupe, verification, probes and the critic did not run. The results, scans, workflow script and a plan to continue are kept outside this public repo, in the owner's `~/Documents/djast-audit/` (start with `HANDOFF.md`). Added the `audit` worklog tag (AGENTS.md); STATE points to the handoff.
+**Open state:** The audit is about one-sixth done and has no report; every finding is unverified. Leftover `djastaudit-*` Docker test stacks are still running (teardown commands in the handoff). This log is on local branch `chore/log-pr-40-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
 ## 2026-12-08 20:00 — PR #40 merged; merged branches deleted [tags: workspace]
 **Done:** Owner merged #40 (`master` = cf31773); all of #34–#40 are in `master`. Checked each branch was contained in `master` and matched its remote tip, then deleted the seven remote branches and the eight local ones (including `chore/log-pr-33-merge`). Only `master` remains. STATE updated.
 **Open state:** This log is on local branch `chore/log-pr-40-merge`, not pushed.

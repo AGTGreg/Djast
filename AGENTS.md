@@ -115,6 +115,7 @@ Project data, not protocol — proto-update never touches this section.
 - `tasks` — taskiq worker and scheduler, email dispatch
 - `deploy` — compose files, Dockerfile, nginx, Granian
 - `docs` — `README.md`, `quickstart.md`, `docs/`
+- `audit` — framework-wide audits and their follow-up (results stay outside this public repo)
 
 <!-- proto:begin worklog-protocol@1.10.0 -->
 ## WORKLOG.md protocol (deterministic — follow exactly)

@@ -2,12 +2,14 @@
 
 > Protocol: `AGENTS.md` → "STATE.md protocol". One screen, rewritten in place — history lives in [WORKLOG.md](WORKLOG.md), reasoning in [decisions.md](decisions.md).
 
-**As of:** 2026-12-08
+**As of:** 2026-12-09
 
 ## Next
 
 1. Owner: the real Dokploy deploy of a project generated from `master`. The layout changed (DEC-016): the project is the generated folder and the compose file sits at its root.
 2. Then tag `v0.2.0` on `master` (owner's go-ahead). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
+   Before tagging, read the private audit handoff (`~/Documents/djast-audit/HANDOFF.md`): its unverified results include items to check first.
+3. Finish the framework audit (owner request, not a milestone item): the plan is in the same handoff. Workflow resume does not carry over to a new session.
 
 ## Goal
 
