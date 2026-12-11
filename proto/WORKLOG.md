@@ -4,6 +4,24 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-09 11:50 — Audit can continue from a fresh session [tags: audit]
+**Done:** Owner asked that the audit be resumable without this session. Outside the repo, in `~/Documents/djast-audit/continue/`: the audit workflow split into stages, a helper that keeps the audit state in files and prints the next step, and a dry run of every stage (passes). A zero-agent test run through the Workflow tool confirmed a fresh session can launch it from its scratchpad. `HANDOFF.md` now opens with the steps for a fresh session. STATE Next item 3 points there.
+**Open state:** Audit about one-sixth done; no report; findings unverified. Leftover `djastaudit-*` Docker stacks still running. Docker network pools on this host are full (owner's call; see the handoff). Logs on local branch `chore/log-pr-40-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
+## 2026-12-09 11:27 — Framework audit stopped at the usage limit; handoff written [tags: audit]
+**Done:** Owner asked for a deep audit of the framework. A 13-auditor workflow ran on 2026-12-08: 2 auditors finished with 37 raw findings; 10 stopped at the 5-hour usage limit and 1 on an API timeout. Coverage, dedupe, verification, probes and the critic did not run. The results, scans, workflow script and a plan to continue are kept outside this public repo, in the owner's `~/Documents/djast-audit/` (start with `HANDOFF.md`). Added the `audit` worklog tag (AGENTS.md); STATE points to the handoff.
+**Open state:** The audit is about one-sixth done and has no report; every finding is unverified. Leftover `djastaudit-*` Docker test stacks are still running (teardown commands in the handoff). This log is on local branch `chore/log-pr-40-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
+## 2026-12-08 20:00 — PR #40 merged; merged branches deleted [tags: workspace]
+**Done:** Owner merged #40 (`master` = cf31773); all of #34–#40 are in `master`. Checked each branch was contained in `master` and matched its remote tip, then deleted the seven remote branches and the eight local ones (including `chore/log-pr-33-merge`). Only `master` remains. STATE updated.
+**Open state:** This log is on local branch `chore/log-pr-40-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log (merges done on GitHub)
+
 ## 2026-12-08 19:52 — PRs #34–#39 merged [tags: workspace]
 **Done:** Owner merged #34–#39 into `master` (23c69d7); #39's merge includes the linking setting (51bfd04). #40 is still open and merges cleanly. STATE updated.
 **Open state:** PR #40 awaits the owner's merge. Merged remote branches not deleted (not asked this time).
