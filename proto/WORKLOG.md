@@ -3,6 +3,12 @@
 Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry format, tags, rotation). Newest entry first, under the `---`.
 
 ---
+## 2026-12-12 00:40 — Round-3 plan: owner's first answers [tags: audit, deploy]
+**Done:** No repo CI for now: Task 1.3 dropped, its comment fix moved to Task 1.4. DEC-023: the real Dokploy deploy no longer gates `v0.2.0`; Milestone Stage D checked off on that basis; the idea of replacing Dokploy with the owner's own deploy scripts parked in `proto/IDEAS.md`. Plan, `proto/STATE.md` (Next, Milestone, Waiting on) updated; the other answers are recorded in the private part.
+**Open state:** Still awaiting: assumptions A1 (Tasks 1.4, 1.5) and A2, whether the Dokploy files stay in step or leave the template, one reply on the private part, and the execution method. Branch `chore/log-pr-42-merge` is local, not pushed.
+**Focus:** Owner direction on the round-3 plan that gates the `v0.2.0` tag (DEC-022).
+**Commits:** af705ed
+
 ## 2026-12-12 00:10 — Framework audit: round-3 fix plan written (draft) [tags: audit]
 **Done:** One agent ran the cross-group check over the 60 reviewed designs: file overlaps, two designs of one Redis timeout fix merged into one, settings (one proposed setting dropped), PR order. Plan: [djast-fix-plan-round-3.md](docs/djast-fix-plan-round-3.md), full tasks for stage 1 (13 PRs), one line per stage-2 PR (31); the rest stays in the private audit folder. DEC-022: every fix in the plan lands before the `v0.2.0` tag (owner). `proto/STATE.md` Next reordered (plan approval first, the Dokploy deploy after stage 2) and Waiting on updated.
 **Open state:** Awaiting the owner's approval, assumptions A1–A3, and the open questions in the private part; no fix started. Branch `chore/log-pr-42-merge` is local, not pushed; its log wording awaits the owner's OK before a push.
