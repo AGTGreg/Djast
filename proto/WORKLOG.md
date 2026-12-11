@@ -3,6 +3,12 @@
 Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry format, tags, rotation). Newest entry first, under the `---`.
 
 ---
+
+## 2026-12-12 01:35 — Round-3 Task 1.1: make dev removes old volumes [tags: template, workspace]
+**Done:** `Makefile`: `dev` depends on `clean`, which runs `docker compose -f template/docker-compose.yaml -p myproject down -v --remove-orphans` before deleting `/tmp/djast-dev`. `AGENTS.md`, `README.md`, `docs/quickstart.md`, `template/README.md.jinja`: say so, and tell users reusing a folder name to run `docker compose down -v` first. Checked: regenerate removes `myproject_db_data` and `migrate` then succeeds; `make clean` twice exits 0; `myproject_app_volume` and `myproject_postgres_data` stay.
+**Open state:** Branch `fix/make-dev-removes-old-volumes` (stacked on `chore/log-pr-42-merge`) is local, not pushed; no PR yet.
+**Commits:** 46573d9
+
 ## 2026-12-12 01:05 — Round-3 plan: last open detail answered [tags: audit]
 **Done:** The owner answered the last open detail of a stage-3 task; it is recorded in the private part. `proto/STATE.md` Waiting on updated.
 **Open state:** Task 1.1 waits for the owner's go. Branch `chore/log-pr-42-merge` is local, not pushed.
