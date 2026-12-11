@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-11 11:33 — PRs #41 and #42 merged; merged branches deleted [tags: workspace]
+**Done:** Owner merged #41 and #42 (`master` = 40d5ee5, `proto/VERSION` 2.1.0). Checked that each branch was contained in `master` and matched its remote tip, then deleted `chore/log-pr-40-merge` and `chore/proto-update-2.1.0` on GitHub and locally. Only `master` remains on GitHub. STATE updated.
+**Open state:** SSH push to GitHub from this machine still fails (see the 11:01 entry); fetch and push went over HTTPS as AGTGreg. This log is on local branch `chore/log-pr-42-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
 ## 2026-12-11 11:01 — PRs #41 and #42 opened [tags: workspace]
 **Done:** Owner asked for the PRs. Pushed `chore/log-pr-40-merge` as #41 (the three log commits) and `chore/proto-update-2.1.0` as #42 (the ProtoFramework v2.1.0 update, built on #41). Pushed over HTTPS with gh's login as AGTGreg: SSH to GitHub stalled at the key exchange, and with a smaller key exchange the SSH agent refused to sign.
 **Open state:** #41 and #42 await the owner's merge, #41 first. SSH push from this machine is not working (see Done); the remote still names the SSH alias.
