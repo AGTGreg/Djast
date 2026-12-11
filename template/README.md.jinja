@@ -93,12 +93,14 @@ done, run against PostgreSQL — teardown deadlocks, stale table shapes and
 foreign-key ordering bugs are invisible on SQLite:
 
 ```bash
-docker compose exec db psql -U "$DB_USER" -d "$DB_NAME" \
-    -c "CREATE DATABASE test_db OWNER $DB_USER;"
-docker compose exec \
-    -e TEST_DATABASE_URL="postgresql+asyncpg://$DB_USER:$DB_PASSWORD@db:5432/test_db" \
-    app python -m pytest
+# Once: create the test database.
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE DATABASE test_db OWNER $POSTGRES_USER;"'
+
+docker compose exec app sh -c 'TEST_DATABASE_URL="postgresql+asyncpg://$DB_USER:$DB_PASSWORD@db:5432/test_db" python -m pytest'
 ```
+
+The single quotes leave the variables to the container, which reads them from
+`dev.env`. For email mode add `-e AUTH_USER_MODEL_TYPE=email` after `exec`.
 
 ## Project Structure
 

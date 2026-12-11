@@ -193,25 +193,19 @@ silently never runs.
 
 ## Testing
 
-> **The test suite cannot see a broken worker.** Tests run on `InMemoryBroker`
-> inside a process that imports the application itself, so a task is always
+> **The test suite cannot see a broken worker.** Tests run inside a
+> process that imports the application itself, so a task is always
 > registered and always importable under test. Task registration and lazy
 > imports only break where the worker is a *separate process* — that is,
 > everywhere real. After adding an app with tasks, check the worker log once:
 > `docker compose logs taskiq-worker | grep Importing`.
 
-Tests use `InMemoryBroker` which requires no Redis. The `_reset_broker()` function swaps the broker for tests:
+Tests keep the broker `TASKIQ_BROKER_URL` names, so an un-mocked `.kiq()`
+reaches the running dev worker. Call the task function directly, or mock
+`.kiq()`:
 
 ```python
 import pytest
-from djast.taskiq import _reset_broker
-
-
-@pytest.fixture(autouse=True)
-def _reset():
-    _reset_broker()
-    yield
-    _reset_broker()
 
 
 @pytest.mark.asyncio
