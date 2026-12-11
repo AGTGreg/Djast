@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-11 11:01 — PRs #41 and #42 opened [tags: workspace]
+**Done:** Owner asked for the PRs. Pushed `chore/log-pr-40-merge` as #41 (the three log commits) and `chore/proto-update-2.1.0` as #42 (the ProtoFramework v2.1.0 update, built on #41). Pushed over HTTPS with gh's login as AGTGreg: SSH to GitHub stalled at the key exchange, and with a smaller key exchange the SSH agent refused to sign.
+**Open state:** #41 and #42 await the owner's merge, #41 first. SSH push from this machine is not working (see Done); the remote still names the SSH alias.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
 ## 2026-12-11 10:39 — ProtoFramework updated to v2.1.0 [tags: workspace]
 **Done:** Owner ran proto-update. AGENTS.md: 8 blocks swapped to @2.1.0, `externals-protocol` added at the end, `mirrors-lifecycle` and `connections-protocol` removed (their rules now in `proto/rules/`); text outside the markers unchanged. Added `proto/bin/` (check, start, close), `proto/hooks/pre-commit`, `proto/rules/`; `proto/VERSION` = 2.1.0. Opt-ins, both asked: commit-check on (`core.hooksPath proto/hooks`, local git config only), claude-hooks on (`.claude/settings.json`, committed).
 **Open state:** Branch `chore/proto-update-2.1.0`, cut from `chore/log-pr-40-merge` and carrying its three log commits, is not pushed; no PR. The headers of the `proto/` data files still name the old AGENTS.md section titles (owner's cleanup).
