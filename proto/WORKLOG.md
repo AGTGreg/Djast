@@ -3,6 +3,10 @@
 Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry format, tags, rotation). Newest entry first, under the `---`.
 
 ---
+## 2026-12-11 18:40 — Framework audit: owner answered the report's questions; fix plan half done [tags: audit]
+**Done:** The owner accepted the recommendations on all seven questions, adding that some things must stay configurable where that makes sense for a framework. A planning run designed and reviewed a fix for each of the 60 verified findings; the results stay in the private audit folder (`~/Documents/djast-audit/`). `proto/STATE.md` Next item 3 updated.
+**Open state:** Paused by the owner for usage limits. Not done: the cross-group check, the written plan, the owner's approval; no fix started. Resume steps: `~/Documents/djast-audit/HANDOFF.md`, update of 18:38. Branch `chore/log-pr-42-merge` is local, not pushed; its log wording awaits the owner's OK before a push.
+**Commits:** b0786eb
 
 ## 2026-12-11 17:09 — Framework audit: high and medium findings verified; private report written [tags: audit]
 **Done:** Merged duplicate findings and verified every high and medium finding against current code, with the owner's rule that dev-friendly defaults are fine for a framework. The verified report and its open questions stay in the private audit folder outside this public repo (`~/Documents/djast-audit/`). The host rebooted mid-session, so the dev instance was regenerated and migrated once for the checkers.
