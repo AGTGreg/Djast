@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-026 — Task retry delays wait in the worker, not through a schedule source (2026-12-12)
+**Status:** standing
+**Decision:** `_DelayedRetryMiddleware` (`djast/taskiq.py`) overrides `SmartRetryMiddleware.on_send`: the worker sleeps the retry delay, then sends the task again without a `delay` label.
+**Why:** taskiq's middleware sends a retry at once with a `delay` label, which the Redis list broker ignores, so retries ran back to back and the label compounded into later delays. A schedule source would survive a worker restart but needs the scheduler running and a Redis schedule source wired into every project. The cost of waiting in the worker: the wait holds one `--max-async-tasks` slot, and a worker stopped during the wait drops the retry. Would change if a project needs retries that survive a restart.
+**Alternatives considered:** `SmartRetryMiddleware(schedule_source=...)` with a Redis schedule source; a broker with native delays.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-025 — OAuth callback refusals redirect to the frontend with an error code (2026-12-12)
 **Status:** standing
 **Decision:** A refused OAuth callback, or a cancel at the provider, redirects to `OAUTH_LOGIN_REDIRECT_URL` (or `OAUTH_LINK_REDIRECT_URL` for a link) with `?error=<code>&provider=<name>`, the code taken from a fixed list on `OAuthError.code` (`docs/auth.md` → Callback errors). Replaces the callback's 400 answers in DEC-017 and DEC-020; the link-start `POST` and the code exchange still answer 400 with JSON.

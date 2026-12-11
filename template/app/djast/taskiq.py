@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from taskiq import InMemoryBroker
+from taskiq import InMemoryBroker, TaskiqMessage
+from taskiq.kicker import AsyncKicker
+from taskiq.middlewares.smart_retry_middleware import SmartRetryMiddleware
 
 from djast.settings import settings
 
@@ -11,6 +14,25 @@ if TYPE_CHECKING:
     from taskiq_redis import ListQueueBroker
 
 logger = logging.getLogger(__name__)
+
+
+class _DelayedRetryMiddleware(SmartRetryMiddleware):
+    """SmartRetryMiddleware whose retries wait before they run again.
+
+    The parent sends the retry at once with a ``delay`` label, which the Redis
+    list broker ignores. Here the worker waits the delay itself, holding one
+    ``--max-async-tasks`` slot; a worker stopped during the wait drops the
+    retry.
+    """
+
+    async def on_send(
+        self,
+        kicker: AsyncKicker[Any, Any],
+        message: TaskiqMessage,
+        delay: float,
+    ) -> None:
+        await asyncio.sleep(delay)
+        await kicker.kiq(*message.args, **message.kwargs)
 
 
 def _build_broker() -> InMemoryBroker | ListQueueBroker:
@@ -24,7 +46,6 @@ def _build_broker() -> InMemoryBroker | ListQueueBroker:
     if not url or url == "memory://":
         return InMemoryBroker()
 
-    from taskiq.middlewares.smart_retry_middleware import SmartRetryMiddleware
     from taskiq_redis import ListQueueBroker, RedisAsyncResultBackend
 
     result_backend = RedisAsyncResultBackend(
@@ -36,7 +57,7 @@ def _build_broker() -> InMemoryBroker | ListQueueBroker:
 
     if settings.TASKIQ_RETRY_MAX_ATTEMPTS > 0:
         _broker = _broker.with_middlewares(
-            SmartRetryMiddleware(
+            _DelayedRetryMiddleware(
                 default_retry_count=settings.TASKIQ_RETRY_MAX_ATTEMPTS,
                 default_delay=settings.TASKIQ_RETRY_DELAY,
                 use_jitter=True,

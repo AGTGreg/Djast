@@ -11,9 +11,9 @@ All settings live in `djast/settings.py` and can be overridden via environment v
 | `TASKIQ_BROKER_URL` | `redis://redis:6379/3` | Redis URL for the task broker |
 | `TASKIQ_RESULT_BACKEND_URL` | `redis://redis:6379/4` | Redis URL for task results |
 | `TASKIQ_RESULT_EX_TIME` | `3600` | Result expiry time in seconds |
-| `TASKIQ_RETRY_MAX_ATTEMPTS` | `3` | Max retry attempts (0 to disable) |
-| `TASKIQ_RETRY_DELAY` | `5.0` | Base delay between retries (seconds) |
-| `TASKIQ_RETRY_MAX_DELAY` | `120.0` | Max delay cap for exponential backoff (seconds) |
+| `TASKIQ_RETRY_MAX_ATTEMPTS` | `3` | Attempts in all, the first run included (0 removes retries) |
+| `TASKIQ_RETRY_DELAY` | `5.0` | Wait before a retry, times the retry number (seconds) |
+| `TASKIQ_RETRY_MAX_DELAY` | `120.0` | Cap on that wait (seconds) |
 | `EMAIL_USE_TASKIQ` | `False` | Route emails through the task queue |
 
 ## Defining Tasks
@@ -132,15 +132,22 @@ taskiq worker djast.taskiq:broker myapp.tasks --use-process-pool --reload
 
 ## Retry Behaviour
 
-Tasks use `SmartRetryMiddleware` with exponential backoff and jitter by default. Configure globally via settings or per-task:
+Only a task declared with `retry_on_error=True` is retried:
 
 ```python
-@broker.task(retry_on_error=True, max_retries=5)
+@broker.task(retry_on_error=True, max_retries=5)  # max_retries overrides TASKIQ_RETRY_MAX_ATTEMPTS
 async def fragile_task():
     ...
 ```
 
-Set `TASKIQ_RETRY_MAX_ATTEMPTS=0` to disable retries globally.
+- `TASKIQ_RETRY_MAX_ATTEMPTS` (or `max_retries`) counts every attempt: `3` is
+  the first run plus 2 retries, `1` never retries, and `0` removes the retry
+  middleware altogether.
+- Before retry *n* the worker waits `TASKIQ_RETRY_DELAY` × *n* seconds, capped
+  at `TASKIQ_RETRY_MAX_DELAY`, plus up to 1 second of jitter. With the
+  defaults: about 5 s, then about 10 s.
+- The worker waits in the task's place, so a waiting retry holds one of the
+  `--max-async-tasks` slots. A worker stopped during the wait drops that retry.
 
 ## Email Integration
 
