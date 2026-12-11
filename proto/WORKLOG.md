@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 01:58 — Worklog times corrected [tags: workspace]
+**Done:** The Task 1.11 entry headed 07:10 was written at 01:56. The Task 1.1-1.10 entry headers (01:35 to 06:00) also carry wrong times: their commits ran from 00:48 to 01:46 local. The entries stay as written; `git log` holds the true times.
+**Open state:** None.
+**Commits:** none
+
 ## 2026-12-12 07:10 — Round-3 Task 1.11: every framework Redis client times out [tags: core, tasks]
 **Done:** `djast/rate_limit.py` (limiter 0.5 s), `auth/utils/auth_backend.py`, `djast/health.py`, the result backend in `djast/taskiq.py` (1 s); `_BoundedListQueueBroker` bounds `.kiq()` at 2 s (DEC-027, extends DEC-011). URL query parameters override. Tests: new `djast/tests/test_redis_timeouts.py` (5), one each in `test_health.py` and `test_rate_limit_fallback.py` (a stalled Redis; it hung before the change). Docs: `security.md`, `taskiq.md`, `prod.env.example.jinja`. Suite green in both modes (430 and 425 passed).
 **Open state:** Branch `fix/redis-timeouts` (stacked on `fix/taskiq-retry-delay`) is local, not pushed.
