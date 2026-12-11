@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 03:35 — Round-3 Task 1.6: auth regression tests [tags: auth]
+**Done:** `template/app/auth/tests/test_views.py` (refresh token as bearer, expired access token, change-password revokes old tokens, login resets the failed count), `auth/tests/test_verification.py` (resend cooldown runs the real cooldown), `djast/tests/test_session_dependency.py` (a write then a raise rolls back). Each failed under its mutation; one mutation reworded (ledger ruling). No runtime change.
+**Open state:** Branch `test/auth-regressions` (stacked on `fix/sqlite-foreign-keys-and-savepoints`) is local, not pushed.
+**Commits:** fb0b374
+
 ## 2026-12-12 03:05 — Round-3 Task 1.5: SQLite foreign keys and savepoints [tags: core]
 **Done:** `template/app/djast/db/engine.py`: new `prepare_sqlite()` (foreign keys on; `BEGIN` before a savepoint that would open the transaction), used in `djast/database.py` and `conftest.py`, not in `build_engine()` (DEC-024). New `djast/tests/test_sqlite.py` (4 tests, failed first; a mutation of the savepoint listener fails one); the admin missing-record test now runs on SQLite. `docs/models.md`, `docs/testing.md`, `template/README.md.jinja` updated. Suite green on SQLite and Postgres in both modes.
 **Open state:** Branch `fix/sqlite-foreign-keys-and-savepoints` (stacked on `fix/test-redis-db`) is local, not pushed.
