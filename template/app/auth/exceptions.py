@@ -57,8 +57,16 @@ class OAuthProviderDisabled(Exception):
 
 
 class OAuthError(Exception):
-    """Raised when an OAuth flow fails (state mismatch, token exchange, profile fetch)."""
-    pass
+    """Raised when an OAuth flow fails (state mismatch, token exchange, profile fetch).
+
+    ``code`` is the fixed error code the callback sends to the frontend, never
+    the message. ``link`` is True when the flow that failed was a link.
+    """
+
+    def __init__(self, message: str = "", code: str = "oauth_failed"):
+        super().__init__(message)
+        self.code = code
+        self.link = False
 
 
 def credentials_exception() -> HTTPException:

@@ -286,21 +286,26 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
 3. After the user approves, the provider redirects to `GET /api/v1/auth/oauth/google/callback` with an authorization code.
 4. Backend exchanges the code for an access token, fetches the user's profile (email, name), and either:
    - Finds an existing `OAuthAccount` link → returns that user.
-   - Finds an existing account with the same email → answers 400 and creates nothing: only that account's logged-in user can link the provider ([Account linking](#account-linking)).
-   - Creates a new user with an unusable password + a new `OAuthAccount` record, only when the provider vouches for the address; otherwise answers 400.
+   - Finds an existing account with the same email → redirects with `error=account_exists` and creates nothing: only that account's logged-in user can link the provider ([Account linking](#account-linking)).
+   - Creates a new user with an unusable password + a new `OAuthAccount` record, only when the provider vouches for the address; otherwise redirects with `error=email_not_authoritative`.
 5. Backend issues JWT tokens and stores them behind a one-time authorization code in Redis (TTL: `OAUTH_CODE_TTL`, default 60 seconds).
 6. Backend redirects to `OAUTH_LOGIN_REDIRECT_URL?code={one-time-code}`. No tokens appear in the URL.
 7. Frontend POSTs the code to `POST /api/v1/auth/oauth/token` from the same browser, with credentials included, to receive the access token and refresh cookie.
 
 ```js
 // Step 7, on the page at OAUTH_LOGIN_REDIRECT_URL
-const code = new URLSearchParams(window.location.search).get("code");
-const resp = await fetch("/api/v1/auth/oauth/token", {
-  method: "POST",
-  credentials: "include",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ code }),
-});
+const params = new URLSearchParams(window.location.search);
+const error = params.get("error");  // read it first: a refusal has no code
+if (error) {
+  showOAuthError(error, params.get("provider"));  // see "Callback errors"
+} else {
+  const resp = await fetch("/api/v1/auth/oauth/token", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: params.get("code") }),
+  });
+}
 ```
 
 Response (200):
@@ -308,13 +313,36 @@ Response (200):
 {"access_token": "eyJ...", "token_type": "bearer", "expires_in": 1800}
 ```
 
-The sign-in must finish in the browser that started it, so a sign-in link someone else sends cannot sign you in to their account. A callback without the matching cookie answers 400 with `This sign-in was not started in this browser.`; a code exchanged without it answers 400 with `Invalid or expired authorization code.` Starting a second sign-in in the same browser replaces the first. As for the refresh cookie, the frontend and the API must be on the same site.
+The sign-in must finish in the browser that started it, so a sign-in link someone else sends cannot sign you in to their account. A callback without the matching cookie redirects with `error=wrong_browser`; a code exchanged without it answers 400 with `Invalid or expired authorization code.` Starting a second sign-in in the same browser replaces the first. As for the refresh cookie, the frontend and the API must be on the same site.
 
 The authorization code is single-use — replaying it returns 400.
 
+### Callback errors
+
+When the callback refuses, or the user cancels at the provider, it creates
+nothing and redirects back to the frontend with an error code:
+`OAUTH_LOGIN_REDIRECT_URL?error=<code>&provider=<name>`, or
+`OAUTH_LINK_REDIRECT_URL?error=<code>&provider=<name>` when the flow was a link.
+The code is one of a fixed list; the provider's own error text never reaches the
+URL. Read `error` before `code`.
+
+| `error` | When |
+|---------|------|
+| `access_denied` | The user cancelled at the provider. |
+| `invalid_state` | The state is missing, unknown, expired, already used, or from another provider. |
+| `wrong_browser` | The flow finished in another browser than the one that started it. |
+| `no_verified_email` | The provider gave no verified email address. |
+| `account_exists` | An account already holds the provider's email address. Log in to it, then link this provider from your account. |
+| `email_not_authoritative` | Google cannot confirm who owns this email address. Sign up with a password instead. |
+| `account_inactive` | The account is deactivated. |
+| `verify_email_first` | A link: the user's email address is not verified. |
+| `identity_linked_elsewhere` | A link: that provider identity is linked to another account. |
+| `provider_already_linked` | A link: the user already has another identity on that provider. |
+| `oauth_failed` | Anything else: the provider refused, or the code exchange or profile fetch failed. |
+
 ### Account linking
 
-A social login never joins an existing account. When an account already holds the provider's email address, the callback answers 400 with `An account with this email address already exists. Log in to it, then link this provider from your account.` and creates nothing.
+A social login never joins an existing account. When an account already holds the provider's email address, the callback redirects with `error=account_exists` and creates nothing.
 
 A logged-in user links a provider themselves, for example from a settings page:
 
@@ -335,19 +363,19 @@ window.location.href = (await resp.json()).authorization_url;
 
 The `POST` answers 400 and sets no cookie when the password is missing (`Enter your password to link a provider.`) or wrong (`Password is incorrect.`). It shares the `/change-password` rate limit (`AUTH_RATE_LIMIT_CHANGE_PASSWORD`).
 
-The callback answers 400 and links nothing when:
+The callback links nothing and redirects to `OAUTH_LINK_REDIRECT_URL?error=<code>&provider=<name>` when:
 
-- The user's address is not verified: `Verify your email address before linking a provider.` Without this, someone who signed up with another person's address could link their own provider and keep signing in after the real owner takes the account back with a password reset.
-- The provider returns no email address (GitHub: no verified one): `Google account has no email address.` or `GitHub account has no verified email address.`
-- The link is finished in another browser than the one that started it: `This link request was not started in this browser.` This stops a link URL sent to someone else from attaching their provider account to the sender's user.
-- That provider identity is already linked to another account: `This provider account is already linked to another account.`
-- The user already has another identity on that provider: `Your account is already linked to this provider. Unlink it first.`
+- The user's address is not verified: `verify_email_first`. Without this, someone who signed up with another person's address could link their own provider and keep signing in after the real owner takes the account back with a password reset.
+- The provider returns no email address (GitHub: no verified one): `no_verified_email`.
+- The link is finished in another browser than the one that started it: `wrong_browser`. This stops a link URL sent to someone else from attaching their provider account to the sender's user.
+- That provider identity is already linked to another account: `identity_linked_elsewhere`.
+- The user already has another identity on that provider: `provider_already_linked`.
 
-Linking the same identity again changes nothing. Like the login callback's errors, these answer with JSON from the API.
+A cancel at the provider comes back the same way, with `access_denied`. Linking the same identity again changes nothing.
 
 The browser has to keep the cookie the API sets on the `POST`. As for the refresh cookie, the frontend and the API must be on the same site (`app.example.com` and `api.example.com` work). When they are on different origins, set `CORS_ALLOW_CREDENTIALS=true` and list the frontend's origin in `CORS_ALLOW_ORIGINS`.
 
-A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback answers 400 with `Google cannot confirm who owns this email address. Sign up with a password instead.` A Google login whose email Google reports as unverified is refused with 400. A provider identity that is already linked signs in as before, whatever the state of its address.
+A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback redirects with `error=email_not_authoritative`. A Google login whose email Google reports as unverified is refused with `error=no_verified_email`. A provider identity that is already linked signs in as before, whatever the state of its address.
 
 A user can link several providers, one identity per provider. Each link is an `OAuthAccount` row (table: `auth_o_auth_account`). `GET /api/v1/auth/oauth/links` lists the logged-in user's links, so a settings page can offer Link or Unlink per provider:
 
@@ -570,8 +598,8 @@ All settings are in `app/djast/settings.py` and can be overridden via environmen
 | `OAUTH_GITHUB_ENABLED` | `false` | Enable GitHub OAuth login |
 | `OAUTH_GITHUB_CLIENT_ID` | `""` | GitHub OAuth client ID |
 | `OAUTH_GITHUB_CLIENT_SECRET` | `""` | GitHub OAuth client secret |
-| `OAUTH_LOGIN_REDIRECT_URL` | `"http://localhost:3000/auth/callback"` | Frontend redirect after OAuth callback |
-| `OAUTH_LINK_REDIRECT_URL` | `"http://localhost:3000/settings/accounts"` | Frontend redirect after a logged-in user links a provider; gets `?provider=<name>` |
+| `OAUTH_LOGIN_REDIRECT_URL` | `"http://localhost:3000/auth/callback"` | Frontend redirect after OAuth callback; gets `?code=<one-time-code>`, or `?error=<code>&provider=<name>` |
+| `OAUTH_LINK_REDIRECT_URL` | `"http://localhost:3000/settings/accounts"` | Frontend redirect after a logged-in user links a provider; gets `?provider=<name>`, or `?error=<code>&provider=<name>` |
 | `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` | `true` | Linking a provider needs a verified address. Turn off only when users cannot sign up with an address they do not own ([security](security.md)) |
 | `OAUTH_ALLOW_SET_PASSWORD` | `true` | Allow OAuth-only users to set a password |
 | `OAUTH_CODE_TTL` | `60` | One-time OAuth code TTL in seconds |

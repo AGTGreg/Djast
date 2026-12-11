@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-025 — OAuth callback refusals redirect to the frontend with an error code (2026-12-12)
+**Status:** standing
+**Decision:** A refused OAuth callback, or a cancel at the provider, redirects to `OAUTH_LOGIN_REDIRECT_URL` (or `OAUTH_LINK_REDIRECT_URL` for a link) with `?error=<code>&provider=<name>`, the code taken from a fixed list on `OAuthError.code` (`docs/auth.md` → Callback errors). Replaces the callback's 400 answers in DEC-017 and DEC-020; the link-start `POST` and the code exchange still answer 400 with JSON.
+**Why:** The callback is a browser navigation: a JSON 400 strands the user on an API page, and a cancel at the provider (no `code`) answered 422. A fixed code lets the frontend show its own message and never echoes the provider's error text. The owner chose this for the round-3 plan (`proto/docs/djast-fix-plan-round-3.md`, Task 1.9).
+**Alternatives considered:** Keep 400 JSON (the user sees raw JSON). Put the message in the URL (unbounded text in a URL the frontend would display).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-024 — SQLite app and test engines enforce foreign keys; migrations do not (2026-12-12)
 **Status:** standing
 **Decision:** `prepare_sqlite()` (`djast/db/engine.py`) turns on `PRAGMA foreign_keys` and emits `BEGIN` before a savepoint that would otherwise open the transaction. The app engine (`djast/database.py`) and the test engine (`conftest.py`) use it; `build_engine()` does not, so Alembic runs with foreign keys off.
@@ -37,7 +45,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-020 — Every OAuth flow finishes in the browser that started it (2026-12-08)
-**Status:** standing
+**Status:** standing; the callback's 400 answers replaced by DEC-025
 **Decision:** The social login gets the same browser check as the link flow. `GET /auth/oauth/{provider}/authorize` sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax, 5 minutes, path `/auth/oauth`); the callback refuses a browser without the matching cookie (400 "This sign-in was not started in this browser."). The one-time code is bound too: its Redis entry keeps the state, `POST /auth/oauth/token` refuses a browser whose cookie does not match (400 "Invalid or expired authorization code.") and clears the cookie on success. The link flow's cookie is renamed from `oauth_link_state` (DEC-017) to the shared `oauth_state`.
 **Why:** The owner approved the fix on 2026-12-08. Without it, a sign-in URL started by one person and opened by another signs the second person in to the first person's account (OAuth login CSRF, RFC 6749 section 10.12). Binding only the callback is not enough: the sender could pass on the code URL instead, so the code exchange checks the cookie too. The exchange already sets the refresh cookie, so frontends already call it from the browser with credentials: no new frontend requirement. One cookie for both flows keeps one check in one place. What would change our mind: a client that exchanges the code outside the browser, such as a server-side frontend.
 **Alternatives considered:** Bind only the callback: the code URL stays open to the same trick. A separate cookie per flow: two names and two checks for the same rule. PKCE with the verifier in the cookie: protects the provider code, but the browser check is what stops this, and the state cookie already gives it.
@@ -61,7 +69,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-017 — Social login never links automatically; a logged-in user links a provider (2026-12-08)
-**Status:** standing
+**Status:** standing; the callback's 400 answers replaced by DEC-025
 **Decision:** Replaces DEC-013's linking rule. The OAuth callback never joins an existing account: when an account already holds the provider's address, it answers 400 and creates nothing. A logged-in user links a provider with `POST /auth/oauth/{provider}/link`, which returns the provider's consent URL and sets an `oauth_link_state` cookie (HttpOnly, SameSite=Lax, 5 minutes, path `/auth/oauth`). The usual callback finds the user's id in the Redis state (`provider:user_id`), requires the cookie to equal the state, links the identity whatever the emails, issues no tokens, and redirects to the new `OAUTH_LINK_REDIRECT_URL?provider=…`. It refuses an identity linked to another account and a second identity on the same provider; linking the same identity again changes nothing. DEC-014 (new accounts only for addresses the provider vouches for) and DEC-013's lowercase and unverified-Google rules stand.
 **Why:** The owner chose this on 2026-12-08: only one project runs on Djast, so the behaviour change costs little, and future projects should get the clean model. Linking becomes a choice the account holder makes while logged in, not an inference from matching emails; it is django-allauth's default and DEC-013's own "what would change our mind". The cookie ties the link to the browser that started it: without it, a consent URL sent to someone else would attach their provider account to the sender's user. It is set on the authenticated `POST`, which only the logged-in user's frontend can make. The callback URL is reused so no new redirect URI must be registered with the providers. What would change our mind: a project that needs linking without a logged-in session.
 **Alternatives considered:** Keep DEC-013's safe automatic linking beside the link flow (recommended by the agent): no change for existing projects, but two ways to link and the email rules stay. A separate link callback URL: a second redirect URI to register per provider. A one-time link ticket passed through the authorize redirect: whoever holds the ticket can make another browser start the link, which defeats the browser check.
