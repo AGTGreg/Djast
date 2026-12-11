@@ -80,6 +80,16 @@ async def trigger_processing(order_id: int):
     return {"task_id": task.task_id}
 ```
 
+If Redis does not take the task within 2 seconds, `.kiq()` raises
+`taskiq.exceptions.SendTaskError` instead of waiting. The task may still have
+been queued if Redis answered late, so a retry can run it twice. Catch
+`SendTaskError` where a failed enqueue must not fail the request.
+
+Reading a result gives up after 1 second of Redis silence; add
+`?socket_timeout=<seconds>` to `TASKIQ_RESULT_BACKEND_URL` to change that.
+Never add `socket_timeout` to `TASKIQ_BROKER_URL`: the worker waits on that
+connection for new tasks, and the timeout would cut the wait.
+
 ### Getting Task Results
 
 ```python

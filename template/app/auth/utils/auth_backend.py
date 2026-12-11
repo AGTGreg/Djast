@@ -51,7 +51,8 @@ oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl=f"{settings.APP_PREFIX}/auth/token")
 
 redis_client = redis.from_url(
-    settings.REDIS_URL, encoding="utf-8", decode_responses=True)
+    settings.REDIS_URL, encoding="utf-8", decode_responses=True,
+    socket_timeout=1, socket_connect_timeout=1)
 
 
 # Refresh token cleanup =======================================================

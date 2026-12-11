@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-027 — Every framework Redis client times out (2026-12-12)
+**Status:** standing
+**Decision:** Djast's own Redis clients stop waiting on a Redis that does not answer. The rate limiter gives up after 0.5 s and DEC-011's memory fallback counts instead; the auth client (token blacklist, login lockout, OAuth state), the readiness check and the task result backend give up after 1 s (`socket_timeout` and `socket_connect_timeout`); `.kiq()` gives up after 2 s and raises `SendTaskError`. The values live in code with no setting; query parameters on a Redis URL override them. The task broker's connection gets no socket timeout. Extends DEC-011. Round-3 Task 1.11.
+**Why:** With no timeout, a Redis that accepts connections and never answers held a rate-limited request with no limit: the new stalled-Redis test hung past its 20 s cap before the change and passes in under 5 s after it. DEC-011's fallback takes over only when the storage raises, and a stalled Redis raised nothing. slowapi's Redis client is synchronous and blocks the process while it waits, so the limiter gets the shortest bound. The broker connection carries the worker's blocking wait for new tasks, so the enqueue is bounded around `kick` instead. Cost: an enqueue that times out may still have reached Redis, so a caller that retries can queue a task twice (`docs/taskiq.md` says so). What would change our mind: deployments where 1 s is a normal Redis answer time; the URL parameters cover one such deployment without a release.
+**Alternatives considered:** A `REDIS_SOCKET_TIMEOUT` setting: one more setting for a value the URL already carries per client. A socket timeout on the broker URL too: it would cut the worker's wait.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-026 — Task retry delays wait in the worker, not through a schedule source (2026-12-12)
 **Status:** standing
 **Decision:** `_DelayedRetryMiddleware` (`djast/taskiq.py`) overrides `SmartRetryMiddleware.on_send`: the worker sleeps the retry delay, then sends the task again without a `delay` label.
