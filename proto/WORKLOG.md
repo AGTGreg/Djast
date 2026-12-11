@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 07:10 — Round-3 Task 1.11: every framework Redis client times out [tags: core, tasks]
+**Done:** `djast/rate_limit.py` (limiter 0.5 s), `auth/utils/auth_backend.py`, `djast/health.py`, the result backend in `djast/taskiq.py` (1 s); `_BoundedListQueueBroker` bounds `.kiq()` at 2 s (DEC-027, extends DEC-011). URL query parameters override. Tests: new `djast/tests/test_redis_timeouts.py` (5), one each in `test_health.py` and `test_rate_limit_fallback.py` (a stalled Redis; it hung before the change). Docs: `security.md`, `taskiq.md`, `prod.env.example.jinja`. Suite green in both modes (430 and 425 passed).
+**Open state:** Branch `fix/redis-timeouts` (stacked on `fix/taskiq-retry-delay`) is local, not pushed.
+**Commits:** 4a4c60c
+
 ## 2026-12-12 06:00 — Round-3 Task 1.10: task retries wait before they run again [tags: tasks]
 **Done:** `template/app/djast/taskiq.py`: `_DelayedRetryMiddleware` sleeps the retry delay in the worker (DEC-026); `_build_broker` uses it. `djast/tests/test_taskiq.py`: `TestRetryDelay` (2 tests, failed first). `docs/taskiq.md`, `docs/conventions.md`, settings comments: no "exponential"; attempts count the first run. On the dev stack's Redis broker a failing task ran 3 times, about 5.8 s then 11 s apart. Suite green in both modes.
 **Open state:** Branch `fix/taskiq-retry-delay` (stacked on `fix/oauth-callback-error-redirects`) is local, not pushed.
