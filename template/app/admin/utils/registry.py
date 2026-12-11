@@ -136,12 +136,9 @@ def _admin_json_fields(model_class: type, exclude: set[str]) -> dict[str, Any]:
 
 
 def _get_pk_names(model_class: type) -> tuple[str, ...]:
-    """Return primary-key column names for a model.
-
-    Works with single, renamed, and composite primary keys.
-    """
+    """Return the attribute names of a model's primary-key columns."""
     mapper = sa_inspect(model_class)
-    return tuple(col.name for col in mapper.primary_key)
+    return tuple(mapper.get_property_by_column(c).key for c in mapper.primary_key)
 
 
 def _introspect_fields(
@@ -239,6 +236,12 @@ class AdminSite:
             raise ValueError(
                 f"{model_class.__name__} has no primary key"
                 f" and cannot be registered with admin."
+            )
+        if len(pk_names) > 1:
+            raise ValueError(
+                f"{model_class.__name__} has a composite primary key"
+                f" ({', '.join(pk_names)}); the admin supports a single"
+                f" primary-key column only."
             )
 
         fields = _introspect_fields(model_class, config)

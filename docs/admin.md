@@ -55,10 +55,17 @@ class ArticleAdmin(ModelAdmin):
 | Option | Type | Description |
 |--------|------|-------------|
 | `app_name` | `str` | Sidebar group label |
-| `list_display` | `tuple[str, ...]` | Columns shown in the list view. Defaults to primary key column(s) |
+| `list_display` | `tuple[str, ...]` | Columns shown in the list view. Defaults to the primary key column |
 | `search_fields` | `tuple[str, ...]` | Fields searchable from the list view |
 | `exclude_fields` | `set[str]` | Fields hidden from the admin entirely |
 | `field_options` | `dict[str, list[str]]` | Renders a field as a select dropdown with the given options |
+
+Name a field by its model attribute. For a column whose database name differs
+(`kind: Mapped[str] = mapped_column("type", ...)`), the admin field is `kind`;
+`exclude_fields` accepts either name.
+
+The admin needs a single-column primary key; registering a model with a
+composite key raises `ValueError` at startup.
 
 ### Field types
 
