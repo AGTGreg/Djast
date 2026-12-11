@@ -2,14 +2,14 @@
 
 > Protocol: `AGENTS.md` → "STATE.md protocol". One screen, rewritten in place — history lives in [WORKLOG.md](WORKLOG.md), reasoning in [decisions.md](decisions.md).
 
-**As of:** 2026-12-11
+**As of:** 2026-12-12
 
 ## Next
 
-1. Owner: the real Dokploy deploy of a project generated from `master`. The layout changed (DEC-016): the project is the generated folder and the compose file sits at its root.
-2. Then tag `v0.2.0` on `master` (owner's go-ahead). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
-   Before tagging, the owner plans to fix the verified audit items they pick: see the private audit handoff (`~/Documents/djast-audit/HANDOFF.md`).
-3. Framework audit (owner request): high and medium findings are verified (2026-12-11), and the owner answered the report's questions the same day. The fix plan is half done (each fix designed and reviewed; paused 2026-12-11 for usage limits). Next: the cross-group check, then the plan for the owner to approve before any fix. From any session: read `~/Documents/djast-audit/HANDOFF.md` section 0, then run `python3 ~/Documents/djast-audit/continue/audit.py status` for the next step.
+1. Owner: approve the round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`), answering assumptions A1–A3 and the open questions in the private part. No fix starts before that. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
+2. Then the plan's stages 1 and 2, starting with Task 1.1.
+3. Then the owner's real Dokploy deploy of a project generated from `master` (assumption A3: after stage 2, so it carries the plan's deploy changes). The layout changed (DEC-016): the project is the generated folder and the compose file sits at its root.
+4. Then the plan's stage 3, then tag `v0.2.0` (owner's go-ahead; DEC-022: every round-3 fix lands first). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
 
 ## Goal
 
@@ -39,4 +39,5 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Waiting on
 
-- Owner: the real Dokploy deploy before `v0.2.0`.
+- Owner: approval of the round-3 fix plan, assumptions A1–A3, and the open questions in its private part.
+- Owner: the real Dokploy deploy before `v0.2.0`, after the plan's stage 2 merges (assumption A3).
