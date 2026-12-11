@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 02:00 — Round-3 Task 1.2: Postgres test commands, stale testing docs [tags: docs]
+**Done:** `docs/testing.md` and `template/README.md.jinja`: the Postgres test commands run inside the container (single quotes), plus an email-mode note; `testing.md` also fixes `new_user_payload(mode, password=...)`, drops the in-memory broker claim and the items URLs' trailing slash. `docs/taskiq.md`, `docs/conventions.md`: drop `InMemoryBroker`/`_reset_broker`; tests keep the `TASKIQ_BROKER_URL` broker. Checked in a scratch project: the old commands fail, the documented ones create `test_db` and the suite passes in both modes.
+**Open state:** Branch `docs/postgres-test-commands` (stacked on `fix/make-dev-removes-old-volumes`) is local, not pushed.
+**Commits:** 0d93b0e
+
 ## 2026-12-12 01:35 — Round-3 Task 1.1: make dev removes old volumes [tags: template, workspace]
 **Done:** `Makefile`: `dev` depends on `clean`, which runs `docker compose -f template/docker-compose.yaml -p myproject down -v --remove-orphans` before deleting `/tmp/djast-dev`. `AGENTS.md`, `README.md`, `docs/quickstart.md`, `template/README.md.jinja`: say so, and tell users reusing a folder name to run `docker compose down -v` first. Checked: regenerate removes `myproject_db_data` and `migrate` then succeeds; `make clean` twice exits 0; `myproject_app_volume` and `myproject_postgres_data` stay.
 **Open state:** Branch `fix/make-dev-removes-old-volumes` (stacked on `chore/log-pr-42-merge`) is local, not pushed; no PR yet.
