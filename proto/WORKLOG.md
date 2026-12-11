@@ -3,6 +3,12 @@
 Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry format, tags, rotation). Newest entry first, under the `---`.
 
 ---
+## 2026-12-12 01:05 — Round-3 plan: last open detail answered [tags: audit]
+**Done:** The owner answered the last open detail of a stage-3 task; it is recorded in the private part. `proto/STATE.md` Waiting on updated.
+**Open state:** Task 1.1 waits for the owner's go. Branch `chore/log-pr-42-merge` is local, not pushed.
+**Focus:** Owner direction on the round-3 plan that gates the `v0.2.0` tag (DEC-022).
+**Commits:** none (record only)
+
 ## 2026-12-12 00:55 — Round-3 plan active: owner settled the open questions [tags: audit]
 **Done:** Tasks 1.4 and 1.5 and the eight low-rated items stay in; the Dokploy compose and nginx files stay in step with the production files; the main session implements every task, with one fresh review of the whole stack at the end. Plan status set to active; `proto/STATE.md` Next and Waiting on updated.
 **Open state:** One detail of a stage-3 task awaits the owner (recorded in the private part); stages 1 and 2 are not blocked. Task 1.1 waits for the owner's go. Branch `chore/log-pr-42-merge` is local, not pushed.

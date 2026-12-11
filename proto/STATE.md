@@ -38,4 +38,4 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Waiting on
 
-- Owner: one detail in the private part of the round-3 plan (stage 3 only; stages 1 and 2 are not blocked).
+- Owner: the go for Task 1.1 (it stops the shared dev instance and deletes its volumes).
