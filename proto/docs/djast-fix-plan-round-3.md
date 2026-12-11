@@ -16,14 +16,15 @@
 
 **Decided (owner):**
 - Every task in this plan ships in `v0.2.0`, in this order (2026-12-12, DEC-022).
+- No repo CI for now (2026-12-12): Task 1.3 is dropped.
+- The real Dokploy deploy no longer gates `v0.2.0` (2026-12-12, DEC-023). Dokploy may later give way to other deploy scripts.
 - OAuth callback refusals redirect to the frontend with an error code instead of answering JSON (2026-12-11; Task 1.9, replaces the 400 answers of DEC-017 and DEC-020).
 - A view may commit just before `.kiq()` when the task reads what the view wrote: a documented exception to DEC-010 (2026-12-11; Task 2.17).
 - A setting is added only where two real deployments differ, and some defaults stay development-friendly: Djast is a framework, not an app (2026-12-11).
 
 **Assumptions to confirm (the owner's answers to the report's questions 6 and 7 carried no recommendation, so the plan states one):**
-- A1: Tasks 1.3 (repo CI), 1.4 (the suite's own Redis database) and 1.5 (SQLite foreign keys and savepoints) are fixes, not docs-only or skipped. Effort S, S, M. — confirm?
+- A1: Tasks 1.4 (the suite's own Redis database) and 1.5 (SQLite foreign keys and savepoints) are fixes, not docs-only or skipped. Effort S, M. — confirm?
 - A2: The low-rated items join this round as fixes: Tasks 1.6, 2.4, 2.9 (its test-file half), 2.10, 2.26, 2.27 (its image half), 2.29, 2.30. — confirm?
-- A3: The real Dokploy deploy (Milestone, Stage D) runs from `master` after stage 2 merges, so it includes the deploy changes of Tasks 1.12, 1.13, 2.13, 2.18, 2.24, 2.26, 2.27, 2.28 and 2.31. — confirm?
 
 ## Global Constraints
 
@@ -41,7 +42,7 @@
 
 ## Review Focus
 
-1. A fresh machine or CI runner with no `/tmp/djast-dev` runs `make dev` cleanly, and a second `make clean` exits 0. Checked in Task 1.1.
+1. A fresh machine with no `/tmp/djast-dev` runs `make dev` cleanly, and a second `make clean` exits 0. Checked in Task 1.1.
 2. A Redis URL with credentials, `rediss://`, a query string or `?db=` keeps everything but the database number when the suite moves to DB 15. Test in Task 1.4.
 3. Cancelling at the provider during a **link** returns to the link page, not the login page, and leaves no linked account. Test in Task 1.9.
 4. A user who already put `?socket_timeout=` in a Redis URL keeps their value over the new code default. Test in Task 1.11.
@@ -76,27 +77,20 @@
 
 **Existing projects:** use the corrected commands; their copies of the docs keep the old ones.
 
-### Task 1.3: Repo CI runs the generated suite (assumption A1)
+### Task 1.3: Repo CI — dropped
 
-**Depends on:** 1.1, 1.2. **Files:** Create `.github/workflows/tests.yml` (repo root; never shipped, `copier.yml` renders only `template/`). Modify `template/app/conftest.py` (header comment).
-
-- [ ] **Step 1: Write the workflow.** Triggers `pull_request` and `push` to `master`, both with `paths-ignore: proto/**`. `permissions: contents: read`, `runs-on: ubuntu-latest`, `timeout-minutes: 30`. Steps: `actions/checkout` at its latest major tag (check its releases page) with `fetch-depth: 0`; `pipx install copier`; `make dev`; in `/tmp/djast-dev/MyProject`: `docker compose up -d --build`; wait with `until docker compose exec -T db sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER"'; do sleep 1; done` and `until docker compose exec -T redis redis-cli ping; do sleep 1; done`; create `test_db` with Task 1.2's command plus `-T`; for mode in `django email`: `docker compose exec -T -e AUTH_USER_MODEL_TYPE=$mode app python -m pytest -q -p no:cacheprovider`, then the same through Task 1.2's Postgres form.
-- [ ] **Step 2: conftest comment.** "CI runs it once per mode" becomes "so run it once per mode".
-- [ ] **Step 3: Verify.** Green on its own PR. On a throwaway branch with one failing assert, red at the first pytest step. Each mode's Postgres step collects as many tests as its SQLite step. A PR touching only `proto/` does not start it. Do not make it a required check: `paths-ignore` would block proto-only PRs.
-- [ ] **Step 4: DEC.** Djast's repository runs the generated project's suite (both auth modes, SQLite and Postgres) in GitHub Actions on every PR and push to `master`; generated projects ship no CI.
-
-**Existing projects:** none.
+Dropped by the owner on 2026-12-12: no repo CI for now. The test setup's false comment ("CI runs it once per mode") is corrected in Task 1.4, which edits the same file.
 
 ### Task 1.4: The test suite uses its own Redis database (assumption A1)
 
-**Depends on:** 1.3. **Files:** Modify `template/app/conftest.py`, `docs/testing.md`. Create `template/app/djast/tests/test_suite_isolation.py`.
+**Files:** Modify `template/app/conftest.py`, `docs/testing.md`. Create `template/app/djast/tests/test_suite_isolation.py`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `test_suite_redis_is_not_the_apps`: with `app = Settings()` (a fresh env read): `settings.REDIS_URL == settings.RATE_LIMIT_REDIS_URL`; `settings.REDIS_URL not in {app.REDIS_URL, app.RATE_LIMIT_REDIS_URL}`; the auth client's and the limiter storage's `connection_kwargs['db']` equal the db parsed from `settings.REDIS_URL`.
   - `test_test_redis_url_swaps_only_the_db` (`from conftest import _test_redis_url`, `TEST_REDIS_URL` unset, `app_urls=[]`): `rediss://:pw@cache.example.com:6380/1?ssl_cert_reqs=none` → same with `/15`; `redis://redis:6379` → `redis://redis:6379/15`; `redis://redis:6379?db=1` → `redis://redis:6379/15`; `unix:///run/redis.sock?db=1` raises `RuntimeError`; with `TEST_REDIS_URL=redis://other:6379/0` it returns that.
   - `test_test_redis_url_refuses_an_app_db`: `_test_redis_url('redis://redis:6379/1', ['redis://redis:6379/15', 'memory://'])` raises (the `memory://` entry is skipped); `TEST_REDIS_URL` equal to an app URL raises; app URLs on DB 1 and 2 return the DB 15 URL.
 - [ ] **Step 2: Run, expect FAIL** (`ImportError` on `_test_redis_url`; the first test's assertions fail).
-- [ ] **Step 3: Implement `_test_redis_url(url: str, app_urls: list[str]) -> str`** in `conftest.py`: `TEST_REDIS_URL` if set; else rebuild with `urllib.parse` keeping scheme, credentials, host, port and query, path `/15`, dropping any `db` query key. A scheme other than `redis`/`rediss` raises `RuntimeError` naming `TEST_REDIS_URL`; so does a result whose (host, port, db), read with `redis.connection.parse_url`, matches a redis app URL. Import `settings` above `import main` and set `settings.REDIS_URL = settings.RATE_LIMIT_REDIS_URL = _test_redis_url(...)` first, because the auth and limiter clients bind at import. `redis_cleanup` flushes that one URL. Leave the task broker alone.
+- [ ] **Step 3: Implement `_test_redis_url(url: str, app_urls: list[str]) -> str`** in `conftest.py`: `TEST_REDIS_URL` if set; else rebuild with `urllib.parse` keeping scheme, credentials, host, port and query, path `/15`, dropping any `db` query key. A scheme other than `redis`/`rediss` raises `RuntimeError` naming `TEST_REDIS_URL`; so does a result whose (host, port, db), read with `redis.connection.parse_url`, matches a redis app URL. Import `settings` above `import main` and set `settings.REDIS_URL = settings.RATE_LIMIT_REDIS_URL = _test_redis_url(...)` first, because the auth and limiter clients bind at import. `redis_cleanup` flushes that one URL. Leave the task broker alone. In the header comment, "and CI runs it once per mode" becomes "so run it once per mode".
 - [ ] **Step 4: Run, expect PASS**; full suite both modes.
 - [ ] **Step 5: Docs.** `testing.md`: the suite uses Redis DB 15 of `REDIS_URL` so it never deletes the app's data; set `TEST_REDIS_URL` for a Redis that allows only DB 0, a unix socket, or one whose DB 15 is in use.
 

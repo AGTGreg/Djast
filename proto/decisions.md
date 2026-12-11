@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-023 — A real Dokploy deploy no longer gates v0.2.0 (2026-12-12)
+**Status:** standing
+**Decision:** Milestone Stage D's real Dokploy deploy is dropped. The Dokploy compose file (D1, 543a362) stays in the template as built and checked locally; `v0.2.0` is tagged without a real Dokploy deploy.
+**Why:** The owner decided it on 2026-12-12: Dokploy is not important for now, because it may later be replaced by the owner's own deploy scripts (parked in `proto/IDEAS.md`). The plan's deploy tasks keep their local checks on a scratch production stack. What would change our mind: a project that needs Dokploy before the replacement exists.
+**Alternatives considered:** Deploy on Dokploy now, or after the round-3 fixes (the plan's former assumption A3).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-022 — Every round-3 fix lands before the v0.2.0 tag (2026-12-12)
 **Status:** standing
 **Decision:** All fixes in [djast-fix-plan-round-3.md](docs/djast-fix-plan-round-3.md) ship in `v0.2.0`, in the plan's order; the tag waits for the last of them.

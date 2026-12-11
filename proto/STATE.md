@@ -6,10 +6,9 @@
 
 ## Next
 
-1. Owner: approve the round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`), answering assumptions A1–A3 and the open questions in the private part. No fix starts before that. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
-2. Then the plan's stages 1 and 2, starting with Task 1.1.
-3. Then the owner's real Dokploy deploy of a project generated from `master` (assumption A3: after stage 2, so it carries the plan's deploy changes). The layout changed (DEC-016): the project is the generated folder and the compose file sits at its root.
-4. Then the plan's stage 3, then tag `v0.2.0` (owner's go-ahead; DEC-022: every round-3 fix lands first). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
+1. Owner: approve the round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`), answering assumptions A1–A2 and the questions still open in the private part. No fix starts before that. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
+2. Then the plan's stages 1 and 2, starting with Task 1.1, then its stage 3.
+3. Then tag `v0.2.0` (owner's go-ahead; DEC-022: every round-3 fix lands first). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
 
 ## Goal
 
@@ -26,8 +25,8 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - [x] Stage A: generation, env files, docs, commit timing (A1–A5)
 - [x] Stage B: SQL echo and logged parameters, rate limits with Redis down (B1–B2)
 - [x] Stage C: admin patches, API docs switch, smoke test list (C1–C6)
-- [ ] Stage D: Dokploy compose file, verified by a real Dokploy deploy (D1) — built and checked locally (543a362); real deploy open
-- [ ] All PRs merged and `v0.2.0` tagged — merged 2026-12-07 (#24, 79c48ca); tag open
+- [x] Stage D: Dokploy compose file (D1) — built and checked locally (543a362); the real-deploy check was dropped by the owner 2026-12-12 (DEC-023)
+- [ ] All PRs merged and `v0.2.0` tagged — merged 2026-12-07 (#24, 79c48ca); tag open, after the round-3 fixes (DEC-022)
 
 ## Standing
 
@@ -39,5 +38,4 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Waiting on
 
-- Owner: approval of the round-3 fix plan, assumptions A1–A3, and the open questions in its private part.
-- Owner: the real Dokploy deploy before `v0.2.0`, after the plan's stage 2 merges (assumption A3).
+- Owner: approval of the round-3 fix plan, assumptions A1–A2, and the questions still open in its private part.
