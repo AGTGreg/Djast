@@ -16,6 +16,9 @@ cd blog
 docker compose up --build
 ```
 
+Reusing a folder name you ran before? Run `docker compose down -v` in it before the
+first `up`: it deletes that folder's dev database, whose volume keeps the old password.
+
 API is live at `http://localhost:8001/api/v1`. Docs at `/docs`: `dev.env` sets `API_DOCS_ENABLED=1`; without it the docs are off.
 
 ---

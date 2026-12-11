@@ -49,6 +49,9 @@ cd my-project
 docker compose up --build
 ```
 
+Reusing a folder name you ran before? Run `docker compose down -v` in it before the
+first `up`: it deletes that folder's dev database, whose volume keeps the old password.
+
 ### Update a project
 
 A project records its Djast version in `.copier-answers.yml`. To pull in a

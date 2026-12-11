@@ -18,6 +18,9 @@ cp dev.env.example dev.env
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # run twice: SECRET_KEY, then both passwords
 ```
 
+Reusing a folder name you ran before? Run `docker compose down -v` in it before the
+first `up`: it deletes that folder's dev database, whose volume keeps the old password.
+
 ```bash
 # Start the development server
 docker compose up --build
