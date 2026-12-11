@@ -89,8 +89,8 @@ docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest
 ```
 
 The default test database is in-memory SQLite. Before calling a database change
-done, run against PostgreSQL — teardown deadlocks, stale table shapes and
-foreign-key ordering bugs are invisible on SQLite:
+done, run against PostgreSQL — teardown deadlocks and stale table shapes are
+invisible on SQLite:
 
 ```bash
 # Once: create the test database.

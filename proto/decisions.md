@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-024 — SQLite app and test engines enforce foreign keys; migrations do not (2026-12-12)
+**Status:** standing
+**Decision:** `prepare_sqlite()` (`djast/db/engine.py`) turns on `PRAGMA foreign_keys` and emits `BEGIN` before a savepoint that would otherwise open the transaction. The app engine (`djast/database.py`) and the test engine (`conftest.py`) use it; `build_engine()` does not, so Alembic runs with foreign keys off.
+**Why:** On SQLite the suite and a SQLite dev database accepted orphan rows and ignored `ON DELETE CASCADE`, and a savepoint released first committed its writes, so tests passed that fail on PostgreSQL. Alembic rebuilds a SQLite table by copy, drop and rename; with foreign keys on, the drop would cascade-delete child rows. Would change if Alembic's batch mode stops dropping the old table.
+**Alternatives considered:** Turn it on in `build_engine()` (breaks migrations, above). The SQLAlchemy docs recipe that takes over every `BEGIN` (wider change than the savepoint case needs). Keep skipping foreign-key tests on SQLite.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-023 — A real Dokploy deploy no longer gates v0.2.0 (2026-12-12)
 **Status:** standing
 **Decision:** Milestone Stage D's real Dokploy deploy is dropped. The Dokploy compose file (D1, 543a362) stays in the template as built and checked locally; `v0.2.0` is tagged without a real Dokploy deploy.

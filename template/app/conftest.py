@@ -75,6 +75,7 @@ settings.REDIS_URL = settings.RATE_LIMIT_REDIS_URL = _test_redis_url(
 
 import main  # noqa: E402
 from djast.database import get_async_session  # noqa: E402
+from djast.db.engine import prepare_sqlite  # noqa: E402
 from djast.db.models import Base  # noqa: E402
 
 # Default: in-memory SQLite, one fresh database per test.
@@ -152,7 +153,9 @@ async def db_engine():
     fixtures both managing the schema will fight, and the failure shows up as a
     foreign-key error in an unrelated test.
     """
-    engine = create_async_engine(TEST_DATABASE_URL, echo=False, future=True)
+    engine = prepare_sqlite(
+        create_async_engine(TEST_DATABASE_URL, echo=False, future=True)
+    )
     yield engine
     await engine.dispose()
 

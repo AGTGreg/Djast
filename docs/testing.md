@@ -132,8 +132,8 @@ docker compose exec app sh -c 'TEST_DATABASE_URL="postgresql+asyncpg://$DB_USER:
 The single quotes leave the variables to the container, which reads them from
 `dev.env`. For email mode add `-e AUTH_USER_MODEL_TYPE=email` after `exec`.
 
-Run it before calling a database change done, and in CI. A whole class of bug — teardown deadlocks, stale table shapes,
-foreign-key ordering — is invisible on per-test in-memory SQLite and certain on a
+Run it before calling a database change done, and in CI. A whole class of bug — teardown deadlocks, stale table
+shapes — is invisible on per-test in-memory SQLite and certain on a
 real database.
 
 ---
