@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-11 17:09 — Framework audit: high and medium findings verified; private report written [tags: audit]
+**Done:** Merged duplicate findings and verified every high and medium finding against current code, with the owner's rule that dev-friendly defaults are fine for a framework. The verified report and its open questions stay in the private audit folder outside this public repo (`~/Documents/djast-audit/`). The host rebooted mid-session, so the dev instance was regenerated and migrated once for the checkers.
+**Open state:** Owner's answers to the report's questions pending; no fix plan yet and no fix started. Low and info findings not verified. The dev instance `/tmp/djast-dev/MyProject` is running on port 8001. This log is on local branch `chore/log-pr-42-merge`, not pushed.
+**Commits:** none besides this log
+
 ## 2026-12-11 14:31 — Framework audit: all 13 auditors done; interim report kept privately [tags: audit]
 **Done:** Ran the three remaining find waves and the coverage step of the framework audit; all 13 auditors finished. The raw results and an interim report stay in the private audit folder outside this public repo (`~/Documents/djast-audit/`), unverified. Removed the previous run's leftover Docker containers, volumes, networks and images and the old `myproject_*` dev volumes, then regenerated the dev instance with `make dev`. STATE Next updated: the owner plans to fix verified audit items before tagging `v0.2.0`.
 **Open state:** Duplicate merge and verification not run (owner's go-ahead). The dev instance `/tmp/djast-dev/MyProject` is still running on port 8001 for the audit. Two April volumes (`myproject_app_volume`, `myproject_postgres_data`) left in place: not this stack's. This log is on local branch `chore/log-pr-42-merge`, not pushed.

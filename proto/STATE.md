@@ -9,7 +9,7 @@
 1. Owner: the real Dokploy deploy of a project generated from `master`. The layout changed (DEC-016): the project is the generated folder and the compose file sits at its root.
 2. Then tag `v0.2.0` on `master` (owner's go-ahead). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
    Before tagging, the owner plans to fix the verified audit items they pick: see the private audit handoff (`~/Documents/djast-audit/HANDOFF.md`).
-3. Finish the framework audit (owner request, not a milestone item). All 13 auditors are done (2026-12-11); the duplicate merge and verification wait for the owner's go-ahead. From any session: read `~/Documents/djast-audit/HANDOFF.md` section 0, then run `python3 ~/Documents/djast-audit/continue/audit.py status` for the next step.
+3. Framework audit (owner request): high and medium findings are verified (2026-12-11). Waiting on the owner's answers to the private report's questions, then a fix plan for the owner to approve before any fix. From any session: read `~/Documents/djast-audit/HANDOFF.md` section 0, then run `python3 ~/Documents/djast-audit/continue/audit.py status` for the next step.
 
 ## Goal
 
