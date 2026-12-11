@@ -1,6 +1,6 @@
 # Djast fix plan — round 3 (v0.2.0)
 
-**Date:** 2026-12-12 · **Status:** draft, awaiting the owner's approval. No task starts before it.
+**Date:** 2026-12-12 · **Status:** active. The owner settled every open question on 2026-12-12.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -17,14 +17,13 @@
 **Decided (owner):**
 - Every task in this plan ships in `v0.2.0`, in this order (2026-12-12, DEC-022).
 - No repo CI for now (2026-12-12): Task 1.3 is dropped.
-- The real Dokploy deploy no longer gates `v0.2.0` (2026-12-12, DEC-023). Dokploy may later give way to other deploy scripts.
+- The real Dokploy deploy no longer gates `v0.2.0` (2026-12-12, DEC-023). Dokploy may later give way to other deploy scripts; until then the Dokploy compose and nginx files stay in step with the production files.
+- Tasks 1.4 and 1.5 are fixes, and the low-rated items join this round: Tasks 1.6, 2.4, 2.9, 2.10, 2.26, 2.27, 2.29, 2.30 (2026-12-12).
+- Execution: the main session implements every task itself (superpowers:executing-plans), then one fresh review checks the whole stack (2026-12-12).
 - OAuth callback refusals redirect to the frontend with an error code instead of answering JSON (2026-12-11; Task 1.9, replaces the 400 answers of DEC-017 and DEC-020).
 - A view may commit just before `.kiq()` when the task reads what the view wrote: a documented exception to DEC-010 (2026-12-11; Task 2.17).
 - A setting is added only where two real deployments differ, and some defaults stay development-friendly: Djast is a framework, not an app (2026-12-11).
 
-**Assumptions to confirm (the owner's answers to the report's questions 6 and 7 carried no recommendation, so the plan states one):**
-- A1: Tasks 1.4 (the suite's own Redis database) and 1.5 (SQLite foreign keys and savepoints) are fixes, not docs-only or skipped. Effort S, M. — confirm?
-- A2: The low-rated items join this round as fixes: Tasks 1.6, 2.4, 2.9 (its test-file half), 2.10, 2.26, 2.27 (its image half), 2.29, 2.30. — confirm?
 
 ## Global Constraints
 
@@ -81,7 +80,7 @@
 
 Dropped by the owner on 2026-12-12: no repo CI for now. The test setup's false comment ("CI runs it once per mode") is corrected in Task 1.4, which edits the same file.
 
-### Task 1.4: The test suite uses its own Redis database (assumption A1)
+### Task 1.4: The test suite uses its own Redis database
 
 **Files:** Modify `template/app/conftest.py`, `docs/testing.md`. Create `template/app/djast/tests/test_suite_isolation.py`.
 
@@ -96,7 +95,7 @@ Dropped by the owner on 2026-12-12: no repo CI for now. The test setup's false c
 
 **Existing projects:** port `conftest.py`.
 
-### Task 1.5: SQLite enforces foreign keys and real savepoints (assumption A1)
+### Task 1.5: SQLite enforces foreign keys and real savepoints
 
 **Depends on:** 1.2, 1.4. **Postgres.** **Files:** Modify `template/app/djast/db/engine.py`, `template/app/djast/database.py`, `template/app/conftest.py`, `template/app/admin/tests/test_views.py`, `docs/models.md`, `docs/testing.md`, `template/README.md.jinja`. Create `template/app/djast/tests/test_sqlite.py`.
 
@@ -114,7 +113,7 @@ Dropped by the owner on 2026-12-12: no repo CI for now. The test setup's false c
 
 **Existing projects:** port `engine.py`, `database.py`, `conftest.py`. `PRAGMA foreign_key_check` lists orphan rows already in a SQLite dev database.
 
-### Task 1.6: Auth regression tests (assumption A2)
+### Task 1.6: Auth regression tests
 
 **Files:** Modify `template/app/auth/tests/test_views.py`, `template/app/auth/tests/test_verification.py`, `template/app/djast/tests/test_session_dependency.py`. No runtime change.
 
