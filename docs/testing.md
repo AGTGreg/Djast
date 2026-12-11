@@ -40,8 +40,15 @@ Defined in `app/conftest.py`, available to every test under `app/`:
 | `schema` | function | Creates the whole schema, drops it afterwards |
 | `auth_mode` | session | `"django"` or `"email"` — the mode this process runs under |
 | `redis_lifecycle` | function, autouse | Reconnects the shared Redis client on the current event loop |
-| `redis_cleanup` | function, autouse | Flushes the auth Redis DB and the rate-limit Redis DB before and after each test |
+| `redis_cleanup` | function, autouse | Flushes the suite's Redis DB before and after each test |
 | `auth_client` | function | The app and an `AsyncClient`; yields `(client, mode, db_session)`. Use it for anything that needs an authenticated request |
+
+### The suite has its own Redis database
+
+The suite uses Redis DB 15 of `REDIS_URL` for auth state and rate-limit
+counters, so the flushes never delete the app's data. Set `TEST_REDIS_URL` to a
+free database when your Redis allows only DB 0, is a unix socket, or has DB 15
+in use. The suite refuses to start on a database the app uses.
 
 ### `db_engine` manages no schema — on purpose
 

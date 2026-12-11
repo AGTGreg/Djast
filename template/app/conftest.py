@@ -6,7 +6,7 @@ any setup. See Djast's testing docs (linked from README.md).
 
 ``AUTH_USER_MODEL_TYPE`` is a build-time choice, not a per-test one: the ``User``
 model's shape is fixed when ``auth.models`` is imported. The suite therefore runs
-under whichever mode the environment sets, and CI runs it once per mode::
+under whichever mode the environment sets, so run it once per mode::
 
     AUTH_USER_MODEL_TYPE=django pytest
     AUTH_USER_MODEL_TYPE=email  pytest
@@ -17,17 +17,65 @@ global: it unmaps *every* model in the process, including the application's, and
 nothing restores them. See auth/tests/test_model_isolation.py.
 """
 import os
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import pytest
 import pytest_asyncio
 import redis.asyncio as redis
 from httpx import ASGITransport, AsyncClient
+from redis.connection import parse_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import main
-from djast.database import get_async_session
-from djast.db.models import Base
 from djast.settings import settings
+
+_REDIS_SCHEMES = ("redis", "rediss")
+
+
+def _redis_location(url: str) -> tuple:
+    """(host, port, db) a Redis URL points at."""
+    kwargs = parse_url(url)
+    return kwargs.get("host"), kwargs.get("port", 6379), kwargs.get("db", 0)
+
+
+def _test_redis_url(url: str, app_urls: list[str]) -> str:
+    """The Redis URL the suite uses: ``TEST_REDIS_URL``, else DB 15 of ``url``.
+
+    The suite flushes its database before and after every test, so it must
+    never share one with the app. Raises if the result is one of ``app_urls``.
+    """
+    test_url = os.getenv("TEST_REDIS_URL")
+    if not test_url:
+        parts = urlsplit(url)
+        if parts.scheme not in _REDIS_SCHEMES:
+            raise RuntimeError(
+                f"Cannot pick a test database from a {parts.scheme}:// Redis "
+                "URL; set TEST_REDIS_URL."
+            )
+        query = urlencode(
+            [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "db"]
+        )
+        test_url = urlunsplit((parts.scheme, parts.netloc, "/15", query, parts.fragment))
+    location = _redis_location(test_url)
+    for app_url in app_urls:
+        if urlsplit(app_url).scheme in _REDIS_SCHEMES and _redis_location(app_url) == location:
+            raise RuntimeError(
+                f"The test Redis database {test_url} is one the app uses "
+                f"({app_url}); set TEST_REDIS_URL to a free one."
+            )
+    return test_url
+
+
+# Before importing the app: the auth and rate-limit Redis clients bind to these
+# URLs at import. The task broker is left alone.
+settings.REDIS_URL = settings.RATE_LIMIT_REDIS_URL = _test_redis_url(
+    settings.REDIS_URL,
+    [settings.REDIS_URL, settings.RATE_LIMIT_REDIS_URL,
+     settings.TASKIQ_BROKER_URL, settings.TASKIQ_RESULT_BACKEND_URL],
+)
+
+import main  # noqa: E402
+from djast.database import get_async_session  # noqa: E402
+from djast.db.models import Base  # noqa: E402
 
 # Default: in-memory SQLite, one fresh database per test.
 # Point TEST_DATABASE_URL at the compose Postgres to run the suite against the
@@ -50,29 +98,23 @@ def auth_mode() -> str:
 
 @pytest_asyncio.fixture(scope="function", autouse=True)
 async def redis_cleanup():
-    """Flush the Redis DBs the app uses, before and after each test.
+    """Flush the suite's Redis DB before and after each test.
 
-    Auth endpoints use DB 1 (``REDIS_URL``) for token blacklisting, OAuth state,
-    email cooldowns and login lockouts. SlowAPI uses DB 2
-    (``RATE_LIMIT_REDIS_URL``) for rate-limit counters. Both must be flushed to
-    prevent state leaking between tests.
+    Auth state (token blacklist, OAuth state, email cooldowns, login lockouts)
+    and SlowAPI's rate-limit counters share the one test database set above,
+    so a single flush keeps state from leaking between tests.
     """
-    clients = [
-        redis.from_url(url, encoding="utf-8", decode_responses=True)
-        for url in (settings.REDIS_URL, settings.RATE_LIMIT_REDIS_URL)
-    ]
-    for client in clients:
-        await client.flushdb()
+    client = redis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
+    await client.flushdb()
     try:
         yield
     finally:
-        for client in clients:
-            await client.flushdb()
-            close = getattr(client, "aclose", None)
-            if callable(close):
-                await close()
-            else:
-                await client.close()
+        await client.flushdb()
+        close = getattr(client, "aclose", None)
+        if callable(close):
+            await close()
+        else:
+            await client.close()
 
 
 @pytest_asyncio.fixture(scope="function", autouse=True)
