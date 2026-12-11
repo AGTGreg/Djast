@@ -75,6 +75,11 @@ python manage.py makemigrations           # Auto-generate with default message
 python manage.py makemigrations "add foo"  # Custom migration message
 ```
 
+`makemigrations` asks before it rewrites a drop-and-add as a rename and before it
+keeps a migration that drops a table or column. With no input to read it deletes
+the new migration and exits with an error. For a scripted run, pipe the answers:
+`printf 'y\n' | docker compose exec -T app python manage.py makemigrations`.
+
 **Applying migrations:**
 
 ```bash
