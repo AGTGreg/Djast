@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 02:30 — Round-3 Task 1.4: the test suite uses its own Redis database [tags: core]
+**Done:** `template/app/conftest.py`: `_test_redis_url()` points `REDIS_URL` and `RATE_LIMIT_REDIS_URL` at DB 15 (or `TEST_REDIS_URL`) before `import main`, refuses an app database, and `redis_cleanup` flushes that one URL; header comment no longer names CI (from dropped Task 1.3). New `djast/tests/test_suite_isolation.py` (3 tests, failed first). `docs/testing.md`: new subsection. Suite green in both modes (386 and 381 passed); keys in the dev stack's DB 1 and 2 survive a run.
+**Open state:** Branch `fix/test-redis-db` (stacked on `docs/postgres-test-commands`) is local, not pushed.
+**Commits:** 512e3f7
+
 ## 2026-12-12 02:00 — Round-3 Task 1.2: Postgres test commands, stale testing docs [tags: docs]
 **Done:** `docs/testing.md` and `template/README.md.jinja`: the Postgres test commands run inside the container (single quotes), plus an email-mode note; `testing.md` also fixes `new_user_payload(mode, password=...)`, drops the in-memory broker claim and the items URLs' trailing slash. `docs/taskiq.md`, `docs/conventions.md`: drop `InMemoryBroker`/`_reset_broker`; tests keep the `TASKIQ_BROKER_URL` broker. Checked in a scratch project: the old commands fail, the documented ones create `test_db` and the suite passes in both modes.
 **Open state:** Branch `docs/postgres-test-commands` (stacked on `fix/make-dev-removes-old-volumes`) is local, not pushed.
