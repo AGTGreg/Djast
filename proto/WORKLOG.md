@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 05:30 — Round-3 Task 1.9: OAuth callback refusals redirect with an error code [tags: auth]
+**Done:** `template/app/auth/exceptions.py` (`OAuthError.code`, `.link`), `auth/utils/oauth.py` (a fixed code per refusal; `handle_callback` takes `error`, optional `code`/`state`, logs only RFC 6749 codes), `auth/views.py` (refusal → 302 to the login or link page with `?error=&provider=`). `auth/tests/test_oauth.py`: 14 refusal tests converted, 4 new (failed first). `docs/auth.md` (Callback errors table, JS snippet), `docs/security.md`. DEC-025; DEC-017 and DEC-020 Status updated. Suite green in both modes.
+**Open state:** Branch `fix/oauth-callback-error-redirects` (stacked on `fix/admin-attribute-names-single-pk`) is local, not pushed. A generated project's frontend must read `?error=` at both redirect URLs (release note).
+**Commits:** 2e29256
+
 ## 2026-12-12 04:45 — Round-3 Task 1.8: admin attribute names, single primary key [tags: admin, core]
 **Done:** `template/app/djast/db/models.py` `columns_meta()` names columns by attribute (exclude matches either name); `admin/utils/registry.py` `_get_pk_names()` returns attribute names and `_register_entry()` refuses a composite primary key. New `admin/tests/test_renamed_columns.py` and a composite-key test in `test_registry.py` (failed first). `docs/admin.md` updated. Suite green in both modes.
 **Open state:** Branch `fix/admin-attribute-names-single-pk` (stacked on `fix/makemigrations-prompts-and-rename-rewrite`) is local, not pushed.
