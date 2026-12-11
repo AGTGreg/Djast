@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-11 10:39 — ProtoFramework updated to v2.1.0 [tags: workspace]
+**Done:** Owner ran proto-update. AGENTS.md: 8 blocks swapped to @2.1.0, `externals-protocol` added at the end, `mirrors-lifecycle` and `connections-protocol` removed (their rules now in `proto/rules/`); text outside the markers unchanged. Added `proto/bin/` (check, start, close), `proto/hooks/pre-commit`, `proto/rules/`; `proto/VERSION` = 2.1.0. Opt-ins, both asked: commit-check on (`core.hooksPath proto/hooks`, local git config only), claude-hooks on (`.claude/settings.json`, committed).
+**Open state:** Branch `chore/proto-update-2.1.0`, cut from `chore/log-pr-40-merge` and carrying its three log commits, is not pushed; no PR. The headers of the `proto/` data files still name the old AGENTS.md section titles (owner's cleanup).
+**Focus:** Owner request; not a milestone item.
+**Commits:** f97d24a
+
 ## 2026-12-09 11:50 — Audit can continue from a fresh session [tags: audit]
 **Done:** Owner asked that the audit be resumable without this session. Outside the repo, in `~/Documents/djast-audit/continue/`: the audit workflow split into stages, a helper that keeps the audit state in files and prints the next step, and a dry run of every stage (passes). A zero-agent test run through the Workflow tool confirmed a fresh session can launch it from its scratchpad. `HANDOFF.md` now opens with the steps for a fresh session. STATE Next item 3 points there.
 **Open state:** Audit about one-sixth done; no report; findings unverified. Leftover `djastaudit-*` Docker stacks still running. Docker network pools on this host are full (owner's call; see the handoff). Logs on local branch `chore/log-pr-40-merge`, not pushed.

@@ -2,7 +2,7 @@
 
 > Protocol: `AGENTS.md` → "STATE.md protocol". One screen, rewritten in place — history lives in [WORKLOG.md](WORKLOG.md), reasoning in [decisions.md](decisions.md).
 
-**As of:** 2026-12-09
+**As of:** 2026-12-11
 
 ## Next
 
