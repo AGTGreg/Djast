@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 04:45 — Round-3 Task 1.8: admin attribute names, single primary key [tags: admin, core]
+**Done:** `template/app/djast/db/models.py` `columns_meta()` names columns by attribute (exclude matches either name); `admin/utils/registry.py` `_get_pk_names()` returns attribute names and `_register_entry()` refuses a composite primary key. New `admin/tests/test_renamed_columns.py` and a composite-key test in `test_registry.py` (failed first). `docs/admin.md` updated. Suite green in both modes.
+**Open state:** Branch `fix/admin-attribute-names-single-pk` (stacked on `fix/makemigrations-prompts-and-rename-rewrite`) is local, not pushed.
+**Commits:** 034078c
+
 ## 2026-12-12 04:15 — Round-3 Task 1.7: makemigrations prompts and rename rewrite [tags: core]
 **Done:** `template/app/djast/commands/makemigrations.py`: `_ask()` for all prompts (no input → delete the new migration, exit 1); `run()` reviews the file `command.revision()` returns, deletes it on any interruption; table-rename rewrite compiles; byte-to-character columns. New `djast/tests/test_makemigrations.py` (13 tests, failed first). `docs/conventions.md`: scripted runs. Manual: drop-column with no stdin exits 1 and leaves no file; a model rename migrates, downgrades and re-migrates on Postgres and SQLite.
 **Open state:** Branch `fix/makemigrations-prompts-and-rename-rewrite` (stacked on `test/auth-regressions`) is local, not pushed.
