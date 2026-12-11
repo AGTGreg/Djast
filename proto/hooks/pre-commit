@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs only when the owner switched it on: git config core.hooksPath proto/hooks
+# Checks what this commit stages under proto/ and AGENTS.md; other commits pass untouched.
+exec sh proto/bin/check --staged

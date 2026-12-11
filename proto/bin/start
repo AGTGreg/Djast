@@ -1,0 +1,45 @@
+#!/bin/sh
+# proto start: the session-start read in one bounded command.
+#   sh proto/bin/start          run it yourself at session start, and again after compaction
+#   sh proto/bin/start --hook   the same, run by a harness session hook (reads the hook's JSON on stdin)
+# It also notes the commit the session starts from, so proto/bin/close can tell what this session did.
+cd "$(dirname "$0")/../.." || exit 2
+
+source=startup
+if [ "${1-}" = --hook ]; then
+  source=$(cat | sed -n 's/.*"source" *: *"\([a-z]*\)".*/\1/p')
+  echo "(Shown by the proto session hook: this is the session-start read; don't run proto/bin/start again.)"
+fi
+
+if git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+  base=$(git rev-parse --git-path proto-session-base)
+  case $source in
+    compact | resume) [ -s "$base" ] || git rev-parse HEAD > "$base" ;;  # same session: keep its start
+    *) git rev-parse HEAD > "$base" ;;
+  esac
+fi
+
+for f in proto/STATE.md proto/memory/MEMORY.md; do
+  [ -f "$f" ] && { echo "==> $f <=="; cat "$f"; echo; }
+done
+if [ -f proto/WORKLOG.md ]; then
+  echo "==> proto/WORKLOG.md (top entry) <=="
+  awk '!p { if ($0 == "---") p = 1; next } /^## / { n++ } n == 1 && c++ < 20' proto/WORKLOG.md
+  echo
+fi
+for f in proto/context/*.md; do
+  [ -f "$f" ] && { echo "==> $f (stamp) <=="; head -n 4 "$f"; echo; }
+done
+
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  if [ "$(git config core.hooksPath)" = proto/hooks ]; then
+    echo "Commit check: on. Git runs proto/bin/check on every commit."
+  else
+    echo "Commit check: off. Run sh proto/bin/check before every commit that touches proto/ or AGENTS.md."
+  fi
+fi
+if ! out=$(sh proto/bin/check 2>&1); then
+  echo "==> proto/bin/check found problems in the record: fix them first <=="
+  printf '%s\n' "$out" | sed '$d'
+fi
+echo "Before ending the session: run sh proto/bin/close and fix what it lists."

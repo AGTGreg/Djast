@@ -2,54 +2,41 @@
 
 FastAPI for Django developers: an open-source web framework, distributed as a Copier template.
 
-<!-- proto:begin orient@1.10.0 -->
-## Orient yourself (the read ladder)
+<!-- proto:begin orient@2.1.0 -->
+## Start here
 
-**Sub-agents skip all protocols.** A sub-agent dispatched for a specific task ignores this file's protocols: do the task from the context in your prompt, report back, write nothing to `proto/`, commit nothing. The main session is the sole scribe of the record — sub-agent results are logged by the session that dispatched them.
+`proto/` is this project's record: where it stands (`proto/STATE.md`), what happened (`proto/WORKLOG.md`), why (`proto/decisions.md`), durable facts (`proto/memory/`). One session writes it at a time; a second session stays read-only or works in its own git worktree. A sub-agent never writes `proto/` or commits — it reports to the session that sent it.
 
-The `proto/` directory is the project's operational record. One session writes it at a time — a second concurrent session stays read-only or works in its own git worktree (git then surfaces conflicts instead of silently losing them).
+**At session start, and again after the conversation was compacted:** run `sh proto/bin/start` (no shell → read `proto/STATE.md`, `proto/memory/MEMORY.md` and the top entry of `proto/WORKLOG.md`). If a session hook already showed its output, don't run it again.
 
-**Session start — one command** (no shell available → read the same files with the same line limits):
-
-```bash
-cat proto/STATE.md proto/memory/MEMORY.md && head -n 20 proto/WORKLOG.md && head -n 4 proto/context/*.md 2>/dev/null
-```
-
-The limits are guaranteed by the protocol caps (STATE ≤ ~60 lines, memory index ≤ 25 lines, worklog entries ≤ 12 lines, context stamps on lines 1-3). If the top worklog entry looks truncated (no **Commits:** line), read the file.
-
-**Escalate — read more exactly when a trigger fires, never before:**
+**Read more only when a trigger fires:**
 
 | Trigger | Read |
 |---|---|
-| About to modify anything, or answering from current project state | The top entry's Open state; `proto/mirrors/register.md` if it exists |
-| Resuming an existing workstream | `grep -n "<tag>" proto/WORKLOG.md proto/archives/worklog-*.md`, then the matching entries in full |
-| A context snapshot bears on the task | That file in full; a stale or contradicted stamp → refresh it as part of your work |
-| A memory index line is relevant to the task | That fact file |
-| Deeper background (clients, strategy, other projects) | The knowledge sources in `proto/connections.md` |
+| About to change anything | The top worklog entry's Open state; `proto/mirrors/register.md` if it exists |
+| Resuming older work | `grep -n "<tag>" proto/WORKLOG.md proto/archives/worklog-*.md`, then those entries |
+| A memory index line bears on the task | That fact file |
+| A file in `proto/context/` bears on the task | That file; refresh it if stale or contradicted |
+| Every Milestone item is checked | `proto/rules/milestones.md` |
+| A file passes its cap, or `proto/bin/check` reports one | `proto/rules/caps.md` |
+| Unsure where something belongs | `proto/rules/map.md` |
 <!-- proto:end orient -->
 
-<!-- proto:begin state-protocol@1.5.0 -->
-## STATE.md protocol (the position file)
+<!-- proto:begin state-protocol@2.1.0 -->
+## STATE.md (where we stand)
 
-`proto/STATE.md` answers, on one screen, "where does this project stand and what do I do first."
+`proto/STATE.md` answers on one screen: where the project stands and what to do first. Rewrite it in place; it stays under 60 lines (narrative → worklog, reasons → decisions, facts → memory).
 
-- **Rewrite in place — it never grows.** Narrative belongs in `proto/WORKLOG.md`, reasoning in `proto/decisions.md`, durable facts in `proto/memory/`. Overflow past ~60 lines means something belongs elsewhere.
-- The **Milestone** section is the current stage's finish line: 3-7 must-land items, checked off as they land. Nothing optional lives there.
-- **Focus rule — before starting any task, check it against the Milestone.** For work the agent proposes or infers: if it doesn't advance a milestone item, say so and propose parking it in `proto/IDEAS.md`; proceed only on the owner's explicit "do it anyway". A direct owner instruction is its own authorization — state the milestone impact in one line and proceed.
-- All milestone items checked → propose the stage transition to the owner: a draft of the next Milestone, the Roadmap position update, and the `proto/IDEAS.md` sweep (per idea: promote or delete — owner decides). Update STATE only after the owner confirms.
-- Refresh STATE before ending any session that moved the project (see the session-close checklist).
-- Honour the roadmap position: don't start later-stage work without the owner's explicit go-ahead.
-- A stale `STATE.md` is a bug — correcting it precedes all other work.
+- **Milestone** = the current stage's 3-7 must-land items. Check each off (`- [x]`) as it lands.
+- **Focus rule:** before any task, check it against the Milestone. Work you propose that doesn't advance it → say so, offer to park it in `proto/IDEAS.md`, and proceed only on the owner's "do it anyway". A direct owner instruction is its own go-ahead: state its milestone impact in one line and proceed.
+- Don't start later-stage work (Roadmap position) without the owner's go-ahead.
+- A wrong STATE is a bug: fix it before other work.
 <!-- proto:end state-protocol -->
 
-<!-- proto:begin ideas-protocol@1.8.0 -->
-## IDEAS.md protocol (the parking lot)
+<!-- proto:begin ideas-protocol@2.1.0 -->
+## IDEAS.md (the parking lot)
 
-- An idea that surfaces mid-task and is out of scope → add a 2-4 line entry to `proto/IDEAS.md` and keep working. Capture must stay this cheap, or it won't happen.
-- Entry format: `## <the idea, one line> (YYYY-MM-DD)` plus 1-2 lines — why parked, where it came from (worklog date / `DEC-###`).
-- Curated, not append-only: every entry is eventually **promoted** (into the Milestone or the task tracker — then deleted here) or **rejected** (deleted, one-line worklog note).
-- Reviewed at every milestone completion — not every session. Parked ideas resurface when re-planning, not as daily noise.
-- The sweep is a proposal: the agent recommends promote/reject per idea; the owner decides.
+An idea that is out of scope right now → add `## <the idea, one line> (YYYY-MM-DD)` plus 1-2 lines (why parked, where it came from) to `proto/IDEAS.md`, and keep working. Ideas are reviewed when the Milestone completes, not every session.
 <!-- proto:end ideas-protocol -->
 
 <!-- proto:begin plain-language@1.11.0 -->
@@ -117,51 +104,26 @@ Project data, not protocol — proto-update never touches this section.
 - `docs` — `README.md`, `quickstart.md`, `docs/`
 - `audit` — framework-wide audits and their follow-up (results stay outside this public repo)
 
-<!-- proto:begin worklog-protocol@1.10.0 -->
-## WORKLOG.md protocol (deterministic — follow exactly)
+<!-- proto:begin worklog-protocol@2.1.0 -->
+## WORKLOG.md (the session handoff)
 
-`proto/WORKLOG.md` is the session-handoff journal. Newest entry first, directly under the `---` marker.
-
-**READ:** per the orient ladder — the top entry at session start, tag-grep (`proto/WORKLOG.md` + `proto/archives/worklog-*.md`) when resuming a workstream. Never rely on the top entry alone when resuming older work.
-
-**WRITE — append an entry at each of these moments, no exceptions:**
-1. A unit of work is committed (one entry per commit or coherent commit group).
-2. Work stops half-finished — blocked, deferred, or session ending mid-task.
-3. A session ends after doing anything beyond reading.
-Pure Q&A/reading sessions write nothing.
-
-**Entry format (exact):**
+Newest entry first, directly under the `---` line. Write an entry when a unit of work is committed, when work stops half-finished, and before ending any session that did more than read. Exact format, at most 12 lines:
 
 ```markdown
-## YYYY-MM-DD HH:MM — <topic, one line> [tags: <task-ids and slugs>]
-**Done:** what changed, with file paths.
-**Open state:** half-finished / pending / awaiting-someone items. "None" if clean.
+## YYYY-MM-DD HH:MM — <topic, one line> [tags: <slugs from "Worklog tags", or #123 tracker ids>]
+**Done:** what changed, with file paths; name any DEC-### it enacts or contradicts.
+**Open state:** half-finished, pending, unverified or not-yet-deployed items. "None" if clean.
 **Focus:** <only when the session did NOT advance the Milestone — one line on why>
 **Commits:** <short hashes, or "none">
 ```
 
-Timestamps are local time. The next action lives in `proto/STATE.md` → Next, not here — entries record what happened, STATE points forward.
-
-- Tags: task-tracker IDs (`#123`, if the project has a tracker) plus slugs from the fixed list in this file's "Worklog tags" section (outside the proto blocks — it is project data, not protocol). Add a new slug only when a new workstream is born, and add it to that section in the same commit.
-- Name any decision an entry enacts, informs, or contradicts by its `DEC-###` number.
-- Max 12 lines per entry. Details belong in commit messages and files, not the worklog.
-- **Open state MUST name any mirror in `proto/mirrors/` edited but not yet deployed to the live system, and any change not yet verified.** That is the single most important line in the file.
-
-**ROTATION — hard cap 500 lines:**
-- After appending, run `wc -l proto/WORKLOG.md`. If > 500: cut the oldest entries (keep at least the 10 newest) into `proto/archives/worklog-YYYY-MM.md` (append if the month's file exists), so WORKLOG.md drops under 300 lines. Do it in the same commit as the entry that breached the cap.
-- Archived entries keep their exact format — the grep in READ covers `proto/archives/` so nothing becomes unsearchable.
+Local time. Past entries never change; correct one with a new entry. The next action goes in STATE → Next, not here. A new workstream → add its slug to "Worklog tags" in the same commit.
 <!-- proto:end worklog-protocol -->
 
-<!-- proto:begin decisions-protocol@1.8.0 -->
-## Decisions protocol (proto/decisions.md)
+<!-- proto:begin decisions-protocol@2.1.0 -->
+## Decisions (proto/decisions.md)
 
-Record of meaningful decisions and why — capture the *why*, not just the *what*. Newest entry first, directly under the `---` marker, same order as the worklog.
-
-- Every entry takes the next free `DEC-###` number. Numbers are permanent and survive rotation — find the highest with `grep -h "^## DEC-" proto/decisions.md proto/archives/decisions-*.md | sort -V | tail -1`.
-- Past entries are frozen, with two exceptions: the **Status** line (when a decision is later replaced or withdrawn) and the **Looking back** line (filled once the real-world result is known). A change of mind is a fresh entry naming the one it replaces.
-- Rotation: same scheme as the worklog — a new entry pushes the file past 500 lines → move the oldest entries (bottom of the file; keep at least the 10 newest) into `proto/archives/decisions-YYYY-MM.md`, in the same commit.
-
-**Entry format (exact):**
+Record each meaningful decision and its why. Newest entry first, directly under the `---` line. Take the next free number (`grep -h "^## DEC-" proto/decisions.md proto/archives/decisions-*.md | sort -V | tail -1`, plus one); numbers are never reused. Past entries are frozen except **Status** and **Looking back**; a change of mind is a new entry naming the one it replaces. Exact format:
 
 ```markdown
 ## DEC-001 — Short title (YYYY-MM-DD)
@@ -174,92 +136,35 @@ Record of meaningful decisions and why — capture the *why*, not just the *what
 ```
 <!-- proto:end decisions-protocol -->
 
-<!-- proto:begin memory-protocol@1.10.0 -->
-## Repo-local memory protocol (deterministic — follow exactly)
+<!-- proto:begin memory-protocol@2.1.0 -->
+## Memory (proto/memory/)
 
-Durable facts live in `proto/memory/` **inside this repo** — never in the global `~/.claude` auto-memory (it must stay empty of this project's content).
+Durable facts live in `proto/memory/` in this repo, never in a harness's global memory. `proto/memory/MEMORY.md` is the index: one `- [name](name.md) — description` line per fact, at most 25, each written so the line alone tells a reader whether to open the file.
 
-**READ:**
-- At session start (orient ladder, session-start command): `proto/memory/MEMORY.md` in full — it is the index, one line per fact.
-- Read a fact file's body only when its index line is relevant to the current task. Write index lines so that this decision is makeable from the line alone.
-
-**WRITE — a fact qualifies only if ALL three are yes:**
-1. Will it matter in a future session? (Session narrative → `proto/WORKLOG.md`; one-off details → commit message.)
-2. Is it NOT already derivable from repo files, git history, or the knowledge sources in `proto/connections.md`? (No duplication — the repo documents itself.)
-3. Is it stable? (State that changes week-to-week → `proto/STATE.md`, `proto/context/`, or the worklog, not memory.)
-
-**WRITE — triggers, all in the same commit as the related work:**
-1. New qualifying fact learned (an instruction from the owner, a discovered constraint, a gotcha that cost time) → **first grep the index for an existing fact covering it**; update that file if found, else create a new one + index line.
-2. A fact changed → update the fact file (never a second file on the same subject).
-3. A fact invalidated → delete the file AND its index line.
-
-**Fact-file format (exact):**
-- Filename = kebab-case slug, same as frontmatter `name`.
-- Frontmatter: `name`, `description` (one line, carries the read/skip decision), `metadata.type`: `project` | `feedback` | `reference`.
-- Body ≤ 20 lines, ends with a `**How to apply:**` line; cross-link related facts with `[[name]]`.
-
-**CAP:** index ≤ 25 fact lines. When exceeded: merge overlapping facts (types `project`/`feedback` first), delete anything failing the qualification test today, same commit. Memory is a working set, not an archive — history lives in git.
+- A fact qualifies only if it will matter in a future session, isn't derivable from the repo or git history, and is stable (week-to-week state goes in STATE or the worklog).
+- Before adding one, grep the index and update the existing fact instead of adding a second. Changed → update the file; no longer true → delete the file and its index line. Same commit as the related work.
+- Fact file `proto/memory/<name>.md`: frontmatter `name: <name>`, `description: <one line>`, `metadata:` then `  type: project | feedback | reference`; a body of at most 20 lines ending with a `**How to apply:**` line.
 <!-- proto:end memory-protocol -->
 
-<!-- proto:begin mirrors-lifecycle@1.4.0 -->
-## Mirrors protocol (artifacts living in external systems)
 
-`proto/mirrors/` holds the latest known copies of artifacts whose live version exists in an external system this repo cannot see or deploy to (cloud routine prompts, hosted agent configs, third-party workflow definitions).
 
-The directory is created on demand: when the project's first such artifact appears, create `proto/mirrors/` with the artifact's file plus a `register.md` table (Mirror file | Live system | Deployed by | Verified) and keep the table current.
+<!-- proto:begin session-close-checklist@2.1.0 -->
+## Before ending a session
 
-Lifecycle of a change — follow exactly:
-1. Edit the mirror file in `proto/mirrors/` (and any affected `proto/context/` summary).
-2. Commit + WORKLOG entry with **Open state: "edited, NOT deployed to live system yet"**.
-3. A human deploys it to the live system (paste, upload, configure).
-4. The change is verified live (dry-run or first real run observed).
-5. WORKLOG entry closing the open state.
+Run `sh proto/bin/close` and fix everything it lists. It can't judge content, so also confirm:
 
-Never claim a mirrored change is "deployed" — only "edited" until steps 3–4 are confirmed. If live behaviour contradicts a mirror file, the live version has drifted: get the current live version and re-sync the mirror before editing anything.
-<!-- proto:end mirrors-lifecycle -->
-
-<!-- proto:begin connections-protocol@1.8.0 -->
-## Connections protocol (proto/connections.md)
-
-Registry of the systems reachable from this workspace — task trackers, knowledge bases, APIs, servers.
-
-- **Mechanism** column values: `mcp` (MCP server) · `script` (code hitting an API) · `cli` (authenticated CLI) · `export` (dump pipeline) · `not yet connected`.
-- **Verified** = the date the connection was last confirmed working. Stamp it whenever you rely on a row; a row without a recent date is a claim, not a fact.
-- Record credential *locations*, never values.
-<!-- proto:end connections-protocol -->
-
-<!-- proto:begin session-close-checklist@1.7.0 -->
-## Before ending a session (checklist)
-
-1. WORKLOG entry appended (with a **Focus:** line if the session didn't advance the Milestone)? Required if anything beyond reading happened.
-2. `proto/STATE.md` still true? If the position moved → rewrite it (Next, Milestone checkboxes, Standing, Waiting on, As-of date).
-3. Record kept? New decisions → `DEC-###` entries; results now known → "Looking back" filled; out-of-scope ideas → `proto/IDEAS.md`; durable facts → `proto/memory/` (qualification test).
-4. Externals flagged? Any `proto/mirrors/` edit pending deployment named in Open state; any stale `proto/context/` snapshot refreshed or flagged.
-5. Everything committed? No orphan changes in the tree.
+1. A worklog entry covers this session (with a **Focus:** line if it didn't advance the Milestone), if anything beyond reading happened.
+2. `proto/STATE.md` is still true: Next, Milestone checkboxes, Standing, Waiting on, As of.
+3. New decisions → DEC entries; outcomes now known → Looking back; out-of-scope ideas → `proto/IDEAS.md`; durable facts → `proto/memory/`.
+4. Edits not yet deployed to an external system are named in Open state.
+5. Everything is committed.
 <!-- proto:end session-close-checklist -->
 
-<!-- proto:begin change-discipline@2.0.0 -->
-## The map: what each file holds and how it changes
+<!-- proto:begin change-discipline@2.1.0 -->
+## Keeping the record sound
 
-Everything below sits inside `proto/` — the project's operational record, separated from the codebase at the root. Only two files live at the root: `AGENTS.md` (this file — the rules of operation, read natively by AGENTS.md-aware harnesses) and `CLAUDE.md` (a shim holding the import `@AGENTS.md`, which Claude Code expands).
-
-**Ownership rule:** the proto blocks in this file (`<!-- proto:begin … -->` … `<!-- proto:end … -->`) are framework-owned — never edit inside the markers; proto-update replaces block interiors wholesale. Project customizations live outside the markers, and on any conflict the text outside the markers wins.
-
-| Path | Holds | How it changes |
-|---|---|---|
-| `AGENTS.md` | Rules of operation only — including how to build/test/run the project | All other project knowledge belongs in `proto/`, never here |
-| `CLAUDE.md` | Shim: the relative import `@AGENTS.md`, nothing else | Framework-owned; Claude Code expands the import. Never holds content of its own |
-| `proto/STATE.md` | One-screen position: Next / Goal / Roadmap / Milestone / Standing / Waiting on | Rewrite in place. Never grows, never archives |
-| `proto/IDEAS.md` | Parked out-of-scope ideas | Curate: park cheaply, delete on promote/reject. Swept at milestone completion |
-| `proto/WORKLOG.md` | Session-handoff journal | Newest-first. Past entries immutable — correct via a new entry. Rotates into monthly archives at the 500-line cap |
-| `proto/memory/` | Durable repo facts + `MEMORY.md` index | Curate: update, merge, or delete fact files. Index capped at 25 lines |
-| `proto/decisions.md` | Numbered decision record (`DEC-###`) | Newest-first, like the worklog. Later edits only **Status** and **Looking back**. Numbers never recycled. Rotates like the worklog |
-| `proto/connections.md` | Registry of systems reachable from this workspace | Edit rows in place; stamp the Verified date whenever you confirm one |
-| `proto/context/` | Project state snapshots (stamped with date + source) | Replace wholesale; re-stamp date + source |
-| `proto/mirrors/` | Copies of externally-living artifacts + `register.md` | Created with the first mirror; sync per the mirrors lifecycle |
-| `proto/docs/` | Long-form working documents (if the module is installed) | Add per the working-docs rules; mark superseded, never delete |
-| `proto/archives/` | Rotated worklog and decision entries | Write-once; only rotation adds files here |
-| `proto/VERSION` | The ProtoFramework version this workspace was initialized with | Only proto-init / proto-update touch it |
+- The `proto:begin` … `proto:end` blocks in this file are framework-owned: never edit inside them (proto-update replaces them). Project text outside the markers wins on any conflict. `proto/bin/`, `proto/hooks/` and `proto/rules/` are framework-owned too.
+- `sh proto/bin/check` must pass before every commit that touches `proto/` or this file. When the owner switched on the commit hook it runs by itself; otherwise run it. Fix what it reports — never commit with `--no-verify`.
 <!-- proto:end change-discipline -->
 
 ## Convention pointers
@@ -275,3 +180,10 @@ Shared conventions (task rules, team maps, org context) live in external systems
 - The **owner** is the human running this project — wherever a protocol says "the owner decides", it means them.
 - Direct, concise, no fluff. Lead with what needs action.
 - When a decision is made, log it in `proto/decisions.md`.
+
+<!-- proto:begin externals-protocol@2.1.0 -->
+## Things that live outside this repo
+
+- **Mirrors.** Anything whose live version runs in an external system (an email template in a mail service, a hosted agent's prompt, a cloud workflow) is kept as a copy in `proto/mirrors/` and listed in `proto/mirrors/register.md`, never elsewhere in the repo. A change to it is "edited, NOT deployed" (say so in the worklog's Open state) until a human deploys it and it is verified. Before creating or changing a mirror, read `proto/rules/mirrors.md`.
+- **Connections.** Every external system this workspace reaches (task tracker, file share, API, server) gets a row in `proto/connections.md`, with where its credential lives and never the credential itself. Before adding, using or verifying a row, read `proto/rules/connections.md`.
+<!-- proto:end externals-protocol -->

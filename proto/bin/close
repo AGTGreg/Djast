@@ -1,0 +1,57 @@
+#!/bin/sh
+# proto close: lists what the session-close checklist still needs. Fix what it lists.
+#   sh proto/bin/close          exits 0 when nothing is missing, 1 otherwise
+#   sh proto/bin/close --hook   a harness Stop hook. When something is missing it prints the list to
+#                               stderr and exits 2, so the agent keeps working; it does this at most
+#                               once in a row (the harness sets "stop_hook_active" on the retry).
+# "This session" = commits since the one proto/bin/start noted; without that note, today's date.
+cd "$(dirname "$0")/../.." || exit 2
+
+hook=0
+if [ "${1-}" = --hook ]; then
+  hook=1
+  cat | grep -q '"stop_hook_active" *: *true' && exit 0
+fi
+
+items=""
+say() { items="$items
+- $1"; }
+today=$(date +%Y-%m-%d)
+asof=$(sed -n 's/^\*\*As of:\*\* *\([0-9-]*\).*/\1/p' proto/STATE.md 2>/dev/null | head -n 1)
+
+if git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+  dirty=$(git status --porcelain | head -n 15)
+  [ -n "$dirty" ] && say "uncommitted changes; commit them (or tell the owner why not):
+$dirty"
+  base=$(cat "$(git rev-parse --git-path proto-session-base)" 2>/dev/null)
+  if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+    worked=$(git diff --name-only "$base" -- . ':!proto' ':!AGENTS.md' | head -n 1)
+    if [ -n "$worked" ] || [ -n "$dirty" ]; then
+      git diff --quiet "$base" -- proto/WORKLOG.md &&
+        say "this session changed the project but added no proto/WORKLOG.md entry"
+      [ "$asof" != "$today" ] && git diff --quiet "$base" -- proto/STATE.md &&
+        say "proto/STATE.md was not updated this session (As of ${asof:-unknown}); if the position moved, rewrite it"
+    fi
+  else
+    top=$(sed -n 's/^## \([0-9-]*\) .*/\1/p' proto/WORKLOG.md 2>/dev/null | head -n 1)
+    [ "$top" = "$today" ] || say "no proto/WORKLOG.md entry today: add one if anything beyond reading happened"
+    [ "$asof" = "$today" ] || say "proto/STATE.md is as of ${asof:-unknown}: if the position moved, rewrite it"
+  fi
+fi
+
+out=$(sh proto/bin/check 2>&1) || say "proto/bin/check found problems:
+$(printf '%s\n' "$out" | sed '$d')"
+
+if [ -z "$items" ]; then
+  [ "$hook" = 1 ] && exit 0
+  echo "session close: nothing missing."
+  echo "Not checked here: new decisions, durable facts, out-of-scope ideas, edits not yet deployed to external systems."
+  exit 0
+fi
+if [ "$hook" = 1 ]; then
+  printf 'Before you finish, the proto session-close check found:%s\nFix these (AGENTS.md "Before ending a session"), then finish.\n' "$items" >&2
+  exit 2
+fi
+printf 'session close: still to do:%s\n' "$items"
+echo "Not checked here: new decisions, durable facts, out-of-scope ideas, edits not yet deployed to external systems."
+exit 1
