@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 04:15 — Round-3 Task 1.7: makemigrations prompts and rename rewrite [tags: core]
+**Done:** `template/app/djast/commands/makemigrations.py`: `_ask()` for all prompts (no input → delete the new migration, exit 1); `run()` reviews the file `command.revision()` returns, deletes it on any interruption; table-rename rewrite compiles; byte-to-character columns. New `djast/tests/test_makemigrations.py` (13 tests, failed first). `docs/conventions.md`: scripted runs. Manual: drop-column with no stdin exits 1 and leaves no file; a model rename migrates, downgrades and re-migrates on Postgres and SQLite.
+**Open state:** Branch `fix/makemigrations-prompts-and-rename-rewrite` (stacked on `test/auth-regressions`) is local, not pushed.
+**Commits:** 79ce4bd
+
 ## 2026-12-12 03:35 — Round-3 Task 1.6: auth regression tests [tags: auth]
 **Done:** `template/app/auth/tests/test_views.py` (refresh token as bearer, expired access token, change-password revokes old tokens, login resets the failed count), `auth/tests/test_verification.py` (resend cooldown runs the real cooldown), `djast/tests/test_session_dependency.py` (a write then a raise rolls back). Each failed under its mutation; one mutation reworded (ledger ruling). No runtime change.
 **Open state:** Branch `test/auth-regressions` (stacked on `fix/sqlite-foreign-keys-and-savepoints`) is local, not pushed.
