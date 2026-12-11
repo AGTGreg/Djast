@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 06:00 — Round-3 Task 1.10: task retries wait before they run again [tags: tasks]
+**Done:** `template/app/djast/taskiq.py`: `_DelayedRetryMiddleware` sleeps the retry delay in the worker (DEC-026); `_build_broker` uses it. `djast/tests/test_taskiq.py`: `TestRetryDelay` (2 tests, failed first). `docs/taskiq.md`, `docs/conventions.md`, settings comments: no "exponential"; attempts count the first run. On the dev stack's Redis broker a failing task ran 3 times, about 5.8 s then 11 s apart. Suite green in both modes.
+**Open state:** Branch `fix/taskiq-retry-delay` (stacked on `fix/oauth-callback-error-redirects`) is local, not pushed.
+**Commits:** c1370b3
+
 ## 2026-12-12 05:30 — Round-3 Task 1.9: OAuth callback refusals redirect with an error code [tags: auth]
 **Done:** `template/app/auth/exceptions.py` (`OAuthError.code`, `.link`), `auth/utils/oauth.py` (a fixed code per refusal; `handle_callback` takes `error`, optional `code`/`state`, logs only RFC 6749 codes), `auth/views.py` (refusal → 302 to the login or link page with `?error=&provider=`). `auth/tests/test_oauth.py`: 14 refusal tests converted, 4 new (failed first). `docs/auth.md` (Callback errors table, JS snippet), `docs/security.md`. DEC-025; DEC-017 and DEC-020 Status updated. Suite green in both modes.
 **Open state:** Branch `fix/oauth-callback-error-redirects` (stacked on `fix/admin-attribute-names-single-pk`) is local, not pushed. A generated project's frontend must read `?error=` at both redirect URLs (release note).
