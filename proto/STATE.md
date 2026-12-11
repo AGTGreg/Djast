@@ -2,7 +2,7 @@
 
 > Protocol: `AGENTS.md` → "STATE.md protocol". One screen, rewritten in place — history lives in [WORKLOG.md](WORKLOG.md), reasoning in [decisions.md](decisions.md).
 
-**As of:** 2026-12-09
+**As of:** 2026-12-11
 
 ## Next
 
@@ -40,3 +40,4 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 ## Waiting on
 
 - Owner: the real Dokploy deploy before `v0.2.0`.
+- Owner: merge #41 (logs), then #42 (ProtoFramework v2.1.0).

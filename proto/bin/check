@@ -1,0 +1,163 @@
+#!/bin/sh
+# proto check: verifies the proto/ record against the formats and caps in AGENTS.md.
+# Prints one "file:line: problem" per error and exits 1; exits 0 when clean.
+#   sh proto/bin/check            the whole record as it is on disk
+#   sh proto/bin/check --staged   what this commit stages (the pre-commit hook). Only worklog and
+#                                 decision entries added in this commit are format-checked, so older
+#                                 entries never block a commit. A commit with no proto file passes.
+cd "$(dirname "$0")/../.." || exit 2
+
+errors=0
+err() { printf '%s\n' "$1"; errors=$((errors + 1)); }
+
+stg=0
+if [ "${1-}" = --staged ]; then
+  stg=1
+  files=$(git diff --cached --name-only --diff-filter=ACMRD -- proto AGENTS.md)
+  [ -n "$files" ] || { echo "proto check: OK (no proto files in this commit)"; exit 0; }
+  src() { git show ":$1" 2>/dev/null; }
+  memfiles() { git ls-files -- 'proto/memory/*.md' | grep -v '^proto/memory/.*/'; }
+  added() { git diff --cached -U0 -- "$1" | sed -n 's/^+\(## .*\)$/\1/p'; }
+else
+  files="proto/STATE.md proto/WORKLOG.md proto/decisions.md proto/memory AGENTS.md"
+  src() { cat "$1" 2>/dev/null; }
+  memfiles() { ls proto/memory/*.md 2>/dev/null; }
+  added() { :; }
+fi
+has() { case " $(printf '%s ' $files)" in *" $1"*) return 0 ;; esac; return 1; }  # prefix match on a path
+
+# Worklog tags: the first `slug` on each "- " line of AGENTS.md's "Worklog tags" section.
+tag_list=$(src AGENTS.md | awk '/^## Worklog tags/ { f = 1; next } /^## / { f = 0 }
+  f && /^- `/ { if (match($0, /`[a-z0-9][a-z0-9-]*`/)) print substr($0, RSTART + 1, RLENGTH - 2) }')
+tags=" $(printf '%s ' $tag_list)"
+[ -n "$tag_list" ] || err "AGENTS.md: \"Worklog tags\" lists no slugs; write one per line as: - \`slug\` — what it covers"
+
+# --- STATE.md: one screen
+if has proto/STATE.md && [ -n "$(src proto/STATE.md)" ]; then
+  n=$(src proto/STATE.md | wc -l | tr -d ' ')
+  [ "$n" -lt 60 ] || err "proto/STATE.md: $n lines; keep it under 60 (see proto/rules/caps.md)"
+  src proto/STATE.md | grep -Eq '^\*\*As of:\*\* [0-9]{4}-[0-9]{2}-[0-9]{2}' ||
+    err "proto/STATE.md: needs an \"**As of:** YYYY-MM-DD\" line"
+fi
+
+# --- WORKLOG.md and decisions.md: entry format, cap
+entries() {  # entries <file> <kind>  (kind: worklog | decisions)
+  src "$1" | ONLY="$(added "$1")" awk -v F="$1" -v KIND="$2" -v TAGS="$tags" -v STAGED="$stg" '
+    function e(l, m) { printf "%s:%d: %s\n", F, l, m }
+    function finish(   n, k, i, a, t) {
+      if (!hdr) return
+      if (STAGED && index("\n" ENVIRON["ONLY"] "\n", "\n" hdr "\n") == 0) { hdr = ""; return }
+      if (KIND == "worklog") {
+        if (hdr !~ /^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]( [0-9][0-9]:[0-9][0-9])? — .+ \[tags: [^]]+\]$/)
+          e(start, "heading must be \"## YYYY-MM-DD HH:MM — <topic> [tags: <slugs>]\"")
+        else {
+          t = hdr; sub(/^.*\[tags: /, "", t); sub(/\]$/, "", t)
+          k = split(t, a, ",")
+          for (i = 1; i <= k; i++) {
+            gsub(/^ +| +$/, "", a[i])
+            if (a[i] !~ /^#[0-9]+$/ && index(TAGS, " " a[i] " ") == 0)
+              e(start, "unknown tag \"" a[i] "\"; use slugs from AGENTS.md \"Worklog tags\" (or add the new workstream there in the same commit)")
+          }
+        }
+        n = last - start + 1
+        if (n > 12) e(start, "entry is " n " lines; the cap is 12")
+        split("**Done:**|**Open state:**|**Commits:**", req, "|")
+        for (i = 1; i <= 3; i++) if (index(body, req[i]) == 0) e(start, "entry has no " req[i] " line")
+      } else {
+        if (hdr !~ /^## DEC-[0-9][0-9][0-9]+ — .+ \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)$/)
+          e(start, "heading must be \"## DEC-### — <short title> (YYYY-MM-DD)\"")
+        split("**Status:**|**Decision:**|**Why:**|**Alternatives considered:**|**Owner:**|**Looking back:**", req, "|")
+        for (i = 1; i <= 6; i++) if (index(body, req[i]) == 0) e(start, "entry has no " req[i] " line")
+      }
+      hdr = ""
+    }
+    !past { if ($0 == "---") past = 1; next }
+    /^## / {
+      finish(); hdr = $0; start = NR; last = NR; body = ""
+      if (KIND == "decisions" && match($0, /^## DEC-[0-9]+/)) {
+        num = substr($0, 8, RLENGTH - 7) + 0
+        if (num in seen) e(NR, "DEC-" substr($0, 8, RLENGTH - 7) " is used twice; numbers are never reused")
+        seen[num] = 1
+        if (first == "") first = num
+        if (num > max) max = num
+      }
+      next
+    }
+    hdr { body = body "\n" $0; if ($0 != "") last = NR }
+    END {
+      finish()
+      if (KIND == "decisions" && first != "" && first < max)
+        e(0, "the top entry is DEC-" first " but DEC-" max " exists; newest entries go first, directly under ---")
+    }'
+}
+# Past entries never change: a heading that leaves the file must reappear unchanged, in the
+# file itself or in proto/archives/ (rotation). Compared with the last commit.
+removed() {
+  if [ "$stg" = 1 ]; then git diff --cached -U0 -- "$1"; else git diff HEAD -U0 -- "$1" 2>/dev/null; fi |
+    sed -n 's/^-\(## .*\)$/\1/p'
+}
+archives() {
+  if [ "$stg" = 1 ]; then for a in $(git ls-files -- proto/archives); do git show ":$a"; done
+  else cat proto/archives/*.md 2>/dev/null; fi
+}
+for f in proto/WORKLOG.md proto/decisions.md; do
+  has "$f" || continue
+  [ -n "$(src "$f")" ] || continue
+  n=$(src "$f" | wc -l | tr -d ' ')
+  [ "$n" -le 500 ] || err "$f: $n lines, the cap is 500; rotate the oldest entries into proto/archives/ (see proto/rules/caps.md)"
+  kind=worklog; [ "$f" = proto/decisions.md ] && kind=decisions
+  out=$(entries "$f" "$kind")
+  [ -n "$out" ] && err "$out"
+  gone=$(removed "$f")
+  if [ -n "$gone" ]; then
+    keep="$(src "$f")
+$(archives)"
+    out=$(printf '%s\n' "$gone" | while IFS= read -r h; do
+      printf '%s\n' "$keep" | grep -qxF -- "$h" ||
+        echo "$f: the heading \"$h\" was changed or removed; past entries never change (rotation moves them unchanged into proto/archives/)"
+    done)
+    [ -n "$out" ] && err "$out"
+  fi
+done
+
+# --- memory: index cap, index <-> files, fact-file format
+if has proto/memory && [ -n "$(src proto/memory/MEMORY.md)" ]; then
+  idx=$(src proto/memory/MEMORY.md | grep '^- ')
+  n=$(printf '%s\n' "$idx" | grep -c '^- ')
+  [ "$n" -le 25 ] || err "proto/memory/MEMORY.md: $n index lines, the cap is 25; merge or delete facts (see proto/rules/caps.md)"
+  facts=$(memfiles | grep -v '/MEMORY\.md$')
+  for f in $facts; do
+    name=${f##*/}; name=${name%.md}
+    printf '%s\n' "$idx" | grep -q "($name\.md)" || err "$f: not listed in proto/memory/MEMORY.md; add its index line"
+    out=$(src "$f" | awk -v F="$f" -v N="$name" '
+      function e(l, m) { printf "%s:%d: %s\n", F, l, m }
+      NR == 1 { if ($0 != "---") { e(1, "must start with a --- frontmatter line"); exit } ; fm = 1; next }
+      fm && $0 == "---" { fm = 0; next }
+      fm && /^name: / { nm = substr($0, 7) }
+      fm && /^description: ./ { d = 1 }
+      fm && /^ *type: / { t = $0; sub(/^ *type: /, "", t) }
+      fm { next }
+      { if ($0 != "") { if (!b) b = NR; l = NR } }
+      /\*\*How to apply:\*\*/ { h = 1 }
+      END {
+        if (NR == 0) exit
+        if (fm) e(NR, "frontmatter never closes with ---")
+        if (nm != N) e(2, "frontmatter name must be \"" N "\" (the file name)")
+        if (!d) e(2, "frontmatter needs a one-line description")
+        if (t !~ /^(project|feedback|reference)$/) e(2, "frontmatter needs metadata type: project | feedback | reference")
+        if (b && l - b + 1 > 20) e(b, "body is " (l - b + 1) " lines; the cap is 20")
+        if (!h) e(NR, "body must end with a **How to apply:** line")
+      }')
+    [ -n "$out" ] && err "$out"
+  done
+  for name in $(printf '%s\n' "$idx" | sed -n 's/.*(\([^)/]*\)\.md).*/\1/p'); do
+    printf '%s\n' "$facts" | grep -qx "proto/memory/$name.md" ||
+      err "proto/memory/MEMORY.md: indexes $name.md, which does not exist; remove the line or restore the file"
+  done
+fi
+
+if [ "$errors" -gt 0 ]; then
+  echo "proto check: fix the problems above, then commit. Never bypass with --no-verify."
+  exit 1
+fi
+echo "proto check: OK"
