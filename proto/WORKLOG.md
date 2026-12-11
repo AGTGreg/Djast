@@ -3,6 +3,12 @@
 Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry format, tags, rotation). Newest entry first, under the `---`.
 
 ---
+## 2026-12-12 00:10 — Framework audit: round-3 fix plan written (draft) [tags: audit]
+**Done:** One agent ran the cross-group check over the 60 reviewed designs: file overlaps, two designs of one Redis timeout fix merged into one, settings (one proposed setting dropped), PR order. Plan: [djast-fix-plan-round-3.md](docs/djast-fix-plan-round-3.md), full tasks for stage 1 (13 PRs), one line per stage-2 PR (31); the rest stays in the private audit folder. DEC-022: every fix in the plan lands before the `v0.2.0` tag (owner). `proto/STATE.md` Next reordered (plan approval first, the Dokploy deploy after stage 2) and Waiting on updated.
+**Open state:** Awaiting the owner's approval, assumptions A1–A3, and the open questions in the private part; no fix started. Branch `chore/log-pr-42-merge` is local, not pushed; its log wording awaits the owner's OK before a push.
+**Focus:** Not a round-2 Milestone item; the owner tied the `v0.2.0` tag (Milestone) to this plan (DEC-022).
+**Commits:** e975fd5
+
 ## 2026-12-11 18:40 — Framework audit: owner answered the report's questions; fix plan half done [tags: audit]
 **Done:** The owner accepted the recommendations on all seven questions, adding that some things must stay configurable where that makes sense for a framework. A planning run designed and reviewed a fix for each of the 60 verified findings; the results stay in the private audit folder (`~/Documents/djast-audit/`). `proto/STATE.md` Next item 3 updated.
 **Open state:** Paused by the owner for usage limits. Not done: the cross-group check, the written plan, the owner's approval; no fix started. Resume steps: `~/Documents/djast-audit/HANDOFF.md`, update of 18:38. Branch `chore/log-pr-42-merge` is local, not pushed; its log wording awaits the owner's OK before a push.
