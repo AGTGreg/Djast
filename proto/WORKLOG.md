@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 03:05 — Round-3 Task 1.5: SQLite foreign keys and savepoints [tags: core]
+**Done:** `template/app/djast/db/engine.py`: new `prepare_sqlite()` (foreign keys on; `BEGIN` before a savepoint that would open the transaction), used in `djast/database.py` and `conftest.py`, not in `build_engine()` (DEC-024). New `djast/tests/test_sqlite.py` (4 tests, failed first; a mutation of the savepoint listener fails one); the admin missing-record test now runs on SQLite. `docs/models.md`, `docs/testing.md`, `template/README.md.jinja` updated. Suite green on SQLite and Postgres in both modes.
+**Open state:** Branch `fix/sqlite-foreign-keys-and-savepoints` (stacked on `fix/test-redis-db`) is local, not pushed.
+**Commits:** b360f19
+
 ## 2026-12-12 02:30 — Round-3 Task 1.4: the test suite uses its own Redis database [tags: core]
 **Done:** `template/app/conftest.py`: `_test_redis_url()` points `REDIS_URL` and `RATE_LIMIT_REDIS_URL` at DB 15 (or `TEST_REDIS_URL`) before `import main`, refuses an app database, and `redis_cleanup` flushes that one URL; header comment no longer names CI (from dropped Task 1.3). New `djast/tests/test_suite_isolation.py` (3 tests, failed first). `docs/testing.md`: new subsection. Suite green in both modes (386 and 381 passed); keys in the dev stack's DB 1 and 2 survive a run.
 **Open state:** Branch `fix/test-redis-db` (stacked on `docs/postgres-test-commands`) is local, not pushed.
