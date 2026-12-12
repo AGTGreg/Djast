@@ -212,11 +212,13 @@ When `get_schema()` doesn't fit your use case (custom validation, nested schemas
 
 ### In FastAPI endpoints
 
-Use `get_async_session` as a dependency. It gives the endpoint an `AsyncSession`, commits when the endpoint returns, and rolls back if it raises. You never call `commit()` or `rollback()` yourself.
+Use `get_async_session` as a dependency. It gives the endpoint an `AsyncSession`, commits when the endpoint returns, and rolls back if it raises.
 
-The one exception is a write that must survive an error response. A write followed by a raise is rolled back with everything else, so code that must keep a write while answering with an error (revoking a user's tokens when a replayed refresh token is detected, for example) calls `await session.commit()` before it raises, as `refresh_access_token` in `auth/utils/auth_backend.py` does.
+Views never commit, with two documented exceptions: a write that must survive an error response (`refresh_access_token` commits before it raises on token reuse), and a commit just before `.kiq()` when the task reads what the view wrote ([Taskiq](taskiq.md#calling-tasks-from-views)). Framework functions that commit mid-request: `refresh_access_token`, and `authenticate_user`, which commits its user lookup before the password hash (both in `auth/utils/auth_backend.py`).
 
-`authenticate_user` (same file) also commits in the middle of a request, right after it looks up the user, so the pooled connection is returned before the password hash. Call it with a session built with `expire_on_commit=False` (`async_session_factory` is), with nothing pending that you may want rolled back, and not inside `async with session.begin()`.
+A write followed by a raise is rolled back with everything else, so code that must keep a write while answering with an error (revoking a user's tokens when a replayed refresh token is detected, for example) calls `await session.commit()` before it raises.
+
+Call `authenticate_user` with a session built with `expire_on_commit=False` (`async_session_factory` is), with nothing pending that you may want rolled back, and not inside `async with session.begin()`.
 
 The commit happens before the response is sent, so a client that gets "201 Created" can read the new row at once. Every `Depends(get_async_session)` in one request, including the one inside `get_current_user`, gets the same session.
 

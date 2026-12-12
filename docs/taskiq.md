@@ -80,6 +80,35 @@ async def trigger_processing(order_id: int):
     return {"task_id": task.task_id}
 ```
 
+When the task reads rows the view wrote, commit just before `.kiq()`, as the
+view's last step. The session commits only when the view returns, so a worker
+that picks the task up sooner would not find the row:
+
+```python
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from djast.database import get_async_session
+from myapp.models import Order
+from myapp.schemas import OrderCreate
+from myapp.tasks import fulfil_order
+
+
+@router.post("/orders", status_code=201)
+async def create_order(
+    data: OrderCreate,
+    session: AsyncSession = Depends(get_async_session),
+):
+    order = await Order.objects(session).create(**data.model_dump())
+    await session.commit()
+    await fulfil_order.kiq(order.id)
+    return {"id": order.id}
+```
+
+Pass ids, not ORM objects: the task loads the row in its own session. The
+dependency's own commit afterwards has nothing left to do. If the enqueue then
+fails (Redis down), the row stays without its task, so work that must never be
+lost needs a retry or a periodic sweep that finds rows still waiting.
+
 If Redis does not take the task within 2 seconds, `.kiq()` raises
 `taskiq.exceptions.SendTaskError` instead of waiting. The task may still have
 been queued if Redis answered late, so a retry can run it twice. Catch
