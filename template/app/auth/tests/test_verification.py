@@ -67,6 +67,32 @@ async def test_signup_creates_email_address(auth_client):
 
 
 @pytest.mark.asyncio
+async def test_verification_link_survives_a_login(auth_client):
+    """A verification link sent at signup still works after a login."""
+    client, mode, session = auth_client
+    user_id, _signup_payload, login_form = await _signup(client, mode)
+
+    from auth.models import User, EmailAddress
+    from auth.utils.tokens import get_email_verification_token_generator
+    user = await User.objects(session).get(id=user_id)
+    email_addr = await EmailAddress.objects(session).get(
+        user_id=user_id, primary=True,
+    )
+    token = get_email_verification_token_generator().make_token(user, email_addr)
+
+    login = await client.post(f"{_auth_prefix()}/token", data=login_form)
+    assert login.status_code == 200, login.text
+
+    resp = await client.post(
+        f"{_auth_prefix()}/verify-email", json={"token": token}
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["message"] == "Email verified successfully."
+    await session.refresh(email_addr)
+    assert email_addr.verified is True
+
+
+@pytest.mark.asyncio
 async def test_verify_email_success(auth_client):
     """Sign up, create token, POST /verify-email, assert 200 and verified=True."""
     client, mode, session = auth_client
