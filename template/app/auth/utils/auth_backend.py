@@ -543,7 +543,9 @@ async def create_user(session: AsyncSession, user_data: UserCreate) -> User:
                 pass
             except Exception:
                 # Email send failure must never block signup
-                pass
+                logger.exception(
+                    "Verification email for user %s was not sent.", new_user.id
+                )
 
     return new_user
 
