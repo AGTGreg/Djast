@@ -514,7 +514,9 @@ async def oauth_authorize(
 
 
 @router.get("/oauth/links", response_model=list[OAuthLinkRead])
+@limiter.limit(settings.AUTH_RATE_LIMIT_USER_ME)
 async def oauth_links(
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> list[OAuthLinkRead]:

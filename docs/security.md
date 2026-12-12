@@ -248,7 +248,7 @@ All auth endpoints are rate-limited via SlowAPI with Redis storage. Limits are p
 | Refresh | 20/minute |
 | Change password | 3/minute |
 | Logout / Revoke | 20/minute |
-| User info | 100/minute |
+| User info (`/users/me`, `/oauth/links`) | 100/minute |
 | OAuth endpoints | 10/minute |
 
 Adjust limits in settings based on your traffic patterns. Rate limiting uses a separate Redis database (`RATE_LIMIT_REDIS_URL`, default: `redis://redis:6379/2`) to isolate it from session/token storage.
