@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 22:20 — Task 2.7: admin keyboard links and sort buttons [tags: admin]
+**Done:** `Sidebar.tsx`, `TopBar.tsx`, `ListScreen.tsx`: sidebar models, the breadcrumb and each record's first cell are `<Link>`s; sort headers wrap a button and carry `aria-sort`; the closed narrow-screen drawer is invisible. `index.css`: `.sidebar-link` transitions only its colours. `build_output/` rebuilt. Browser checks B1-B4 failed on the old bundle and pass now. Rulings: the drawer transition names `translate` (Tailwind v4), not `transform`. Suite 449/444.
+**Open state:** Branch `fix/admin-keyboard-links`, local, stacked on 2.6.
+**Commits:** 720e564
+
 ## 2026-12-12 21:45 — Task 2.6: admin saves NULL for empty nullable fields [tags: admin]
 **Done:** `DetailScreen.tsx`: an empty field in a nullable column sends `null`; a nullable yes/no field is a —/Yes/No select; a select keeps an out-of-list stored value and compares options as text. `build_output/` rebuilt. `test_model_defaults.py`: two contract pins, new docstring, module-level import so the file passes alone. `docs/admin.md` defaults paragraph. DEC-030. Browser checks B1-B5 failed on the old bundle and pass now. Suite 449/444.
 **Open state:** Branch `fix/admin-empty-nullable-null`, local, stacked on 2.5.
