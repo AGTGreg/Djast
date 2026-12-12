@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 01:45 — Task 2.16: login commits its user lookup before the password hash [tags: auth, core]
+**Done:** `auth/utils/auth_backend.py`: `authenticate_user` commits right after the user lookup, so the pooled connection is returned before the password hash; docstring states the session it needs. `auth/tests/test_views.py`: a parametrized transaction test (failed first) with a `released_session` fixture, and an admin-login rollback guard. `docs/models.md` names it beside `refresh_access_token`. DEC-035. Suite 532/527; auth and admin on Postgres 346 passed.
+**Open state:** Branch `fix/login-commit-before-hash`, local, stacked on 2.15. Release note: callers of `authenticate_user` need `expire_on_commit=False` and must not call it inside `session.begin()`.
+**Commits:** 03d9d5f
+
 ## 2026-12-13 01:10 — Task 2.15: email backends return True or raise [tags: core, tasks]
 **Done:** `djast/utils/email_backends/smtp.py` logs and re-raises every send failure instead of returning `False`; `djast/tasks.py` drops its duplicate try/except (and the unused logger); `djast/utils/email.py` docstrings and `docs/email.md` state the contract. Tests: three parametrized cases in `test_email.py` (failed first) and a guard in `test_taskiq.py`. DEC-034. Suite 528/523.
 **Open state:** Branch `fix/smtp-raise-on-failure`, local, stacked on 2.14. Release note: code checking `if not await send_email(...)` must catch exceptions; custom backends must raise.
