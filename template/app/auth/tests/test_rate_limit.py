@@ -103,3 +103,15 @@ async def test_refresh_rate_limit(rate_limit_client):
 
     resp = await client.post(f"{_auth_prefix()}/refresh")
     assert resp.status_code == 429
+
+
+def test_every_auth_route_has_a_rate_limit():
+    import auth.views
+    from djast.rate_limit import limiter
+
+    unlimited = [
+        r.path for r in auth.views.router.routes
+        if f"{r.endpoint.__module__}.{r.endpoint.__name__}"
+        not in limiter._route_limits
+    ]
+    assert unlimited == []
