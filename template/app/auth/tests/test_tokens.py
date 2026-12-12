@@ -6,6 +6,7 @@ These tests use simple mock objects — no database or async needed.
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -240,3 +241,25 @@ class TestEmailVerifiedInvalidation:
         # Simulate email verification
         email_addr.verified = True
         assert generator.check_token(user, token, email_address=email_addr) is False
+
+
+# ---------------------------------------------------------------------------
+# A login invalidates reset tokens only
+# ---------------------------------------------------------------------------
+
+class TestLoginInvalidation:
+    def test_login_does_not_invalidate_a_verification_token(
+        self, generator, user, email_address,
+    ):
+        token = generator.make_token(user, email_address=email_address)
+
+        user.last_login = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        assert generator.check_token(
+            user, token, email_address=email_address
+        ) is True
+
+    def test_login_still_invalidates_a_reset_token(self, generator, user):
+        token = generator.make_token(user)
+
+        user.last_login = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        assert generator.check_token(user, token) is False

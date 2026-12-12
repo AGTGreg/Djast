@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 04:10 — Task 2.23: a login no longer voids an email verification link [tags: auth]
+**Done:** `auth/utils/tokens.py`: `_make_hash_value` adds the login timestamp to reset tokens only; verification tokens keep password, `is_active`, address and verified flag. Tests: two in `test_tokens.py` (one guard) and one end-to-end in `test_verification.py` (failed first with 400). `docs/auth.md`: signed state and "a login does not invalidate a verification link". Suite 542/537.
+**Open state:** Branch `fix/verification-link-survives-login`, local, stacked on 2.22.
+**Commits:** c5998d5
+
 ## 2026-12-13 03:55 — Task 2.22: docs state the login lockout's trade-off [tags: docs, auth]
 **Done:** `docs/security.md` Brute-Force Protection: a trade-off paragraph (count per login name; anyone who knows it can lock the account, admins included; correct password refused while locked; how the attempts setting trades off), and a production-checklist item for both lockout settings. `docs/auth.md`: one pointer sentence. Every claim checked against `auth_backend.py`. Docs only; suite 539/534.
 **Open state:** Branch `docs/lockout-tradeoff`, local, stacked on 2.21.

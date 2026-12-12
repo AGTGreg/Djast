@@ -176,8 +176,8 @@ Verification status is tracked in the `EmailAddress` model (table: `auth_email_a
 - Accounts made with `python manage.py createsuperuser` or created in the admin panel get no `EmailAddress` record. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To fix that, add an `EmailAddress` row for the account in the admin panel (under Auth) with its address and `verified` checked.
 - Email addresses are stored and compared in lowercase, the whole address: someone who signs up as `Jane@Example.com` logs in and resets the password as `jane@example.com`.
 
-Verification tokens are HMAC-based (no database storage). They encode the user ID and a timestamp, signed with a hash of the user's current state (password, login timestamp, verification status). This means tokens:
-- Auto-invalidate when the user's state changes (e.g., password change).
+Verification tokens are HMAC-based (no database storage). They encode the user ID and a timestamp, signed with a hash of the user's current state (password, address, verification status). This means tokens:
+- Auto-invalidate when the user's state changes (e.g., password change). A login does not invalidate a verification link.
 - Are single-use — once the email is verified, the token's HMAC no longer matches.
 - Expire after `EMAIL_VERIFICATION_TOKEN_EXPIRE_SECONDS` (default: 24 hours).
 

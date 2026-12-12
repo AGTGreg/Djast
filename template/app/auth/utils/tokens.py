@@ -38,10 +38,12 @@ class TokenGenerator:
         """Build the value that gets HMAC'd.
 
         Includes mutable user state so the token invalidates on password
-        change, login, verification, or deactivation.
+        change, verification, or deactivation. Reset tokens (no
+        ``email_address``) also invalidate on login; verification tokens
+        do not, so a login leaves a sent verification link working.
         """
         login_timestamp = ""
-        if user.last_login is not None:
+        if email_address is None and user.last_login is not None:
             login_timestamp = str(int(user.last_login.timestamp()))
 
         parts = [
