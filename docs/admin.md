@@ -77,6 +77,8 @@ JSON values pass through the browser's JavaScript on the way, so two kinds of nu
 
 When you create a record, a field left empty in a column that is not nullable and has a `default` gets that default, whether it is a value (`default=0`) or a callable (`default=dict`, `default=make_slug`). Empty means blank text, an empty number field or an empty JSON editor; `""` typed in a JSON editor is a value and is saved. On update the default does not apply: an emptied number or JSON field is refused, and emptied text is saved as `""`. A nullable column left empty does not get its default.
 
+Read-only fields: the primary key, columns with `onupdate`, and NOT NULL columns with a `server_default` but no plain `default=` value (a callable does not count), such as `created_at`. To edit such a column in the admin, give it `default=<value>` as well.
+
 A column typed with a Python `Enum` becomes a `select` automatically, with the enum's member values as its options — you do not need `field_options` for it. Setting `field_options` for that column still wins, so you can narrow the choices the admin offers without changing the model. See [Enum Columns](models.md#enum-columns).
 
 ### User model handling

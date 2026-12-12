@@ -152,7 +152,12 @@ def _introspect_fields(
     for col in model_class.columns_meta(exclude):
         editable = not (
             col.primary_key
-            or (col.has_server_default and not col.nullable)
+            # The database fills it: a server default with no plain default=.
+            or (
+                col.has_server_default
+                and not col.nullable
+                and not col.has_scalar_default
+            )
             or col.has_onupdate
         )
         fields.append(FieldMeta(
@@ -261,7 +266,8 @@ class AdminSite:
             ]
 
         # Build write schema from get_schema(), excluding
-        # non-editable fields (PKs, server_defaults, onupdate).
+        # non-editable fields (PKs, onupdate, NOT NULL server defaults
+        # without a plain default=).
         non_editable = {
             f.name for f in fields if not f.editable
         }

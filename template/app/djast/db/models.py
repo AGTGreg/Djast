@@ -38,6 +38,7 @@ class ColumnMeta:
     has_onupdate: bool
     max_length: int | None
     is_json: bool = False  # SQLAlchemy JSON column (also JSONB, with_variant, a TypeDecorator over JSON)
+    has_scalar_default: bool = False  # default= is a value, not a callable or SQL expression
 
 
 class Manager(Generic[T]):
@@ -452,6 +453,7 @@ class Model(Base):
                     isinstance(column.type, TypeDecorator)
                     and isinstance(column.type.impl_instance, JSON)
                 ),
+                has_scalar_default=has_default and column.default.is_scalar,
             ))
 
         return result
