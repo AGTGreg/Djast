@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 02:45 — Suite green after the review fix [tags: core]
+**Done:** The full suite run on e5a83d8 (the review fix) finished: django mode 432 passed / 4 skipped, email mode 427 passed / 9 skipped.
+**Open state:** All 12 stage-1 branches are local, not pushed.
+**Commits:** none
+
 ## 2026-12-12 02:35 — Round-3 stage 1 reviewed; one fix; paused by the owner [tags: core, deploy]
 **Done:** A fresh reviewer read all 12 stage-1 branches: no critical issue, one important, ten minor. Fixed the important one on `fix/prod-migrate-service`: `djast/commands/migrate.py` exits non-zero when `migrations/versions/` holds no revision file (`test_commands.py`, 2 cases, failed first); `docs/production-deployment.md` says an uncommitted revision is not applied. The 1.13 check now also deploys without migrations: `up` exits 1 and `migrate` names `alembic.ini`. The minor findings are parked in `proto/IDEAS.md`.
 **Open state:** The full suite run after e5a83d8 had not finished at the pause: run both modes again before pushing. All 12 branches are local, not pushed; the review's open questions went to the owner in the session.
