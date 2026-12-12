@@ -123,6 +123,9 @@ async def cleanup_expired_refresh_tokens(session: AsyncSession) -> int:
 
 # Per-account brute force protection ==========================================
 _LOGIN_ATTEMPT_PREFIX = "login_attempts:"
+# No account can hold a longer login name than its column; 254 covers a
+# column without a length.
+_MAX_LOGIN_NAME_LENGTH = User.__table__.c[User.USERNAME_FIELD].type.length or 254
 
 
 async def _check_account_lockout(username: str) -> None:
@@ -583,6 +586,9 @@ async def authenticate_user(
         # One spelling per account: the lookup and the failed-login count
         # below must use the same value.
         username = User.normalize_email(username)
+
+    if len(username) > _MAX_LOGIN_NAME_LENGTH:
+        raise auth_exceptions.InvalidCredentials("Invalid credentials.")
 
     await _check_account_lockout(username)
     await cleanup_expired_refresh_tokens(session)

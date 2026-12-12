@@ -1455,3 +1455,24 @@ async def test_signup_django_valid_username_accepted(auth_client):
     }
     resp = await client.post(f"{_auth_prefix()}/signup", json=payload)
     assert resp.status_code == 201, resp.text
+
+
+async def test_login_name_longer_than_its_column_writes_no_redis_key(auth_client):
+    """No account can hold a login name longer than its column, so such a
+    login is refused before the failed-login count writes to Redis."""
+    client, mode, _db_session = auth_client
+    User = auth.models.User
+    limit = User.__table__.c[User.USERNAME_FIELD].type.length
+    field = "email" if mode == "email" else "username"
+    backend = auth.utils.auth_backend
+
+    async def attempt_keys(name: str) -> list:
+        await backend.redis_client.flushdb()
+        resp = await client.post(
+            f"{_auth_prefix()}/token", data={field: name, "password": "Wrong-pass-1!"}
+        )
+        assert resp.status_code == 401, resp.text
+        return await backend.redis_client.keys(f"{backend._LOGIN_ATTEMPT_PREFIX}*")
+
+    assert len(await attempt_keys("a" * limit)) == 1
+    assert await attempt_keys("a" * (limit + 1)) == []
