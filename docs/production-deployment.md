@@ -267,7 +267,12 @@ Used for four purposes, each on a separate database:
 | 3 | TaskIQ broker (task queue) | `TASKIQ_BROKER_URL` |
 | 4 | TaskIQ result backend | `TASKIQ_RESULT_BACKEND_URL` |
 
-Redis runs with append-only persistence and a 256MB memory limit with LRU eviction. Data is persisted in the `redis_data` named volume.
+Redis runs with append-only persistence and a 256 MB memory cap (`--maxmemory 256mb`) under the `noeviction` policy. Data is persisted in the `redis_data` named volume.
+
+- At the cap, Redis refuses new writes with an error and deletes no key.
+- Every key Djast writes expires on its own, except queued tasks, which leave the queue when a worker takes them.
+- A project that stores more raises `--maxmemory` in both production compose files, and the Redis container's memory limit (`512M`) with it.
+- A cache that should drop old entries gets its own Redis service with `allkeys-lru`, never this one: here an evicted key is lost auth state or a lost task.
 
 ---
 
