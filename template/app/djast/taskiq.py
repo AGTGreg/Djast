@@ -19,8 +19,9 @@ class _DelayedRetryMiddleware(SmartRetryMiddleware):
 
     The parent sends the retry at once with a ``delay`` label, which the Redis
     list broker ignores. Here the worker waits the delay itself, holding one
-    ``--max-async-tasks`` slot; a worker stopped during the wait drops the
-    retry.
+    ``--max-async-tasks`` slot. A stopped worker finishes the wait and sends
+    the retry if both fit in its stop grace period; otherwise the retry is
+    lost.
     """
 
     async def on_send(
