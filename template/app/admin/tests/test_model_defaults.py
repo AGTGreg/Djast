@@ -88,3 +88,32 @@ async def test_update_saves_emptied_text_as_an_empty_string(defaults_entry):
         session, entry, str(created["id"]), {"label": ""}
     )
     assert updated["label"] == ""
+
+
+@pytest_asyncio.fixture
+async def server_defaults_entry(schema, db_session):
+    from admin.registry import AdminSite
+    from admin.tests.test_registry import _TestServerDefaults
+    site = AdminSite()
+    site.register(_TestServerDefaults, "TestApp")
+    yield site.get_model_entry("TestApp", "_TestServerDefaults"), db_session
+    await db_session.rollback()
+
+
+async def test_a_server_default_column_with_a_plain_default_saves_what_is_sent(
+    server_defaults_entry,
+):
+    entry, session = server_defaults_entry
+    created = await create_record(
+        session, entry, {"featured": True, "status": "published"}
+    )
+    assert (created["featured"], created["status"]) == (True, "published")
+
+    updated = await update_record(
+        session, entry, str(created["id"]),
+        {"featured": False, "status": "archived"},
+    )
+    assert (updated["featured"], updated["status"]) == (False, "archived")
+
+    blank = await create_record(session, entry, {"status": ""})
+    assert (blank["status"], blank["only_server"]) == ("draft", "x")

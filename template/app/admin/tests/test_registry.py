@@ -8,7 +8,7 @@ from typing import Optional
 
 import enum
 
-from sqlalchemy import JSON, String, DateTime, ForeignKey, TypeDecorator, Enum as SAEnum
+from sqlalchemy import JSON, String, DateTime, ForeignKey, TypeDecorator, Enum as SAEnum, false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.ext.asyncio import (
@@ -241,6 +241,27 @@ def test_server_default_not_editable(fresh_registry):
     entry = fresh_registry.get_model_entry("TestApp", "_TestItem")
     created_field = next(f for f in entry.fields if f.name == "created_at")
     assert created_field.editable is False
+
+
+class _TestServerDefaults(Model):
+    __tablename__ = "test_server_defaults"
+
+    featured: Mapped[bool] = mapped_column(default=False, server_default=false())
+    status: Mapped[str] = mapped_column(
+        String(20), default="draft", server_default="draft"
+    )
+    only_server: Mapped[str] = mapped_column(String(20), server_default="x")
+
+
+def test_a_server_default_column_with_a_plain_default_is_editable(fresh_registry):
+    """Only a column the database fills (no plain default=) stays read-only."""
+    fresh_registry.register(_TestServerDefaults, "TestApp")
+    entry = fresh_registry.get_model_entry("TestApp", "_TestServerDefaults")
+    editable = {f.name: f.editable for f in entry.fields}
+    assert editable["featured"] is True
+    assert editable["status"] is True
+    assert editable["only_server"] is False
+    assert {"featured", "status"} <= set(entry.write_schema.model_fields)
 
 
 # ---------------------------------------------------------------------------
