@@ -304,7 +304,7 @@ This prevents token leakage via browser history, referrer headers, or server log
 
 - All queries use SQLAlchemy ORM with parameterized statements (prevents SQL injection)
 - Session lifecycle is managed by the `get_async_session` dependency (auto-commit on success, auto-rollback on exception)
-- Connection pooling for PostgreSQL: 20 connections + 10 overflow, with pre-ping health checks
+- Connection pooling for PostgreSQL, with pre-ping health checks: `DB_POOL_SIZE` connections per process (default 20) plus `DB_MAX_OVERFLOW` (default 10). Size them with [Database connections](production-deployment.md#database-connections)
 - Database credentials are read from environment variables, never hardcoded
 
 ---
@@ -317,6 +317,8 @@ All settings are in `app/djast/settings.py`, overridable via environment variabl
 |---------|---------|-------------|
 | `DEBUG` | `true` | Development mode — controls cookies, CORS, and whether SQLAlchemy shows bound values |
 | `DB_ECHO` | `false` | Print every SQL statement to stdout |
+| `DB_POOL_SIZE` | `20` | PostgreSQL connections each process keeps open |
+| `DB_MAX_OVERFLOW` | `10` | Extra PostgreSQL connections each process may open at peak |
 | `SECRET_KEY` | *(template value — rejected at startup)* | JWT signing key. Must be unique and secret; the app refuses to start while it is a template default |
 | `CSRF_COOKIE_NAME` | `"csrf_token"` | Name of the CSRF cookie |
 | `CSRF_HEADER_NAME` | `"X-CSRF-Token"` | Expected header name for CSRF token |

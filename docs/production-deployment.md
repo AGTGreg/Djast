@@ -182,7 +182,7 @@ ENV GRANIAN_WORKERS=2
 CMD ["granian", "main:app", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--loop", "uvloop"]
 ```
 
-Set `GRANIAN_WORKERS` in `prod.env` (on Dokploy, in the Environment tab); about one worker per CPU core is a good start. Each worker opens its own database pool and adds memory, so raise the app's `512M` memory limit in the compose file with it. Any other `GRANIAN_*` variable works the same way, unless the command line sets that flag.
+Set `GRANIAN_WORKERS` in `prod.env` (on Dokploy, in the Environment tab); about one worker per CPU core is a good start. Each worker opens its own database pool ([Database connections](#database-connections)) and adds memory, so raise the app's `512M` memory limit in the compose file with it. Any other `GRANIAN_*` variable works the same way, unless the command line sets that flag.
 
 Crash recovery and recycling exist but are off:
 
@@ -290,6 +290,17 @@ TaskIQ workers can also be scaled independently:
 ```bash
 docker compose -f docker-compose.prod.yml up --scale taskiq-worker=3 -d
 ```
+
+### Database connections
+
+Each Granian worker and each TaskIQ worker process keeps its own PostgreSQL connection pool: up to `DB_POOL_SIZE` + `DB_MAX_OVERFLOW` connections. A TaskIQ worker container runs 2 processes unless its command sets `--workers`. The total must stay under PostgreSQL's `max_connections` minus the 3 it holds in reserve (100 - 3 = 97 by default):
+
+```text
+(app replicas x GRANIAN_WORKERS + TaskIQ containers x TaskIQ processes)
+  x (DB_POOL_SIZE + DB_MAX_OVERFLOW)  <  max_connections - 3
+```
+
+`prod.env.example` sets 10 + 10: (2 + 2) x 20 = 80. With `--scale app=4` there are 10 processes (4 x 2 + 2), and 10 x 20 = 200: set `DB_POOL_SIZE=5` and `DB_MAX_OVERFLOW=3` (10 x 8 = 80), or raise `max_connections`. Without the keys in `prod.env`, each process allows 20 + 10.
 
 ---
 
