@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 00:05 — Stage-2 landing decided; review minors parked [tags: workspace, audit]
+**Done:** GitHub repo `AGTGreg/Djast`: "delete head branches on merge" turned on (owner's go-ahead). DEC-039: the stacked PRs merge bottom-up straight into `master`. `proto/IDEAS.md`: the stage-2 review's minors and the SMTP failure-log item, parked by the owner. STATE updated.
+**Open state:** 32 stage-2 branches local, nothing pushed; waiting on the owner's go-ahead to push and open the PRs.
+**Commits:** 3edb213
+
 ## 2026-12-13 00:00 — Stage-2 whole-stack review and fix pass [tags: audit, admin, docs]
 **Done:** Fresh Opus review over 8816f29..55cf3b0: no Critical, 1 Important, 8 Minor. Fixed on `fix/stage-2-review`: admin `field_options` listing `(str, Enum)` members now sends their values (`registry.py`, new test), `docs/admin.md` line; `docs/conventions.md` SPA rule matches Task 2.31 (re-graded to Important). Checked every pinned package has a Linux arm64 or pure-Python wheel. Suite 550/545. Deferred minors and rulings are in the ledger, for the owner.
 **Open state:** Branch `fix/stage-2-review`, local, stacked on 2.31. Nothing pushed. Owner to decide how the stacked PRs land.
