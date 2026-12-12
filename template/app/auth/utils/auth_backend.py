@@ -801,7 +801,11 @@ async def refresh_access_token(
                 "Could not blacklist the access tokens of user %s after "
                 "refresh token reuse: %s", user_id, type(exc).__name__,
             )
-            raise
+            # Logged above by type; keep the Redis error's text out of the
+            # caller's traceback too.
+            raise RuntimeError(
+                "Could not blacklist the access tokens after refresh token reuse."
+            ) from None
         raise auth_exceptions.InvalidToken("Invalid refresh token.")
 
     new_refresh_token_data, new_refresh_token = encode_token(
