@@ -115,14 +115,14 @@ Options: `app_name` (sidebar group), `list_display` (list columns), `search_fiel
 
 ### Serving an SPA from an App
 
-Define a `setup_app(app: FastAPI)` hook in the app's `__init__.py` — it's auto-discovered at startup. Mount the built frontend with `SPAStaticFiles`:
+Define a `setup_app(app: FastAPI)` hook in the app's `__init__.py` — it's auto-discovered at startup. Build the frontend into `<app>/frontend/build_output/` and commit it: the image has no Node build step, so a deploy ships only what git tracks. Mount it with `SPAStaticFiles`:
 
 ```python
 from djast.utils.staticfiles import SPAStaticFiles
-app.mount("/myapp", SPAStaticFiles(directory=str(dist_dir), html=True), name="myapp-spa")
+app.mount("/myapp", SPAStaticFiles(directory=str(build_dir), html=True), name="myapp-spa")
 ```
 
-SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live under `APP_PREFIX` (e.g., `/api/v1/myapp/`). These don't conflict. The SPA mount claims its entire prefix — no API endpoints, WebSockets, or SSE under it. See [Building an SPA](building_an_spa.md) for gotchas (overlapping prefixes, NGINX production setup, media files).
+SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live under `APP_PREFIX` (e.g., `/api/v1/myapp/`). These don't conflict. The SPA mount claims its entire prefix — no API endpoints, WebSockets, or SSE under it. See [Building an SPA](building_an_spa.md) for the full hook and gotchas (overlapping prefixes, production, media files).
 
 ### DRY (Don't Repeat Yourself)
 

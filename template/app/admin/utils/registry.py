@@ -176,8 +176,12 @@ def _introspect_fields(
             editable=editable,
             required=not col.primary_key and not col.nullable,
             default=col.default_value,
-            # Sent as text: the form's select values are strings.
-            options=[str(o) for o in options] if options else None,
+            # Sent as text: the form's select values are strings. An Enum
+            # member listed in field_options is sent as its value.
+            options=[
+                str(o.value) if isinstance(o, enum.Enum) else str(o)
+                for o in options
+            ] if options else None,
         ))
 
     return fields

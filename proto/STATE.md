@@ -2,11 +2,11 @@
 
 > Protocol: `AGENTS.md` → "STATE.md protocol". One screen, rewritten in place — history lives in [WORKLOG.md](WORKLOG.md), reasoning in [decisions.md](decisions.md).
 
-**As of:** 2026-12-12
+**As of:** 2026-12-13
 
 ## Next
 
-1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`). Stage 1 merged to `master` on 2026-12-12 (#43-#56, 8816f29). Stage 2 implemented: Tasks 2.1-2.31 on 31 stacked local branches (`fix/admin-server-default-editable` ... `docs/spa-build-output`, last commit 55cf3b0), DEC-030 to DEC-038; suite 549/544 in both modes. Next: the whole-stack review over 8816f29..55cf3b0 and one fix pass, then the owner decides how the stacked PRs land (Waiting on), then push and open the PRs. Handoff: `~/Documents/djast-audit/HANDOFF.md`.
+1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`). Stage 1 merged to `master` on 2026-12-12 (#43-#56, 8816f29). Stage 2 implemented: Tasks 2.1-2.31 on 31 stacked local branches (`fix/admin-server-default-editable` ... `docs/spa-build-output`, last commit 55cf3b0), DEC-030 to DEC-038; reviewed (no Critical) and fixed on a 32nd branch, `fix/stage-2-review` (07609cd); suite 550/545 in both modes. The owner parked the review's minors (`IDEAS.md`) and chose how the PRs land (DEC-039). Pushed and opened as PRs #57-#89 on 2026-12-13 (#57 = `chore/log-pr-56-merge`, the stage-2 plan and records; #89 = `fix/stage-2-review`). Next: the owner merges them bottom-up into `master`, each with a merge commit (DEC-039). Handoff: `~/Documents/djast-audit/HANDOFF.md`.
 2. Then stage 3 (private; owner's go-ahead).
 3. Then tag `v0.2.0` with the release notes in the plan ("Release notes for v0.2.0"); refresh `template/app/constraints.txt` in the release PR first (DEC-038). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
 
@@ -38,4 +38,4 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Waiting on
 
-- Owner, before the stage-2 PRs open: how stacked PRs land on `master` (#44-#55 merged into the branch below).
+- Owner: review and merge PRs #57-#89, bottom-up, with merge commits (DEC-039).

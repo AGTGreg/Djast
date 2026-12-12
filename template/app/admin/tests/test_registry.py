@@ -678,6 +678,30 @@ def test_explicit_field_options_win_over_enum_members(fresh_registry):
     assert field.options == ["red"]
 
 
+class Tone(str, enum.Enum):
+    LIGHT = "light"
+    DARK = "dark"
+
+
+class _TestStrEnumItem(Model):
+    __tablename__ = "test_str_enum_item"
+
+    tone: Mapped[Tone] = mapped_column(SAEnum(Tone, native_enum=False, length=8))
+
+
+def test_field_options_given_as_enum_members_are_their_values(fresh_registry):
+    """field_options may list a (str, Enum)'s members to narrow the choices."""
+    class _ToneAdmin(ModelAdmin):
+        app_name = "TestApp"
+        field_options = {"tone": [Tone.DARK]}
+
+    fresh_registry.register(_TestStrEnumItem, admin_class=_ToneAdmin, app_name="TestApp")
+    entry = fresh_registry.get_model_entry("TestApp", "_TestStrEnumItem")
+    field = next(f for f in entry.fields if f.name == "tone")
+    assert field.options == ["dark"]
+    assert entry.write_schema.model_validate({"tone": field.options[0]}).tone is Tone.DARK
+
+
 class Priority(enum.IntEnum):
     LOW = 1
     HIGH = 2

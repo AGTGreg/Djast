@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-039 — Stacked PRs merge bottom-up into `master`; merged branches are deleted (2026-12-13)
+**Status:** standing
+**Decision:** The stage-2 PRs open as a stack, each based on the branch below it. They merge one at a time from the bottom, each straight into `master`. The GitHub repository deletes a head branch when its PR merges (turned on 2026-12-13), so GitHub re-points the next PR at `master`.
+**Why:** In stage 1, PRs #44-#55 merged into the branch below them, so they reached `master` only through the last merge. Merging bottom-up puts every PR on `master` itself, and each PR's diff stays its own task.
+**Alternatives considered:** Merge each PR into the branch below, then the bottom one into `master` (stage 1's way); one combined PR (loses the per-task review).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-038 — Generated projects install pinned versions from `constraints.txt` (2026-12-12)
 **Status:** standing
 **Decision:** The app image installs `pip install -r requirements.txt -c constraints.txt`. `app/requirements.txt` keeps the supported ranges; `app/constraints.txt` is the plain `pip freeze` of the image the release was tested on. Maintainers refresh it in the release PR, before tagging: empty it, build with `--no-cache`, run the suite in both modes, freeze. The image drops the compiler and the unpinned pip upgrade. `docs/conventions.md` ("Dependencies") tells projects how to add, upgrade and freeze; a test fails when the installed versions differ from the file.
