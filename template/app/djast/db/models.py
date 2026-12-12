@@ -80,6 +80,11 @@ class Manager(Generic[T]):
         """
         Fetch a single instance matching the provided column filters.
 
+        For lookups on a unique column, or a combination the database keeps
+        unique. With several matches it returns one of them, and which one is
+        undefined; use filter() to see them all. get_or_create() and
+        update_or_create() look up with this method.
+
         Args:
             **kwargs: Attributes to filter which row to return.
 
@@ -87,7 +92,7 @@ class Manager(Generic[T]):
             The instance if found, else None.
         """
         session = self._get_session()
-        stmt = self._base_query().filter_by(**kwargs)
+        stmt = self._base_query().filter_by(**kwargs).limit(1)
         return await session.scalar(stmt)
 
     async def filter(self, **kwargs: Any) -> Sequence[T]:

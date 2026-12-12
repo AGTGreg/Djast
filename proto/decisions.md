@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-032 — `Manager.get()` adds `LIMIT 1` and is for unique lookups (2026-12-12)
+**Status:** standing
+**Decision:** `Manager.get(**kwargs)` sends `LIMIT 1` and is documented for lookups on a unique column or a combination the database keeps unique. With several matches it returns one of them, which one is undefined. `get_or_create` and `update_or_create` inherit this. A strict `get()` that raises on several matches is not added now.
+**Why:** Without a limit, a non-unique filter made `get()` fetch every matching row to return the first, and the contract was unstated. A strict variant (Django's `MultipleObjectsReturned`) would start raising in app code that calls `get()` with a filter that is not unique; it can be added later on its own.
+**Alternatives considered:** Raise on several matches now (breaks existing callers on non-unique filters); leave `get()` unlimited and only document it (keeps fetching every match).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-031 — `Base.metadata` names unnamed constraints the way PostgreSQL does (2026-12-12)
 **Status:** standing
 **Decision:** `Base` carries a `MetaData` naming convention for `ix`, `uq`, `fk` and `pk` that reproduces PostgreSQL's default names (`ix_<column label>`, `<table>_<column>_key`, `<table>_<column>_fkey`, `<table>_pkey`). There is no `ck` key.

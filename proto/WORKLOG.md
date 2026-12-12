@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 23:00 — Task 2.9: Manager.get() LIMIT 1; Manager tests collected [tags: core]
+**Done:** `djast/tests/model_manager.py` renamed to `test_model_manager.py` (pytest never collected it) and moved to the suite's session, so it follows `TEST_DATABASE_URL`. All 59 existing tests passed on SQLite (both modes) and Postgres; none needed fixing. `djast/db/models.py`: `Manager.get()` adds `LIMIT 1`. Three new tests (the `LIMIT` one failed first). `docs/models.md` `get` and `update_or_create` comments. DEC-032. Suite 513/508; Postgres 513.
+**Open state:** Branch `fix/manager-get-limit`, local, stacked on 2.8.
+**Commits:** ab00a11
+
 ## 2026-12-12 22:40 — Task 2.8: PostgreSQL default constraint names [tags: core]
 **Done:** `djast/db/models.py`: `Base.metadata` has a naming convention for `ix`, `uq`, `fk` and `pk` that reproduces PostgreSQL's defaults. New `djast/tests/test_constraint_names.py` (2 tests, failed first). `docs/models.md` "Constraint names" paragraph. DEC-031. On a Postgres database migrated before the change, `makemigrations` produced an empty migration. Suite 451/446; Postgres 451.
 **Open state:** Branch `fix/db-constraint-names`, local, stacked on 2.7.
