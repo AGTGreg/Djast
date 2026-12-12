@@ -15,37 +15,46 @@ These are separate URL namespaces and do not conflict. A request to `/api/v1/adm
 
 ### 1. Build the SPA
 
-Configure your build tool's base path to match the mount prefix. For example, with Vite:
+Configure your build tool's base path to match the mount prefix, and its output folder. For example, with Vite:
 
 ```js
 // vite.config.ts
 export default defineConfig({
   base: '/myapp/',
+  build: { outDir: 'build_output' },
   // ...
 })
 ```
 
-Place the built output in your app directory (e.g., `myapp/frontend/dist/`). The dist directory should contain at minimum an `index.html` file.
+Build into `myapp/frontend/build_output/`; it must contain at least an `index.html`. Commit it: the app image has no Node build step, so a git-based deploy ships only what git tracks, and `dist/` is often git-ignored. From `app/`, check that git tracks it; the command prints nothing when the file is not ignored:
+
+```bash
+git check-ignore -v myapp/frontend/build_output/index.html
+```
 
 ### 2. Define `setup_app()` in your app's `__init__.py`
 
 ```python
 # myapp/__init__.py
+import logging
 from pathlib import Path
 from fastapi import FastAPI
+
+logger = logging.getLogger(__name__)
 
 
 def setup_app(app: FastAPI) -> None:
     """Mount the SPA frontend."""
-    dist_dir = Path(__file__).parent / "frontend" / "dist"
-    if not dist_dir.exists():
+    build_dir = Path(__file__).parent / "frontend" / "build_output"
+    if not build_dir.exists():
+        logger.warning("myapp: %s not found, SPA not mounted", build_dir)
         return
 
     from djast.utils.staticfiles import SPAStaticFiles
 
     app.mount(
         "/myapp",
-        SPAStaticFiles(directory=str(dist_dir), html=True),
+        SPAStaticFiles(directory=str(build_dir), html=True),
         name="myapp-spa",
     )
 ```
@@ -115,9 +124,9 @@ def setup_app(app: FastAPI) -> None:
     from djast.utils.staticfiles import SPAStaticFiles
 
     # SPA frontend
-    dist_dir = Path(__file__).parent / "frontend" / "dist"
-    if dist_dir.exists():
-        app.mount("/myapp", SPAStaticFiles(directory=str(dist_dir), html=True))
+    build_dir = Path(__file__).parent / "frontend" / "build_output"
+    if build_dir.exists():
+        app.mount("/myapp", SPAStaticFiles(directory=str(build_dir), html=True))
 
     # Uploaded files
     media_dir = Path(__file__).parent / "media"
@@ -139,30 +148,9 @@ Each app can mount its own SPA at a different prefix. Prefixes must not overlap 
 /api/v1/ → all API routes
 ```
 
-### 6. Production deployment behind NGINX
+### 6. Production deployment
 
-In production, NGINX should serve static assets directly from the dist directory, bypassing Python entirely. The Python-level SPA serving is a development convenience so the app works out of the box with `fastapi dev main.py`.
-
-Example NGINX config:
-
-```nginx
-# Serve SPA static assets directly
-location /admin/assets/ {
-    alias /path/to/app/admin/frontend/dist/assets/;
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-}
-
-# SPA fallback — serve index.html for client-side routes
-location /admin/ {
-    try_files $uri /path/to/app/admin/frontend/dist/index.html;
-}
-
-# Proxy API requests to Djast
-location /api/ {
-    proxy_pass http://127.0.0.1:8000;
-}
-```
+The shipped nginx passes the app's SPA paths to the app, so `SPAStaticFiles` serves them in production too; nginx needs no extra block. The bundle reaches production only through git: commit `build_output/` (step 1).
 
 ## Opting Out
 
@@ -172,5 +160,5 @@ To remove an SPA app: delete the app directory and remove its router from `djast
 
 The admin panel is the reference implementation:
 - `admin/__init__.py` — `setup_app()` hook that mounts `SPAStaticFiles`
-- `admin/frontend/` — React + Vite + Tailwind SPA source and built dist
+- `admin/frontend/` — React + Vite + Tailwind SPA source and built bundle in `build_output/`
 - `admin/views.py` — API endpoints registered under `APP_PREFIX`

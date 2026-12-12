@@ -6,9 +6,9 @@
 
 ## Next
 
-1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`): the owner settled every open question on 2026-12-12; the main session implements it. Stage 1 done and reviewed: Tasks 1.1, 1.2, 1.4-1.13 (1.3 dropped), plus one review fix (e5a83d8) and DEC-029 (08348f0). The suite passes in both modes. Merged to `master` on 2026-12-12 (#43-#56, 8816f29). Stage 2's full tasks are written (4156ae2, local branch `chore/log-pr-56-merge`); next: implement Tasks 2.1-2.31 as stacked branches. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
-2. Then the rest of stages 1 and 2, then stage 3.
-3. Then tag `v0.2.0` (owner's go-ahead; DEC-022: every round-3 fix lands first). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
+1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`). Stage 1 merged to `master` on 2026-12-12 (#43-#56, 8816f29). Stage 2 implemented: Tasks 2.1-2.31 on 31 stacked local branches (`fix/admin-server-default-editable` ... `docs/spa-build-output`, last commit 55cf3b0), DEC-030 to DEC-038; suite 549/544 in both modes. Next: the whole-stack review over 8816f29..55cf3b0 and one fix pass, then the owner decides how the stacked PRs land (Waiting on), then push and open the PRs. Handoff: `~/Documents/djast-audit/HANDOFF.md`.
+2. Then stage 3 (private; owner's go-ahead).
+3. Then tag `v0.2.0` with the release notes in the plan ("Release notes for v0.2.0"); refresh `template/app/constraints.txt` in the release PR first (DEC-038). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
 
 ## Goal
 
