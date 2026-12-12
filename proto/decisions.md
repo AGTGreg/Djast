@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-036 — A view commits just before `.kiq()` when the task reads what it wrote (2026-12-13)
+**Status:** standing
+**Decision:** Amends DEC-010's "views never commit": a view that enqueues a task which reads rows the view wrote calls `await session.commit()` just before `.kiq()`, as its last step, and passes ids, not ORM objects. It is the second documented exception, beside a write that must survive an error response (DEC-012, unchanged). `docs/taskiq.md`, `docs/models.md`, `docs/conventions.md` and the generated README say so. No code change.
+**Why:** `get_async_session` commits only when the view returns, so a worker can pick up the task before the commit and miss the row. Committing first closes that window; the dependency's later commit then has nothing to do. The cost, stated in the docs: if the enqueue fails after the commit, the row stays without its task, so work that must never be lost needs a retry or a periodic sweep.
+**Alternatives considered:** Enqueue from a post-commit hook in the session dependency (new framework machinery for one pattern); a transactional outbox table (right for must-not-lose work, too heavy as the default).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-035 — `authenticate_user` commits its user lookup before the password hash (2026-12-13)
 **Status:** standing
 **Decision:** `authenticate_user` calls `session.commit()` right after it looks up the user, before any password hash runs. The `last_login` update and the refresh-token insert run in a second transaction, which the request commits or rolls back as before. It is the second framework function that commits mid-request, beside `refresh_access_token` (DEC-012); endpoints still never commit (DEC-010).

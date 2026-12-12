@@ -56,7 +56,7 @@ The full rulebook, for people and coding agents alike, is
 
 - All code is async: `async def` for endpoints and for anything that touches the database or I/O. Never call blocking I/O inside them.
 - Views stay thin: parse input, call the logic in the app's `utils/`, return. `models.py` holds data only; `schemas.py` holds no logic.
-- Views never commit or roll back. `get_async_session` commits when the endpoint returns and rolls back if it raises. Code that runs after the response opens its own session with `async_session_factory()`.
+- Views never commit or roll back, except in the two cases Conventions names (a write that must survive an error, and just before `.kiq()` of a task that reads what the view wrote). `get_async_session` commits when the endpoint returns and rolls back if it raises. Code that runs after the response opens its own session with `async_session_factory()`.
 - Query through the Manager (`Model.objects(session)`). It flushes but never commits.
 - Configuration and secrets come from `app/djast/settings.py` and the env files. Never hardcode them.
 - New app: `manage.py startapp <name>`, then register its router in `app/djast/urls.py`.
