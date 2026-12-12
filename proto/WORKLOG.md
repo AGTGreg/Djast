@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 21:45 — Task 2.6: admin saves NULL for empty nullable fields [tags: admin]
+**Done:** `DetailScreen.tsx`: an empty field in a nullable column sends `null`; a nullable yes/no field is a —/Yes/No select; a select keeps an out-of-list stored value and compares options as text. `build_output/` rebuilt. `test_model_defaults.py`: two contract pins, new docstring, module-level import so the file passes alone. `docs/admin.md` defaults paragraph. DEC-030. Browser checks B1-B5 failed on the old bundle and pass now. Suite 449/444.
+**Open state:** Branch `fix/admin-empty-nullable-null`, local, stacked on 2.5.
+**Commits:** 8ad6c2f
+
 ## 2026-12-12 21:15 — Task 2.5: admin shows the server's error message [tags: admin]
 **Done:** `admin/frontend/src/api/client.ts` `handleResponse`: a 422 detail list becomes its messages; the raw detail is kept. `DetailScreen.tsx` and `ChangePasswordModal.tsx` show `err.message`; `main.tsx` gains an error boundary with a Reload button. `build_output/` rebuilt. Browser checks (no frontend test runner): weak password, a missing lazy chunk, a 120-character password, a 422 toast; all four failed on the old bundle and pass on the new one. Suite 447/442. Parked in IDEAS: `index.html` has no cache header.
 **Open state:** Branch `fix/admin-error-messages`, local, stacked on 2.4.

@@ -1,8 +1,9 @@
 """Column defaults through the admin's create and update paths.
 
-The admin form sends every editable field: '' for empty text, null for an
-empty number or JSON field. A NOT NULL column with a default must get that
-default on create, whether the default is a value or a callable.
+The admin form sends every editable field. An empty field in a nullable
+column is sent as null, not ''; an empty text field in a NOT NULL column is
+sent as '', and an empty number or JSON field as null. On create, a column
+with a default gets that default, whether it is a value or a callable.
 """
 import pytest
 import pytest_asyncio
@@ -10,12 +11,20 @@ from pydantic import ValidationError
 from sqlalchemy import JSON, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from admin.tests.test_registry import _TestServerDefaults
 from admin.utils.crud import create_record, update_record
 from djast.db.models import Model
 
 
 def _generated_label() -> str:
     return "generated"
+
+
+class _TestNullableDefaults(Model):
+    __tablename__ = "test_nullable_defaults"
+
+    note: Mapped[str | None] = mapped_column(String(20), default="preset")
+    seen: Mapped[str | None] = mapped_column(String(20))
 
 
 class _TestDefaults(Model):
@@ -91,9 +100,36 @@ async def test_update_saves_emptied_text_as_an_empty_string(defaults_entry):
 
 
 @pytest_asyncio.fixture
+async def nullable_defaults_entry(schema, db_session):
+    from admin.registry import AdminSite
+    site = AdminSite()
+    site.register(_TestNullableDefaults, "TestApp")
+    yield site.get_model_entry("TestApp", "_TestNullableDefaults"), db_session
+    await db_session.rollback()
+
+
+async def test_null_in_a_nullable_column_gets_its_default_on_create(
+    nullable_defaults_entry,
+):
+    entry, session = nullable_defaults_entry
+    created = await create_record(session, entry, {"note": None, "seen": None})
+    assert created["note"] == "preset"
+    assert created["seen"] is None
+
+
+async def test_null_clears_a_nullable_column_on_update(nullable_defaults_entry):
+    entry, session = nullable_defaults_entry
+    created = await create_record(session, entry, {"note": "a", "seen": "b"})
+    updated = await update_record(
+        session, entry, str(created["id"]), {"note": None, "seen": None}
+    )
+    assert updated["note"] is None
+    assert updated["seen"] is None
+
+
+@pytest_asyncio.fixture
 async def server_defaults_entry(schema, db_session):
     from admin.registry import AdminSite
-    from admin.tests.test_registry import _TestServerDefaults
     site = AdminSite()
     site.register(_TestServerDefaults, "TestApp")
     yield site.get_model_entry("TestApp", "_TestServerDefaults"), db_session
