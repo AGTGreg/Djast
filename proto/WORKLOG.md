@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 22:40 — Task 2.8: PostgreSQL default constraint names [tags: core]
+**Done:** `djast/db/models.py`: `Base.metadata` has a naming convention for `ix`, `uq`, `fk` and `pk` that reproduces PostgreSQL's defaults. New `djast/tests/test_constraint_names.py` (2 tests, failed first). `docs/models.md` "Constraint names" paragraph. DEC-031. On a Postgres database migrated before the change, `makemigrations` produced an empty migration. Suite 451/446; Postgres 451.
+**Open state:** Branch `fix/db-constraint-names`, local, stacked on 2.7.
+**Commits:** 7e880ee
+
 ## 2026-12-12 22:20 — Task 2.7: admin keyboard links and sort buttons [tags: admin]
 **Done:** `Sidebar.tsx`, `TopBar.tsx`, `ListScreen.tsx`: sidebar models, the breadcrumb and each record's first cell are `<Link>`s; sort headers wrap a button and carry `aria-sort`; the closed narrow-screen drawer is invisible. `index.css`: `.sidebar-link` transitions only its colours. `build_output/` rebuilt. Browser checks B1-B4 failed on the old bundle and pass now. Rulings: the drawer transition names `translate` (Tailwind v4), not `transform`. Suite 449/444.
 **Open state:** Branch `fix/admin-keyboard-links`, local, stacked on 2.6.
