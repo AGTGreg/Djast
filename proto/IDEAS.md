@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "IDEAS.md protocol" (capture format, promote/reject li
 
 ---
 
+## Small fixes from the stage-2 review (2026-12-13)
+`/auth/resend-verification`: catch a direct-send email failure and answer a handled error (the unhandled 500 carries no CORS headers); a test that a read-only Enum column still registers in the admin; the bulk-delete refusal test should assert the rows survive; `docs/admin.md` and DEC-030: a nullable JSON column with `default=dict` left empty stores JSON `null`; the admin list shows a `NULL` boolean as "No" (the detail screen shows "—"). From the stage-2 review of 2026-12-13; the owner parked them.
+
+## SMTP failure log: name the user, not the recipient address (2026-12-13)
+`smtp.py` logs the recipient address when a send fails, while the auth views log user ids only (Task 2.19). Task 2.15 kept the line and tests it. Raised by the stage-2 review; the owner parked it on 2026-12-13.
+
 ## Serve SPA index.html with `Cache-Control: no-cache` (2026-12-12)
 `SPAStaticFiles` and the shipped nginx send no cache header for `index.html`, so a browser can keep an old copy after a redeploy and ask for hashed chunks that no longer exist (the admin page stays blank). Seen during the Task 2.5 browser check; not in the round-3 plan.
 
