@@ -55,6 +55,9 @@ class Settings(BaseSettings):
             "NAME": os.getenv("DB_NAME", "db.sqlite3"),
             "USER": os.getenv("DB_USER", None),
             "PASSWORD": os.getenv("DB_PASSWORD", None),
+            # PostgreSQL connections per process: kept open, plus allowed bursts.
+            "POOL_SIZE": int(os.getenv("DB_POOL_SIZE") or 20),
+            "MAX_OVERFLOW": int(os.getenv("DB_MAX_OVERFLOW") or 10),
         }
     }
 

@@ -285,6 +285,8 @@ DB_PORT=5432
 DB_NAME=mydb
 DB_USER=myuser
 DB_PASSWORD=mypassword
+DB_POOL_SIZE=20       # connections each process keeps open
+DB_MAX_OVERFLOW=10    # extra connections each process may open at peak
 ```
 
 The engine is built once at startup in `djast/database.py`. SQLite uses `aiosqlite`, PostgreSQL uses `asyncpg`. Both are fully async.
