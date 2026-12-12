@@ -12,6 +12,7 @@ from alembic.config import Config
 from alembic import command
 
 from djast.settings import ROOT_DIR
+from djast.utils.discovery import import_app_models
 
 TEMPLATES_DIR = ROOT_DIR / "djast" / "templates"
 
@@ -367,6 +368,9 @@ def detect_and_handle_renames(file_path: Path) -> None:
 
 def run(message: str = "auto") -> None:
     """Create a new Alembic migration. Initializes Alembic on first run."""
+    # First: a broken models import stops here, before anything is written.
+    import_app_models()
+
     alembic_ini = ROOT_DIR / "alembic.ini"
     migrations_dir = ROOT_DIR / "migrations"
 

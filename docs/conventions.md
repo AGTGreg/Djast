@@ -134,7 +134,7 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 ### Separation of Concerns
 
 - Each module, class, and function should have one clear responsibility. If you can't describe what it does in one sentence, it's doing too much.
-- **models.py** — Data layer only: SQLAlchemy models, relationships, model-level validation. No HTTP or request logic.
+- **models.py** — Data layer only: SQLAlchemy models, relationships, model-level validation. No HTTP or request logic. A `models/` package works too, if its `__init__.py` imports its submodules; its tables still take the app prefix. `makemigrations` stops if an app's models fail to import.
 - **views.py** — Thin request handlers: parse input, call business logic, return response. Keep complex logic out of views.
 - **schemas.py** — Pydantic models for request/response serialization. No business logic or database access.
 - **utils/** — Business logic, helpers, and integrations. This is where domain logic lives when it doesn't belong in models or views.

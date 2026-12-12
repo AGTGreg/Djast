@@ -344,6 +344,8 @@ class Base(AsyncAttrs, DeclarativeBase):
                 if "." in module_name
                 else module_name
             )
+            # <app>/models/<file>.py: the app, not "models", names the table.
+            parent_module = parent_module.removesuffix(".models")
             parent_segment = (
                 parent_module.split(".")[-1]
                 if parent_module

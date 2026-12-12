@@ -1,9 +1,10 @@
-"""Auto-discovery of app-level hooks."""
+"""Auto-discovery of app-level hooks and app models."""
 from __future__ import annotations
 
 import importlib
 import logging
 from collections.abc import Callable
+from types import ModuleType
 
 from djast.settings import ROOT_DIR
 
@@ -35,3 +36,26 @@ def discover_setup_hooks() -> list[Callable[..., None]]:
         if callable(hook):
             hooks.append(hook)
     return hooks
+
+
+def import_app_models() -> dict[str, ModuleType]:
+    """Import every app's models: ``<app>/models.py`` or a ``<app>/models/`` package.
+
+    Returns ``{app name: models module}``. Raises ``ImportError`` naming the
+    module when one fails, so a migration is never built from part of the models.
+    """
+    found: dict[str, ModuleType] = {}
+    for app_dir in sorted(p for p in ROOT_DIR.iterdir() if p.is_dir()):
+        if app_dir.name in SKIP_DIRS:
+            continue
+        if not (
+            (app_dir / "models.py").is_file()
+            or (app_dir / "models" / "__init__.py").is_file()
+        ):
+            continue
+        name = f"{app_dir.name}.models"
+        try:
+            found[app_dir.name] = importlib.import_module(name)
+        except Exception as e:
+            raise ImportError(f"Cannot import {name}: {e}") from e
+    return found

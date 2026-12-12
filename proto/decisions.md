@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-033 — `makemigrations` refuses a partial model set; models packages take the app prefix (2026-12-12)
+**Status:** standing
+**Decision:** `import_app_models()` imports `<app>.models` for every app that has `models.py` or a `models/` package, and raises `ImportError("Cannot import <app>.models: ...")` if one fails. `makemigrations` calls it before anything else, the shell uses it, and the `migrations/env.py` template calls it, so `migrate` stops too in projects created from now on. A class in `<app>/models/<file>.py` gets the table `<app>_<model>`.
+**Why:** The old loader printed a warning and carried on, so a broken import produced a migration that dropped that app's tables. It also skipped `models/` packages, and a class in one got the prefix `models_`. Stopping is the safe default: a migration built from part of the models is wrong in a way that is easy to miss.
+**Alternatives considered:** Keep the warning (silent data loss risk in the next migration); a flag to skip broken apps (no use case).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-032 — `Manager.get()` adds `LIMIT 1` and is for unique lookups (2026-12-12)
 **Status:** standing
 **Decision:** `Manager.get(**kwargs)` sends `LIMIT 1` and is documented for lookups on a unique column or a combination the database keeps unique. With several matches it returns one of them, which one is undefined. `get_or_create` and `update_or_create` inherit this. A strict `get()` that raises on several matches is not added now.
