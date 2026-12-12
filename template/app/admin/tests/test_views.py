@@ -180,6 +180,39 @@ async def test_schema_non_staff_returns_403(admin_client):
     assert resp.status_code == 403
 
 
+def _gated_admin_routes() -> list[tuple[str, str]]:
+    """Every admin route except the public config and login, as (method, path)."""
+    from fastapi.routing import APIRoute
+    from admin.views import router
+
+    return sorted(
+        (method, route.path.format(app="Auth", model="User", record_id=1))
+        for route in router.routes
+        if isinstance(route, APIRoute)
+        and route.path not in ("/config/", "/login/")
+        for method in route.methods
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method,path", _gated_admin_routes())
+async def test_every_admin_route_refuses_anonymous_and_non_staff_users(
+    admin_client, method, path,
+):
+    client, mode = admin_client
+    url = f"{_admin_prefix()}{path}"
+
+    resp = await client.request(method, url)
+    assert resp.status_code == 401, resp.text
+
+    _, token = await _create_regular_user(client, mode)
+    resp = await client.request(
+        method, url, headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 403, resp.text
+    assert resp.json()["detail"] == "Admin access required."
+
+
 # ---------------------------------------------------------------------------
 # Schema endpoint
 # ---------------------------------------------------------------------------
