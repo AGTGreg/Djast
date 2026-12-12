@@ -40,8 +40,15 @@ Defined in `app/conftest.py`, available to every test under `app/`:
 | `schema` | function | Creates the whole schema, drops it afterwards |
 | `auth_mode` | session | `"django"` or `"email"` — the mode this process runs under |
 | `redis_lifecycle` | function, autouse | Reconnects the shared Redis client on the current event loop |
-| `redis_cleanup` | function, autouse | Flushes the auth Redis DB and the rate-limit Redis DB before and after each test |
+| `redis_cleanup` | function, autouse | Flushes the suite's Redis DB before and after each test |
 | `auth_client` | function | The app and an `AsyncClient`; yields `(client, mode, db_session)`. Use it for anything that needs an authenticated request |
+
+### The suite has its own Redis database
+
+The suite uses Redis DB 15 of `REDIS_URL` for auth state and rate-limit
+counters, so the flushes never delete the app's data. Set `TEST_REDIS_URL` to a
+free database when your Redis allows only DB 0, is a unix socket, or has DB 15
+in use. The suite refuses to start on a database the app uses.
 
 ### `db_engine` manages no schema — on purpose
 
@@ -85,7 +92,7 @@ async def test_login_with_username(auth_client, auth_mode):
         pytest.skip("username login only exists in django mode")
 ```
 
-`auth/tests/helpers.py` has `new_user_payload(mode)` and `signup_and_login(...)`,
+`auth/tests/helpers.py` has `new_user_payload(mode, password=...)` and `signup_and_login(...)`,
 which build the right payload for either mode — prefer those over hand-written
 username/email dicts.
 
@@ -116,23 +123,24 @@ It is not what you deploy on. Point the suite at the compose PostgreSQL with
 `TEST_DATABASE_URL`:
 
 ```bash
-docker compose exec db psql -U myuser -d mydatabase -c "CREATE DATABASE test_db OWNER myuser;"
+# Once: create the test database.
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE DATABASE test_db OWNER $POSTGRES_USER;"'
 
-docker compose exec \
-  -e TEST_DATABASE_URL="postgresql+asyncpg://myuser:$DB_PASSWORD@db:5432/test_db" \
-  app python -m pytest
+docker compose exec app sh -c 'TEST_DATABASE_URL="postgresql+asyncpg://$DB_USER:$DB_PASSWORD@db:5432/test_db" python -m pytest'
 ```
 
-Run it before calling a database change done, and in CI. A whole class of bug — teardown deadlocks, stale table shapes,
-foreign-key ordering — is invisible on per-test in-memory SQLite and certain on a
+The single quotes leave the variables to the container, which reads them from
+`dev.env`. For email mode add `-e AUTH_USER_MODEL_TYPE=email` after `exec`.
+
+Run it before calling a database change done, and in CI. A whole class of bug — teardown deadlocks, stale table
+shapes — is invisible on per-test in-memory SQLite and certain on a
 real database.
 
 ---
 
 ## What the suite cannot see
 
-Tests run in one process that imports the application itself and uses an
-in-memory task broker. Anything whose correctness depends on a **separate
+Tests run in one process that imports the application itself. Anything whose correctness depends on a **separate
 process** is outside their reach:
 
 - **Task registration.** Under test, the task module is always imported, so the
@@ -162,7 +170,7 @@ from auth.tests.helpers import signup_and_login
 
 async def test_list_requires_auth(auth_client):
     client, _mode, _db = auth_client
-    assert (await client.get("/api/v1/myapp/items/")).status_code == 401
+    assert (await client.get("/api/v1/myapp/items")).status_code == 401
 
 
 async def test_list_returns_items(auth_client):
@@ -173,7 +181,7 @@ async def test_list_returns_items(auth_client):
     await Item.objects(session).create(name="one")
 
     resp = await client.get(
-        "/api/v1/myapp/items/",
+        "/api/v1/myapp/items",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 200

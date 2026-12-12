@@ -4,6 +4,54 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-029 — Deploys do not run `alembic check`; the docs tell developers to (2026-12-12)
+**Status:** standing
+**Decision:** The production `migrate` service applies committed migrations only. It does not run `alembic check`. `docs/production-deployment.md` and `docs/conventions.md` say that a model change without a migration deploys silently, and tell developers to run `docker compose exec app alembic check` before committing. Extends DEC-028.
+**Why:** The stage-1 review asked whether deploys should also catch model changes that never got a migration. `alembic check` compares the models with the live database, so in a deploy any difference made outside migrations would block every deploy. In development the same command answers the real question. Checked on a generated project: it prints "No new upgrade operations detected." and exits 0 when in sync; after adding a column with no migration it exits non-zero and names the `add_column`. The owner took the recommendation on 2026-12-12. What would change our mind: deploys shipping model changes without migrations despite the docs, which would argue for a CI step that runs the check against a fresh database.
+**Alternatives considered:** Run `alembic check` in the `migrate` service after `upgrade`: blocks deploys on any database drift. Do nothing: the gap stays undocumented.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-028 — Production compose runs migrations as a one-shot service (2026-12-12)
+**Status:** standing
+**Decision:** `docker-compose.prod.yml` and `docker-compose.dokploy.yml` get a `migrate` service that runs `python manage.py migrate` once per deploy and exits (`restart: "no"`). `app`, `taskiq-worker` and `taskiq-scheduler` wait for it with `service_completed_successfully`. The dev `docker-compose.yaml` gets none. Round-3 Task 1.13.
+**Why:** Before, a deploy started the app on whatever schema the database had; nothing ran `migrate` unless a person did, so new code could run against an old schema. A one-shot service that the app waits on makes the order part of the deploy, and its exit code makes a failed migration fail `up`. The dev compose stays without it because a fresh project has no `alembic.ini` until the first `makemigrations`. Cost: a deploy without committed migrations now fails instead of starting, and a failed migration leaves the app stopped until a good deploy. What would change our mind: deployments that need the old app serving during long migrations.
+**Alternatives considered:** Migrate in the app container's start command: every replica of `--scale app=N` would race to migrate, and the worker would not wait. Keep the manual step: the step the docs asked for was the one that got skipped.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-027 — Every framework Redis client times out (2026-12-12)
+**Status:** standing
+**Decision:** Djast's own Redis clients stop waiting on a Redis that does not answer. The rate limiter gives up after 0.5 s and DEC-011's memory fallback counts instead; the auth client (token blacklist, login lockout, OAuth state), the readiness check and the task result backend give up after 1 s (`socket_timeout` and `socket_connect_timeout`); `.kiq()` gives up after 2 s and raises `SendTaskError`. The values live in code with no setting; query parameters on a Redis URL override them. The task broker's connection gets no socket timeout. Extends DEC-011. Round-3 Task 1.11.
+**Why:** With no timeout, a Redis that accepts connections and never answers held a rate-limited request with no limit: the new stalled-Redis test hung past its 20 s cap before the change and passes in under 5 s after it. DEC-011's fallback takes over only when the storage raises, and a stalled Redis raised nothing. slowapi's Redis client is synchronous and blocks the process while it waits, so the limiter gets the shortest bound. The broker connection carries the worker's blocking wait for new tasks, so the enqueue is bounded around `kick` instead. Cost: an enqueue that times out may still have reached Redis, so a caller that retries can queue a task twice (`docs/taskiq.md` says so). What would change our mind: deployments where 1 s is a normal Redis answer time; the URL parameters cover one such deployment without a release.
+**Alternatives considered:** A `REDIS_SOCKET_TIMEOUT` setting: one more setting for a value the URL already carries per client. A socket timeout on the broker URL too: it would cut the worker's wait.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-026 — Task retry delays wait in the worker, not through a schedule source (2026-12-12)
+**Status:** standing
+**Decision:** `_DelayedRetryMiddleware` (`djast/taskiq.py`) overrides `SmartRetryMiddleware.on_send`: the worker sleeps the retry delay, then sends the task again without a `delay` label.
+**Why:** taskiq's middleware sends a retry at once with a `delay` label, which the Redis list broker ignores, so retries ran back to back and the label compounded into later delays. A schedule source would survive a worker restart but needs the scheduler running and a Redis schedule source wired into every project. The cost of waiting in the worker: the wait holds one `--max-async-tasks` slot, and a worker stopped during the wait drops the retry. Would change if a project needs retries that survive a restart.
+**Alternatives considered:** `SmartRetryMiddleware(schedule_source=...)` with a Redis schedule source; a broker with native delays.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-025 — OAuth callback refusals redirect to the frontend with an error code (2026-12-12)
+**Status:** standing
+**Decision:** A refused OAuth callback, or a cancel at the provider, redirects to `OAUTH_LOGIN_REDIRECT_URL` (or `OAUTH_LINK_REDIRECT_URL` for a link) with `?error=<code>&provider=<name>`, the code taken from a fixed list on `OAuthError.code` (`docs/auth.md` → Callback errors). Replaces the callback's 400 answers in DEC-017 and DEC-020; the link-start `POST` and the code exchange still answer 400 with JSON.
+**Why:** The callback is a browser navigation: a JSON 400 strands the user on an API page, and a cancel at the provider (no `code`) answered 422. A fixed code lets the frontend show its own message and never echoes the provider's error text. The owner chose this for the round-3 plan (`proto/docs/djast-fix-plan-round-3.md`, Task 1.9).
+**Alternatives considered:** Keep 400 JSON (the user sees raw JSON). Put the message in the URL (unbounded text in a URL the frontend would display).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-024 — SQLite app and test engines enforce foreign keys; migrations do not (2026-12-12)
+**Status:** standing
+**Decision:** `prepare_sqlite()` (`djast/db/engine.py`) turns on `PRAGMA foreign_keys` and emits `BEGIN` before a savepoint that would otherwise open the transaction. The app engine (`djast/database.py`) and the test engine (`conftest.py`) use it; `build_engine()` does not, so Alembic runs with foreign keys off.
+**Why:** On SQLite the suite and a SQLite dev database accepted orphan rows and ignored `ON DELETE CASCADE`, and a savepoint released first committed its writes, so tests passed that fail on PostgreSQL. Alembic rebuilds a SQLite table by copy, drop and rename; with foreign keys on, the drop would cascade-delete child rows. Would change if Alembic's batch mode stops dropping the old table.
+**Alternatives considered:** Turn it on in `build_engine()` (breaks migrations, above). The SQLAlchemy docs recipe that takes over every `BEGIN` (wider change than the savepoint case needs). Keep skipping foreign-key tests on SQLite.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-023 — A real Dokploy deploy no longer gates v0.2.0 (2026-12-12)
 **Status:** standing
 **Decision:** Milestone Stage D's real Dokploy deploy is dropped. The Dokploy compose file (D1, 543a362) stays in the template as built and checked locally; `v0.2.0` is tagged without a real Dokploy deploy.
@@ -29,7 +77,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-020 — Every OAuth flow finishes in the browser that started it (2026-12-08)
-**Status:** standing
+**Status:** standing; the callback's 400 answers replaced by DEC-025
 **Decision:** The social login gets the same browser check as the link flow. `GET /auth/oauth/{provider}/authorize` sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax, 5 minutes, path `/auth/oauth`); the callback refuses a browser without the matching cookie (400 "This sign-in was not started in this browser."). The one-time code is bound too: its Redis entry keeps the state, `POST /auth/oauth/token` refuses a browser whose cookie does not match (400 "Invalid or expired authorization code.") and clears the cookie on success. The link flow's cookie is renamed from `oauth_link_state` (DEC-017) to the shared `oauth_state`.
 **Why:** The owner approved the fix on 2026-12-08. Without it, a sign-in URL started by one person and opened by another signs the second person in to the first person's account (OAuth login CSRF, RFC 6749 section 10.12). Binding only the callback is not enough: the sender could pass on the code URL instead, so the code exchange checks the cookie too. The exchange already sets the refresh cookie, so frontends already call it from the browser with credentials: no new frontend requirement. One cookie for both flows keeps one check in one place. What would change our mind: a client that exchanges the code outside the browser, such as a server-side frontend.
 **Alternatives considered:** Bind only the callback: the code URL stays open to the same trick. A separate cookie per flow: two names and two checks for the same rule. PKCE with the verifier in the cookie: protects the provider code, but the browser check is what stops this, and the state cookie already gives it.
@@ -53,7 +101,7 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 **Looking back:** _blank at decision time — fill once the outcome is known._
 
 ## DEC-017 — Social login never links automatically; a logged-in user links a provider (2026-12-08)
-**Status:** standing
+**Status:** standing; the callback's 400 answers replaced by DEC-025
 **Decision:** Replaces DEC-013's linking rule. The OAuth callback never joins an existing account: when an account already holds the provider's address, it answers 400 and creates nothing. A logged-in user links a provider with `POST /auth/oauth/{provider}/link`, which returns the provider's consent URL and sets an `oauth_link_state` cookie (HttpOnly, SameSite=Lax, 5 minutes, path `/auth/oauth`). The usual callback finds the user's id in the Redis state (`provider:user_id`), requires the cookie to equal the state, links the identity whatever the emails, issues no tokens, and redirects to the new `OAUTH_LINK_REDIRECT_URL?provider=…`. It refuses an identity linked to another account and a second identity on the same provider; linking the same identity again changes nothing. DEC-014 (new accounts only for addresses the provider vouches for) and DEC-013's lowercase and unverified-Google rules stand.
 **Why:** The owner chose this on 2026-12-08: only one project runs on Djast, so the behaviour change costs little, and future projects should get the clean model. Linking becomes a choice the account holder makes while logged in, not an inference from matching emails; it is django-allauth's default and DEC-013's own "what would change our mind". The cookie ties the link to the browser that started it: without it, a consent URL sent to someone else would attach their provider account to the sender's user. It is set on the authenticated `POST`, which only the logged-in user's frontend can make. The callback URL is reused so no new redirect URI must be registered with the providers. What would change our mind: a project that needs linking without a logged-in session.
 **Alternatives considered:** Keep DEC-013's safe automatic linking beside the link flow (recommended by the agent): no change for existing projects, but two ways to link and the email rules stay. A separate link callback URL: a second redirect URI to register per provider. A one-time link ticket passed through the authorize redirect: whoever holds the ticket can make another browser start the link, which defeats the browser check.

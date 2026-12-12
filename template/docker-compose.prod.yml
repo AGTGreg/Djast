@@ -37,6 +37,20 @@ services:
         limits:
           memory: 512M
 
+  # One-shot: applies migrations, then exits. app, taskiq-worker and
+  # taskiq-scheduler start only after it exits 0, so a failed migration stops
+  # the deploy; read why with "docker compose logs migrate".
+  migrate:
+    build:
+      context: ./app
+    command: ["python", "manage.py", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - prod.env
+    restart: "no"
+
   app:
     build:
       context: ./app
@@ -45,6 +59,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     expose:
       - "8000"
     env_file:
@@ -73,6 +89,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     env_file:
       - prod.env
     volumes:
@@ -99,6 +117,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     env_file:
       - prod.env
     volumes:

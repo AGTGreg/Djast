@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import event
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
@@ -84,3 +85,34 @@ def build_engine(
         options.update(db_config["OPTIONS"])
 
     return create_async_engine(url, **options)
+
+
+def prepare_sqlite(engine: AsyncEngine) -> AsyncEngine:
+    """Make a SQLite engine behave like PostgreSQL on two points; any other
+    engine is returned unchanged.
+
+    - Foreign keys are enforced, ``ON DELETE CASCADE`` included. SQLite
+      leaves them off on every new connection.
+    - A savepoint never opens the transaction. SQLite's driver starts one only
+      before a write, so a savepoint taken first would become the outermost
+      transaction, and releasing it would commit.
+
+    The app and test engines use it. Migrations run without it: Alembic
+    rebuilds a SQLite table by copy, drop and rename, and with foreign keys on
+    the drop would cascade-delete the child rows.
+    """
+    if engine.dialect.name != "sqlite":
+        return engine
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _enable_foreign_keys(dbapi_connection, _record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    @event.listens_for(engine.sync_engine, "savepoint")
+    def _begin_before_savepoint(conn, _name):
+        if not conn.connection.driver_connection.in_transaction:
+            conn.exec_driver_sql("BEGIN")
+
+    return engine

@@ -1,3 +1,5 @@
+import asyncio
+import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -88,6 +90,61 @@ class TestBuildBroker:
                 for m in broker.middlewares
             )
             assert not has_retry
+
+
+class TestRetryDelay:
+    """A retry waits its delay before the task runs again."""
+
+    async def test_built_broker_waits_before_requeue(self):
+        with (
+            patch.object(settings, "TASKIQ_BROKER_URL", "redis://localhost:6379/3"),
+            patch.object(settings, "TASKIQ_RESULT_BACKEND_URL", "redis://localhost:6379/4"),
+            patch.object(settings, "TASKIQ_RETRY_MAX_ATTEMPTS", 3),
+        ):
+            from djast.taskiq import _build_broker
+
+            broker = _build_broker()
+        from taskiq.middlewares.smart_retry_middleware import SmartRetryMiddleware
+
+        (mw,) = [m for m in broker.middlewares if isinstance(m, SmartRetryMiddleware)]
+        kicker = MagicMock()
+        kicker.kiq = AsyncMock()
+
+        started = time.monotonic()
+        await mw.on_send(kicker, MagicMock(args=[1], kwargs={"x": 2}), 0.2)
+
+        assert time.monotonic() - started >= 0.2
+        kicker.kiq.assert_awaited_once_with(1, x=2)
+        kicker.with_labels.assert_not_called()
+
+    async def test_second_attempt_waits_retry_delay(self):
+        from taskiq import InMemoryBroker
+
+        from djast.taskiq import _DelayedRetryMiddleware
+
+        broker = InMemoryBroker().with_middlewares(_DelayedRetryMiddleware(
+            default_retry_count=2, default_delay=0.3, use_jitter=False,
+            use_delay_exponent=True, max_delay_exponent=1.0,
+        ))
+        calls: list[float] = []
+
+        @broker.task(retry_on_error=True)
+        async def flaky() -> None:
+            calls.append(time.monotonic())
+            if len(calls) == 1:
+                raise RuntimeError("first attempt fails")
+
+        await broker.startup()
+        try:
+            await flaky.kiq()
+            deadline = time.monotonic() + 3
+            while len(calls) < 2 and time.monotonic() < deadline:
+                await asyncio.sleep(0.05)
+        finally:
+            await broker.shutdown()
+
+        assert len(calls) == 2
+        assert calls[1] - calls[0] >= 0.3
 
 
 class TestResetBroker:

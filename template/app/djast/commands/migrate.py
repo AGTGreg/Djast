@@ -2,6 +2,7 @@
 
 from alembic.config import Config
 from alembic import command
+from alembic.script import ScriptDirectory
 from alembic.util.exc import CommandError
 
 from djast.settings import ROOT_DIR
@@ -30,9 +31,25 @@ def run() -> None:
             "In a new project, run `python manage.py makemigrations` first."
         )
 
-    print("Running migrations...")
     alembic_cfg = Config(str(alembic_ini))
     alembic_cfg.set_main_option("script_location", str(migrations_dir))
+
+    # With no revision file, upgrade applies nothing and exits 0, and the app
+    # starts on an empty schema. A project that ran makemigrations has at
+    # least the auth tables' revision.
+    try:
+        heads = ScriptDirectory.from_config(alembic_cfg).get_heads()
+    except CommandError:
+        heads = []
+    if not heads:
+        raise SystemExit(
+            "No migration files in migrations/versions/.\n"
+            "In a container this usually means they were excluded from the image "
+            "(check .dockerignore) or never committed (check .gitignore).\n"
+            "In a new project, run `python manage.py makemigrations` first."
+        )
+
+    print("Running migrations...")
 
     try:
         command.upgrade(alembic_cfg, "head")

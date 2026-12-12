@@ -33,7 +33,8 @@ async def readiness() -> JSONResponse:
     # Redis check
     try:
         client = aioredis.from_url(
-            settings.REDIS_URL, decode_responses=True
+            settings.REDIS_URL, decode_responses=True,
+            socket_timeout=1, socket_connect_timeout=1,
         )
         try:
             await client.ping()

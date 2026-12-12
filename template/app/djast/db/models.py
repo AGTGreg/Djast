@@ -412,7 +412,8 @@ class Model(Base):
         """Introspect SQLAlchemy columns and return structured metadata.
 
         Args:
-            exclude: Optional set of column names to skip.
+            exclude: Optional set of names to skip; a column matches by its
+                attribute name or its database name.
 
         Returns:
             A list of ColumnMeta dataclasses, one per non-excluded column.
@@ -421,8 +422,8 @@ class Model(Base):
         exclude = exclude or set()
         result: list[ColumnMeta] = []
 
-        for column in mapper.columns:
-            if column.name in exclude:
+        for key, column in mapper.columns.items():
+            if key in exclude or column.name in exclude:
                 continue
 
             try:
@@ -438,7 +439,7 @@ class Model(Base):
                     default_value = arg
 
             result.append(ColumnMeta(
-                name=column.name,
+                name=key,
                 python_type=python_type,
                 nullable=column.nullable,
                 primary_key=column.primary_key,

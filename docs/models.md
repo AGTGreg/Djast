@@ -47,6 +47,10 @@ class Post(models.Model, models.TimestampMixin):
 
 Add `models.TimestampMixin` to any model that needs `created_at` and `updated_at` columns. Both are timezone-aware and `updated_at` updates automatically on changes.
 
+SQLite stores no time zone, so on SQLite these columns come back naive. Attach
+the zone before comparing with `djast.utils.timezone.now()`:
+`value.replace(tzinfo=ZoneInfo(settings.TIME_ZONE))`.
+
 ```python
 class Post(models.Model, models.TimestampMixin):
     ...
@@ -266,6 +270,11 @@ DB_PASSWORD=mypassword
 ```
 
 The engine is built once at startup in `djast/database.py`. SQLite uses `aiosqlite`, PostgreSQL uses `asyncpg`. Both are fully async.
+
+On SQLite the app and the tests enforce foreign keys, `ON DELETE CASCADE`
+included, as PostgreSQL does. Migrations run with them off: Alembic rebuilds a
+SQLite table by dropping it, which would otherwise cascade-delete its child
+rows.
 
 Set `DB_ECHO=1` to print every SQL statement to stdout; it is off by default, in dev too. With `DEBUG` off, SQLAlchemy leaves the bound values out of its echo output and out of the message of a failed statement (`hide_parameters`); with `DEBUG` on, it shows them to help debugging. This covers only SQLAlchemy's own listing of the values: the database driver's error text can still quote one (asyncpg does for a value it cannot convert), so do not count on it to keep secrets out of the logs.
 

@@ -577,10 +577,15 @@ async def oauth_callback(
     request: Request,
     provider: str,
     session: Annotated[AsyncSession, Depends(get_async_session)],
-    code: str = Query(max_length=2048),
-    state: str = Query(max_length=256),
+    code: str | None = Query(None, max_length=2048),
+    state: str | None = Query(None, max_length=256),
+    error: str | None = Query(None),
 ) -> RedirectResponse:
-    """Handle the OAuth callback: sign the user in, or finish a link."""
+    """Handle the OAuth callback: sign the user in, or finish a link.
+
+    A refusal, or a cancel at the provider, redirects to the frontend's login
+    or link page with ``?error=<code>&provider=<name>``.
+    """
     try:
         oauth_utils.validate_provider(provider)
     except auth_exceptions.OAuthProviderDisabled:
@@ -597,11 +602,17 @@ async def oauth_callback(
             callback_url=_build_callback_url(request, provider),
             session=session,
             state_cookie=request.cookies.get(_OAUTH_STATE_COOKIE),
+            error=error,
         )
     except auth_exceptions.OAuthError as e:
+        # Raised, not returned: the request's session rolls back.
+        base = (
+            settings.OAUTH_LINK_REDIRECT_URL if e.link
+            else settings.OAUTH_LOGIN_REDIRECT_URL
+        )
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+            status_code=status.HTTP_302_FOUND,
+            headers={"Location": f"{base}?error={e.code}&provider={provider}"},
         )
 
     if linked:

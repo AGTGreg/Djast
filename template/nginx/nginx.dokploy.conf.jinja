@@ -3,10 +3,15 @@ map $http_upgrade $connection_upgrade {
     ''      close;
 }
 
+# nginx looks the app up again every 10 s, so a recreated or scaled app gets
+# traffic. 127.0.0.11 is Docker's DNS: this conf works only inside Docker.
+resolver 127.0.0.11 valid=10s;
+
 # A project-unique alias (see docker-compose.dokploy.yml): Dokploy's network
 # is shared, and a plain "app" could resolve to another project's container.
 upstream app {
-    server {{ project_host }}-app:8000;
+    zone app 64k;
+    server {{ project_host }}-app:8000 resolve;
 }
 
 # HTTP only — Traefik (managed by Dokploy) handles SSL termination.

@@ -18,6 +18,17 @@ TEMPLATES_DIR = ROOT_DIR / "djast" / "templates"
 Replacement = tuple[ast.stmt, str]
 
 
+def _ask(question: str) -> bool:
+    """Ask a yes/no question; True only for "y". Exits if stdin has no answer."""
+    try:
+        return input(question).strip().lower() == "y"
+    except (EOFError, RuntimeError):
+        raise SystemExit(
+            "makemigrations needs an answer but stdin has no input; the new "
+            "migration was deleted. Run it in a terminal, or pipe the answers in."
+        ) from None
+
+
 @dataclass
 class MigrationOperations:
     """Parsed Alembic migration operations from upgrade/downgrade functions."""
@@ -168,26 +179,23 @@ def detect_table_renames(
 
     for drop_name, drop_node in list(up_ops.dropped_tables.items()):
         for create_name, create_node in list(up_ops.created_tables.items()):
-            answer = input(
+            if not _ask(
                 f"Did you rename table from '{drop_name}' to '{create_name}'? [y/N]: "
-            )
-            if answer.lower() != "y":
+            ):
                 continue
 
             # Upgrade: replace drop + create with rename
-            indent = " " * create_node.col_offset
             replacements.append((drop_node, ""))
             replacements.append(
-                (create_node, f"{indent}op.rename_table('{drop_name}', '{create_name}')\n")
+                (create_node, f"op.rename_table('{drop_name}', '{create_name}')")
             )
 
             # Downgrade: reverse the rename
             down_create = down_ops.created_tables.get(drop_name)
             down_drop = down_ops.dropped_tables.get(create_name)
             if down_create and down_drop:
-                indent_down = " " * down_create.col_offset
                 replacements.append(
-                    (down_create, f"{indent_down}op.rename_table('{create_name}', '{drop_name}')\n")
+                    (down_create, f"op.rename_table('{create_name}', '{drop_name}')")
                 )
                 replacements.append((down_drop, ""))
 
@@ -229,11 +237,10 @@ def detect_column_renames(
         drop = table_drops[0]
         add = table_adds[0]
 
-        answer = input(
+        if not _ask(
             f"Did you rename column '{drop['col']}' to '{add['col']}' "
             f"in table '{drop['table']}'? [y/N]: "
-        )
-        if answer.lower() != "y":
+        ):
             continue
 
         # Upgrade: replace drop + add with alter_column rename
@@ -285,11 +292,14 @@ def detect_column_renames(
 def _get_node_range(
     node: ast.stmt, lines: list[str]
 ) -> tuple[int, int]:
-    """Convert an AST node's line/col position to a character offset range."""
+    """Convert an AST node's line/col position to a character offset range.
+
+    ast columns count UTF-8 bytes; the offsets here count characters.
+    """
     start_line = node.lineno - 1
-    start_col = node.col_offset
+    start_col = len(lines[start_line].encode()[:node.col_offset].decode())
     end_line = node.end_lineno - 1
-    end_col = node.end_col_offset
+    end_col = len(lines[end_line].encode()[:node.end_col_offset].decode())
 
     start_idx = sum(len(lines[i]) for i in range(start_line)) + start_col
     end_idx = sum(len(lines[i]) for i in range(end_line)) + end_col
@@ -399,51 +409,60 @@ def run(message: str = "auto") -> None:
     alembic_cfg = Config(str(alembic_ini))
     alembic_cfg.set_main_option("script_location", str(migrations_dir))
 
-    command.revision(alembic_cfg, message=message, autogenerate=True)
+    script = command.revision(alembic_cfg, message=message, autogenerate=True)
+    if isinstance(script, list):
+        script = script[-1] if script else None
+    if script is None:
+        print("No migration file was written.")
+        return
 
-    versions_dir = migrations_dir / "versions"
-    files = list(versions_dir.glob("*.py"))
+    latest_file = Path(script.path)
+    try:
+        _review(latest_file)
+    except BaseException:
+        latest_file.unlink(missing_ok=True)
+        print(f"Deleted {latest_file.name}: makemigrations did not finish.")
+        raise
 
-    if files:
-        latest_file = max(files, key=lambda f: f.stat().st_mtime)
 
-        detect_and_handle_renames(latest_file)
+def _review(latest_file: Path) -> None:
+    """Offer the rename rewrites, then confirm any destructive operation."""
+    detect_and_handle_renames(latest_file)
 
-        with open(latest_file, "r") as f:
-            content = f.read()
+    with open(latest_file, "r") as f:
+        content = f.read()
 
-        upgrade_code = ""
-        try:
-            tree = ast.parse(content)
-            for node in ast.walk(tree):
-                if (
-                    isinstance(node, ast.FunctionDef)
-                    and node.name == "upgrade"
-                ):
-                    upgrade_code = ast.get_source_segment(content, node)
-                    break
-        except Exception:
-            upgrade_code = content
+    upgrade_code = ""
+    try:
+        tree = ast.parse(content)
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.FunctionDef)
+                and node.name == "upgrade"
+            ):
+                upgrade_code = ast.get_source_segment(content, node)
+                break
+    except Exception:
+        upgrade_code = content
 
-        warnings = []
-        if upgrade_code and "op.drop_table" in upgrade_code:
-            warnings.append("Dropping a table (op.drop_table)")
-        if upgrade_code and "op.drop_column" in upgrade_code:
-            warnings.append("Dropping a column (op.drop_column)")
+    warnings = []
+    if upgrade_code and "op.drop_table" in upgrade_code:
+        warnings.append("Dropping a table (op.drop_table)")
+    if upgrade_code and "op.drop_column" in upgrade_code:
+        warnings.append("Dropping a column (op.drop_column)")
 
-        if warnings:
-            print(
-                f"\nWARNING: The generated migration '{latest_file.name}' "
-                "contains potentially dangerous operations:"
-            )
-            for w in warnings:
-                print(f"  - {w}")
-            print("These operations can lead to DATA LOSS.")
+    if warnings:
+        print(
+            f"\nWARNING: The generated migration '{latest_file.name}' "
+            "contains potentially dangerous operations:"
+        )
+        for w in warnings:
+            print(f"  - {w}")
+        print("These operations can lead to DATA LOSS.")
 
-            proceed = input("Do you want to keep this migration? [y/N]: ")
-            if proceed.lower() != 'y':
-                print(f"Deleting {latest_file.name}...")
-                latest_file.unlink()
-                print("Migration deleted.")
-            else:
-                print("Migration kept.")
+        if not _ask("Do you want to keep this migration? [y/N]: "):
+            print(f"Deleting {latest_file.name}...")
+            latest_file.unlink()
+            print("Migration deleted.")
+        else:
+            print("Migration kept.")

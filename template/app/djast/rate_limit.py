@@ -17,6 +17,10 @@ def build_limiter(storage_uri: str, memory_fallback: bool) -> Limiter:
         storage_uri=storage_uri,
         default_limits=[],
         in_memory_fallback_enabled=memory_fallback,
+        # ponytail: slowapi's Redis client is synchronous, so a stalled Redis
+        # blocks the event loop for up to this long per call before the
+        # fallback takes over. Query parameters on the URL override it.
+        storage_options={"socket_timeout": 0.5, "socket_connect_timeout": 0.5},
     )
     # slowapi adds a handler that drops every record to its logger, which
     # also stops Python's last-resort stderr output. Remove it so its

@@ -92,6 +92,20 @@ async def test_health_ready_redis_down(health_client):
 
 
 @pytest.mark.asyncio
+async def test_health_ready_redis_check_times_out(health_client):
+    with patch("djast.health.aioredis") as mock_redis_mod:
+        client = mock_redis_mod.from_url.return_value
+        client.ping = AsyncMock()
+        client.aclose = AsyncMock()
+
+        await health_client.get("/health/ready")
+
+        kwargs = mock_redis_mod.from_url.call_args.kwargs
+        assert kwargs["socket_timeout"] == 1
+        assert kwargs["socket_connect_timeout"] == 1
+
+
+@pytest.mark.asyncio
 async def test_health_endpoints_not_under_api_prefix(health_client):
     resp = await health_client.get(f"{settings.APP_PREFIX}/health")
     assert resp.status_code in (404, 405)

@@ -6,7 +6,7 @@
 
 ## Next
 
-1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`): the owner settled every open question on 2026-12-12; the main session implements it. Next: Task 1.1, on the owner's go. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
+1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`): the owner settled every open question on 2026-12-12; the main session implements it. Stage 1 done and reviewed: Tasks 1.1, 1.2, 1.4-1.13 (1.3 dropped), plus one review fix (e5a83d8) and DEC-029 (08348f0). The suite passes in both modes. Opened as stacked PRs #43-#55 on 2026-12-12 (#43 is the record-only base); next: the owner merges them bottom-up. Stage 2's full tasks are written once stage 1 has merged. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
 2. Then the rest of stages 1 and 2, then stage 3.
 3. Then tag `v0.2.0` (owner's go-ahead; DEC-022: every round-3 fix lands first). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
 
@@ -38,4 +38,4 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Waiting on
 
-- Owner: the go for Task 1.1 (it stops the shared dev instance and deletes its volumes).
+- Owner: review and merge PRs #43-#55 bottom-up with merge commits; delete each merged branch before the next merge.

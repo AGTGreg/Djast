@@ -331,7 +331,7 @@ async def test_resend_verification_already_verified(auth_client):
 
 @pytest.mark.asyncio
 async def test_resend_verification_cooldown(auth_client):
-    """Second resend within cooldown period should return 429."""
+    """Second resend within the cooldown period returns 429 and sends nothing."""
     client, mode, session = auth_client
     user_id, _, login_form = await _signup(client, mode)
 
@@ -343,43 +343,31 @@ async def test_resend_verification_cooldown(auth_client):
     if not email_addr:
         pytest.skip("No email address for this user mode")
 
-    # Login to get access token
     login_resp = await client.post(
         f"{_auth_prefix()}/token",
         data=login_form,
     )
     assert login_resp.status_code == 200
     access_token = _extract_access_token(login_resp.json())
-
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
-    # First resend should succeed (mock out send_verification_email entirely)
+    # The real cooldown runs; only the email itself is mocked.
     with patch(
-        "auth.utils.auth_backend.send_verification_email",
+        "djast.utils.email.send_template_email",
         new_callable=AsyncMock,
     ) as mock_send:
         resp1 = await client.post(
             f"{_auth_prefix()}/resend-verification",
             headers=auth_headers,
         )
-    assert resp1.status_code == 200
-
-    # Second resend should hit cooldown — mock send_verification_email to raise
-    from auth import exceptions as auth_exceptions
-
-    async def raise_cooldown(*args, **kwargs):
-        raise auth_exceptions.EmailCooldown("Please wait.")
-
-    with patch(
-        "auth.utils.auth_backend.send_verification_email",
-        side_effect=raise_cooldown,
-    ):
         resp2 = await client.post(
             f"{_auth_prefix()}/resend-verification",
             headers=auth_headers,
         )
+    assert resp1.status_code == 200, resp1.text
     assert resp2.status_code == 429
     assert "wait" in resp2.json()["detail"].lower()
+    assert mock_send.await_count == 1
 
 
 @pytest.mark.asyncio

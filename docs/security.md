@@ -255,6 +255,8 @@ Adjust limits in settings based on your traffic patterns. Rate limiting uses a s
 
 If that Redis is unreachable, the limiter counts in each process's memory instead and logs a warning; it checks Redis again from time to time and switches back once it answers (`RATE_LIMIT_MEMORY_FALLBACK`, default: on). While it counts in memory, each worker process counts on its own, so with two workers a client can make up to twice the limit. Set `RATE_LIMIT_MEMORY_FALLBACK=0` to answer 500 instead while Redis is down.
 
+The same holds for a Redis that accepts connections but stops answering: the limiter gives up on it after 0.5 seconds and counts in memory. slowapi's Redis client is synchronous, so for those 0.5 seconds a stalled Redis blocks the process. The token blacklist, login lockout, OAuth state and the readiness check give up after 1 second. To change a timeout, add `?socket_timeout=<seconds>&socket_connect_timeout=<seconds>` to `RATE_LIMIT_REDIS_URL` or `REDIS_URL`; the URL wins over the code.
+
 slowapi's log messages reach stderr even when the project configures no logging. Besides the fallback warning, that is one warning per rejected request, with the client's IP (`ratelimit 5 per 1 minute (203.0.113.7) exceeded at endpoint: /api/v1/auth/token`), the same address the server's access log already records. To drop those lines, add a `logging.Filter` to the `slowapi` logger.
 
 ---
@@ -290,9 +292,9 @@ OAuth providers (Google, GitHub) are disabled by default. Each provider requires
 
 This prevents token leakage via browser history, referrer headers, or server logs.
 
-**Bound to the browser**: The authorize redirect (or the link start) sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax). The callback and the code exchange refuse a browser whose cookie does not match, so a sign-in or link URL sent to someone else cannot sign them in to the sender's account or attach their provider account to the sender's user.
+**Bound to the browser**: The authorize redirect (or the link start) sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax). The callback and the code exchange refuse a browser whose cookie does not match, so a sign-in or link URL sent to someone else cannot sign them in to the sender's account or attach their provider account to the sender's user. A refused callback redirects to the frontend with a fixed error code (`?error=<code>&provider=<name>`), never the provider's error text: [Callback errors](auth.md#callback-errors).
 
-**No automatic linking**: A social login never joins an existing account. When an account already holds the provider's email address, the callback answers 400 and creates nothing; the user logs in and links the provider from their account. Linking needs a verified address on the account and must finish in the browser that started it. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
+**No automatic linking**: A social login never joins an existing account. When an account already holds the provider's email address, the callback creates nothing and redirects to the frontend with `?error=account_exists`; the user logs in and links the provider from their account. Linking needs a verified address on the account and must finish in the browser that started it. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
 
 ---
 

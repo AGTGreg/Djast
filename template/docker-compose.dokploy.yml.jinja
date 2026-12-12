@@ -25,13 +25,14 @@
 #   3. Copy prod.env.example to prod.env (git-ignored), fill in the copy,
 #      and paste its values into Dokploy's Environment tab. Never commit the
 #      filled-in values. Dokploy writes them to .env next to this file: db,
-#      app and the taskiq services read it, and compose takes the ${...}
-#      values below from it (a change needs Save, then Deploy).
+#      migrate, app and the taskiq services read it, and compose takes the
+#      ${...} values below from it (a change needs Save, then Deploy).
 #   4. Set the domain for the "nginx" service in Dokploy (port 80)
 #   5. Enable Let's Encrypt SSL in Dokploy's domain settings
-#   6. Deploy
-#   7. After the first deploy, and after any deploy with new migrations, run
-#      `python manage.py migrate` in the app container (Dokploy does not).
+#   6. Commit migrations/ and alembic.ini, then Deploy
+#   7. Each deploy runs the migrations (the "migrate" service) before app and
+#      the taskiq services start; a failed migration stops the deploy: read
+#      migrate's logs, fix, and deploy again.
 #
 # Dokploy re-clones the repo on every deploy, so the nginx config is baked
 # into its image (nginx/Dockerfile.dokploy) rather than bind-mounted.
@@ -78,6 +79,20 @@ services:
         limits:
           memory: 512M
 
+  # One-shot: applies migrations, then exits. app, taskiq-worker and
+  # taskiq-scheduler start only after it exits 0, so a failed migration stops
+  # the deploy; read why with "docker compose logs migrate".
+  migrate:
+    build:
+      context: ./app
+    command: ["python", "manage.py", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    restart: "no"
+
   app:
     build:
       context: ./app
@@ -86,6 +101,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     expose:
       - "8000"
     networks:
@@ -119,6 +136,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     env_file:
       - .env
     volumes:
@@ -145,6 +164,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     env_file:
       - .env
     volumes:

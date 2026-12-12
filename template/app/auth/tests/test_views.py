@@ -142,6 +142,19 @@ async def test_lockout_counts_spellings_of_one_email_together(auth_client):
     assert locked.status_code == 429, locked.text
 
 
+async def test_successful_login_resets_failed_login_count(auth_client, monkeypatch):
+    client, mode, _db_session = auth_client
+    monkeypatch.setattr(settings, "ACCOUNT_LOGIN_MAX_ATTEMPTS", 2)
+    _user_id, login_form = await _signup(client, mode)
+    wrong_form = {**login_form, "password": "Wrong-pass-1!"}
+
+    statuses = []
+    for form in (wrong_form, login_form, wrong_form, wrong_form):
+        resp = await client.post(f"{_auth_prefix()}/token", data=form)
+        statuses.append(resp.status_code)
+    assert statuses == [401, 200, 401, 401]
+
+
 @pytest.mark.asyncio
 async def test_signup_rejects_same_email_in_other_case(auth_client):
     client, mode, _db_session = auth_client
@@ -650,6 +663,35 @@ async def test_invalid_access_token_returns_401(auth_client):
     assert resp.json()["detail"] == "Invalid credentials."
 
 
+async def test_refresh_token_rejected_as_bearer(auth_client):
+    client, mode, _db_session = auth_client
+    _user_id, login_form = await _signup(client, mode)
+    _access_token, refresh_token = await _login(client, login_form)
+
+    resp = await client.get(
+        f"{_auth_prefix()}/users/me",
+        headers={"Authorization": f"Bearer {refresh_token}"},
+    )
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "Invalid credentials."
+
+
+async def test_expired_access_token_returns_401(auth_client):
+    client, mode, _db_session = auth_client
+    user_id, _access_token = await _signup_and_login(client, mode)
+    now = int(dj_timezone.now().timestamp())
+    expired = auth.utils.auth_backend.encode_token(
+        user_id, "access", jti=str(ULID()), exp=now - 60, iat=now - 120,
+    )[1]
+
+    resp = await client.get(
+        f"{_auth_prefix()}/users/me",
+        headers={"Authorization": f"Bearer {expired}"},
+    )
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "Invalid credentials."
+
+
 @pytest.mark.parametrize(
     "endpoint",
     PROTECTED_ENDPOINTS,
@@ -735,6 +777,27 @@ async def test_change_password_wrong_old_password_returns_400(auth_client):
     )
     assert change_resp.status_code == 400
     assert change_resp.json()["detail"] == "Old password is incorrect."
+
+
+async def test_change_password_revokes_old_access_and_refresh_tokens(auth_client):
+    client, mode, _db_session = auth_client
+    old_password = _strong_password("A")
+    signup_payload, login_form = _new_user_payload(mode, password=old_password)
+    signup_resp = await client.post(f"{_auth_prefix()}/signup", json=signup_payload)
+    assert signup_resp.status_code == 201, signup_resp.text
+    access_token, refresh_token = await _login(client, login_form)
+
+    # Advance time so min_iat > token.iat without a real sleep.
+    with _patch_time_ahead(seconds=2):
+        change_resp = await client.post(
+            f"{_auth_prefix()}/change-password",
+            headers={"Authorization": f"Bearer {access_token}"},
+            json={"old_password": old_password, "new_password": _strong_password("B")},
+        )
+        assert change_resp.status_code == 200, change_resp.text
+
+        assert await _me_status(client, access_token) == 401
+        assert (await _refresh(client, refresh_token)).status_code == 401
 
 
 @pytest.mark.asyncio

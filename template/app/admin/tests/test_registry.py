@@ -518,6 +518,18 @@ def test_register_model_without_pk_raises(fresh_registry):
             )
 
 
+class _TestCompositePk(Model):
+    __tablename__ = "test_composite_pk"
+
+    group_id: Mapped[int] = mapped_column(primary_key=True)
+
+
+def test_register_model_with_composite_primary_key_raises(fresh_registry):
+    with pytest.raises(ValueError, match="composite primary key"):
+        fresh_registry.register(_TestCompositePk, "TestApp")
+    assert fresh_registry.get_model_entry("TestApp", "_TestCompositePk") is None
+
+
 def test_default_user_registered():
     """The singleton site has the User model registered under Auth."""
     from admin.registry import site

@@ -6,15 +6,15 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from djast.db.engine import build_engine
+from djast.db.engine import build_engine, prepare_sqlite
 from djast.settings import settings
 
 
-engine = build_engine(
+engine = prepare_sqlite(build_engine(
     settings.DATABASES["default"],
     echo=settings.DB_ECHO,
     hide_parameters=not settings.DEBUG,
-)
+))
 async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
 

@@ -28,3 +28,30 @@ def test_migrate_fails_when_migrations_dir_is_missing(tmp_path, monkeypatch):
         migrate.run()
 
     assert "migrations/" in str(exc.value)
+
+
+@pytest.mark.parametrize("versions_dir", ["empty", "missing"])
+def test_migrate_fails_when_no_revision_is_committed(tmp_path, monkeypatch, versions_dir):
+    """alembic.ini and migrations/env.py but no revision file must exit non-zero.
+
+    upgrade would apply nothing and exit 0, and the app would start on an
+    empty schema. Git keeps no empty versions/, so "missing" is what a
+    checkout looks like when the revision files were never committed.
+    """
+    (tmp_path / "alembic.ini").write_text("[alembic]\n")
+    migrations = tmp_path / "migrations"
+    migrations.mkdir()
+    (migrations / "env.py").write_text("")
+    if versions_dir == "empty":
+        (migrations / "versions").mkdir()
+    monkeypatch.setattr(migrate, "ROOT_DIR", tmp_path)
+
+    def upgrade(*args, **kwargs):
+        raise AssertionError("upgrade ran with no revision to apply")
+
+    monkeypatch.setattr(migrate.command, "upgrade", upgrade)
+
+    with pytest.raises(SystemExit) as exc:
+        migrate.run()
+
+    assert "No migration files" in str(exc.value)

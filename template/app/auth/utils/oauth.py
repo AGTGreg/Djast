@@ -151,11 +151,13 @@ async def _validate_state(state: str, provider: str) -> int | None:
     stored = await redis_client.getdel(key)  # atomic get+delete
 
     if not stored:
-        raise auth_exceptions.OAuthError("Invalid or expired OAuth state.")
+        raise auth_exceptions.OAuthError(
+            "Invalid or expired OAuth state.", code="invalid_state"
+        )
 
     stored_provider, _, link_user_id = stored.partition(":")
     if stored_provider != provider:
-        raise auth_exceptions.OAuthError("OAuth state mismatch.")
+        raise auth_exceptions.OAuthError("OAuth state mismatch.", code="invalid_state")
     return int(link_user_id) if link_user_id else None
 
 
@@ -179,7 +181,7 @@ async def _fetch_google_profile(
     email = data.get("email", "")
     if not email:
         raise auth_exceptions.OAuthError(
-            "Google account has no email address."
+            "Google account has no email address.", code="no_verified_email"
         )
     verified = data.get("email_verified")
 
@@ -235,7 +237,8 @@ async def _fetch_github_profile(
 
     if not email:
         raise auth_exceptions.OAuthError(
-            "GitHub account has no verified email address."
+            "GitHub account has no verified email address.",
+            code="no_verified_email",
         )
 
     return {
@@ -267,91 +270,123 @@ def _same_browser(state_cookie: str | None, state: str | None) -> bool:
     )
 
 
+# Error codes a provider may send back to the callback (RFC 6749, 4.1.2.1).
+# Only these are logged: the parameter is whatever the URL carried.
+_PROVIDER_ERRORS = frozenset({
+    "invalid_request", "unauthorized_client", "access_denied",
+    "unsupported_response_type", "invalid_scope", "server_error",
+    "temporarily_unavailable",
+})
+
+
 async def handle_callback(
     provider: str,
-    code: str,
-    state: str,
+    code: str | None,
+    state: str | None,
     callback_url: str,
     session: AsyncSession,
     state_cookie: str | None = None,
+    error: str | None = None,
 ) -> tuple[User, bool]:
     """Process an OAuth callback: exchange code, fetch profile, then sign the
     user in or link the provider to the user who started a link.
 
     Args:
         provider: The OAuth provider name.
-        code: The authorization code from the provider.
+        code: The authorization code from the provider; None when the
+            provider sent an error instead.
         state: The state parameter for CSRF validation.
         callback_url: The callback URL (must match what was sent to provider).
         session: The async database session.
         state_cookie: The browser's state cookie, set when the flow started:
             the flow must finish in that browser.
+        error: The provider's error code, when the user cancelled or the
+            provider refused.
 
     Returns:
         The user, and True when the callback linked a provider rather than
         signing in.
+
+    Raises:
+        auth_exceptions.OAuthError: With ``code`` set for the frontend, and
+            ``link`` True when the flow was a link.
     """
     validate_provider(provider)
-    link_user_id = await _validate_state(state, provider)
-    if not _same_browser(state_cookie, state):
-        raise auth_exceptions.OAuthError(
-            "This sign-in was not started in this browser."
-            if link_user_id is None
-            else "This link request was not started in this browser."
-        )
-
-    # Exchange authorization code for access token
-    client = _create_oauth_client(provider)
+    link_user_id = await _validate_state(state or "", provider)
     try:
-        token = await client.fetch_token(
-            PROVIDER_CONFIGS[provider]["token_url"],
-            code=code,
-            redirect_uri=callback_url,
-        )
-    except Exception as exc:
-        logger.error(
-            "OAuth code exchange failed for %s: %s%s",
-            provider, type(exc).__name__, _status_suffix(exc),
-        )
-        raise auth_exceptions.OAuthError("OAuth authentication failed.")
+        if not _same_browser(state_cookie, state):
+            raise auth_exceptions.OAuthError(
+                "This sign-in was not started in this browser."
+                if link_user_id is None
+                else "This link request was not started in this browser.",
+                code="wrong_browser",
+            )
+        if error or not code:
+            if error == "access_denied":
+                raise auth_exceptions.OAuthError(
+                    "Cancelled at the provider.", code="access_denied"
+                )
+            logger.warning(
+                "OAuth callback for %s brought no code: %s", provider,
+                error if error in _PROVIDER_ERRORS else "no known error code",
+            )
+            raise auth_exceptions.OAuthError("OAuth authentication failed.")
 
-    provider_access_token = token.get("access_token", "")
-    if not provider_access_token:
-        raise auth_exceptions.OAuthError("No access token from provider.")
+        # Exchange authorization code for access token
+        client = _create_oauth_client(provider)
+        try:
+            token = await client.fetch_token(
+                PROVIDER_CONFIGS[provider]["token_url"],
+                code=code,
+                redirect_uri=callback_url,
+            )
+        except Exception as exc:
+            logger.error(
+                "OAuth code exchange failed for %s: %s%s",
+                provider, type(exc).__name__, _status_suffix(exc),
+            )
+            raise auth_exceptions.OAuthError("OAuth authentication failed.")
 
-    # Fetch user profile from provider
-    fetcher = _PROFILE_FETCHERS[provider]
-    try:
-        profile = await fetcher(provider_access_token)
-    except auth_exceptions.OAuthError:
-        raise
-    except Exception as exc:
-        logger.error(
-            "OAuth profile fetch failed for %s: %s%s",
-            provider, type(exc).__name__, _status_suffix(exc),
-        )
-        raise auth_exceptions.OAuthError("OAuth authentication failed.")
+        provider_access_token = token.get("access_token", "")
+        if not provider_access_token:
+            raise auth_exceptions.OAuthError("No access token from provider.")
 
-    if link_user_id is not None:
-        user = await link_oauth_account(
+        # Fetch user profile from provider
+        fetcher = _PROFILE_FETCHERS[provider]
+        try:
+            profile = await fetcher(provider_access_token)
+        except auth_exceptions.OAuthError:
+            raise
+        except Exception as exc:
+            logger.error(
+                "OAuth profile fetch failed for %s: %s%s",
+                provider, type(exc).__name__, _status_suffix(exc),
+            )
+            raise auth_exceptions.OAuthError("OAuth authentication failed.")
+
+        if link_user_id is not None:
+            user = await link_oauth_account(
+                session=session,
+                user_id=link_user_id,
+                provider=provider,
+                provider_user_id=profile["provider_user_id"],
+                email=profile["email"],
+            )
+            return user, True
+
+        user = await get_or_create_oauth_user(
             session=session,
-            user_id=link_user_id,
             provider=provider,
             provider_user_id=profile["provider_user_id"],
             email=profile["email"],
+            name=profile.get("name", ""),
+            email_verified=profile["email_verified"],
+            email_authoritative=profile["email_authoritative"],
         )
-        return user, True
-
-    user = await get_or_create_oauth_user(
-        session=session,
-        provider=provider,
-        provider_user_id=profile["provider_user_id"],
-        email=profile["email"],
-        name=profile.get("name", ""),
-        email_verified=profile["email_verified"],
-        email_authoritative=profile["email_authoritative"],
-    )
-    return user, False
+        return user, False
+    except auth_exceptions.OAuthError as exc:
+        exc.link = link_user_id is not None
+        raise
 
 
 async def ensure_can_link(session: AsyncSession, user: User) -> None:
@@ -366,7 +401,8 @@ async def ensure_can_link(session: AsyncSession, user: User) -> None:
         return
     if await EmailAddress.objects(session).exists(user_id=user.id, verified=False):
         raise auth_exceptions.OAuthError(
-            "Verify your email address before linking a provider."
+            "Verify your email address before linking a provider.",
+            code="verify_email_first",
         )
 
 
@@ -390,7 +426,9 @@ async def link_oauth_account(
     """
     user = await User.objects(session).get(id=user_id, is_active=True)
     if not user:
-        raise auth_exceptions.OAuthError("Account is deactivated.")
+        raise auth_exceptions.OAuthError(
+            "Account is deactivated.", code="account_inactive"
+        )
     await ensure_can_link(session, user)
 
     existing = await OAuthAccount.objects(session).get(
@@ -400,13 +438,15 @@ async def link_oauth_account(
         if existing.user_id == user.id:
             return user
         raise auth_exceptions.OAuthError(
-            "This provider account is already linked to another account."
+            "This provider account is already linked to another account.",
+            code="identity_linked_elsewhere",
         )
     if await OAuthAccount.objects(session).get(
         provider=provider, user_id=user.id
     ):
         raise auth_exceptions.OAuthError(
-            "Your account is already linked to this provider. Unlink it first."
+            "Your account is already linked to this provider. Unlink it first.",
+            code="provider_already_linked",
         )
 
     await OAuthAccount.objects(session).create(
@@ -462,13 +502,14 @@ async def get_or_create_oauth_user(
         )
         if not user:
             raise auth_exceptions.OAuthError(
-                "Account is deactivated."
+                "Account is deactivated.", code="account_inactive"
             )
         return user
 
     if not email_verified:
         raise auth_exceptions.OAuthError(
-            f"{provider.title()} account email address is not verified."
+            f"{provider.title()} account email address is not verified.",
+            code="no_verified_email",
         )
 
     # 2. An account already holds this address: refuse. Only its logged-in
@@ -478,7 +519,8 @@ async def get_or_create_oauth_user(
     ):
         raise auth_exceptions.OAuthError(
             "An account with this email address already exists. "
-            "Log in to it, then link this provider from your account."
+            "Log in to it, then link this provider from your account.",
+            code="account_exists",
         )
 
     # 3. A new account only for an address the provider vouches for: else it
@@ -486,7 +528,8 @@ async def get_or_create_oauth_user(
     if not email_authoritative:
         raise auth_exceptions.OAuthError(
             f"{provider.title()} cannot confirm who owns this email address. "
-            "Sign up with a password instead."
+            "Sign up with a password instead.",
+            code="email_not_authoritative",
         )
     user = await _create_oauth_user(session, email, name)
     await OAuthAccount.objects(session).create(

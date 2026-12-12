@@ -20,7 +20,7 @@ A Djast project is a web application built on [Djast](https://github.com/AGTGreg
 - **rate_limit.py** — SlowAPI rate limiter with Redis storage.
 - **db/models.py** — ORM base classes: `Base` (auto-tablename from module + class in snake_case, e.g. `auth_user`; `AsyncAttrs`), `Model` (adds int PK, Manager, instance save/update/delete), `TimestampMixin`, `Manager` (Django-style async query API: `.get()`, `.filter()`, `.create()`, `.get_or_create()`, etc. — flushes but does NOT commit, the session dependency handles that).
 - **db/engine.py** — `build_engine()` reads `settings.DATABASES` and constructs the async engine. PostgreSQL is configured in `dev.env` and in production; SQLite is available by setting `DB_ENGINE=sqlite`.
-- **taskiq.py** — Taskiq broker with Redis backend and `SmartRetryMiddleware` (exponential backoff + jitter). Import broker from here for task definitions. Define tasks in `<app>/tasks.py` using `@broker.task`, enqueue with `.kiq()`. Cron schedules via `schedule=[{"cron": "..."}]`. Tests use `InMemoryBroker` via `_reset_broker()`. The worker finds tasks with `--fs-discover --tasks-pattern "*/tasks.py"` (in the compose files) — a task outside `<app>/tasks.py` is never registered. The worker and scheduler need `PYTHONPATH=/app` for lazy imports inside task bodies; do not remove it.
+- **taskiq.py** — Taskiq broker with Redis backend and a retry middleware: a `retry_on_error=True` task waits `TASKIQ_RETRY_DELAY` × the retry number (capped, plus jitter) before it runs again. Import broker from here for task definitions. Define tasks in `<app>/tasks.py` using `@broker.task`, enqueue with `.kiq()`. Cron schedules via `schedule=[{"cron": "..."}]`. The worker finds tasks with `--fs-discover --tasks-pattern "*/tasks.py"` (in the compose files) — a task outside `<app>/tasks.py` is never registered. The worker and scheduler need `PYTHONPATH=/app` for lazy imports inside task bodies; do not remove it.
 - **scheduler.py** — `TaskiqScheduler` for cron-based task scheduling. Runs as a separate process.
 - **tasks.py** — Framework-level tasks (e.g., `send_email_task`). App-specific tasks go in `<app>/tasks.py`.
 - **utils/email.py** — Async email API: `send_email()`, `send_template_email()`. Pluggable backends via `EMAIL_BACKEND` setting. Custom backends subclass `BaseEmailBackend` and implement `send_message()`. When `EMAIL_USE_TASKIQ=True`, emails are dispatched async via task queue.
@@ -75,6 +75,11 @@ python manage.py makemigrations           # Auto-generate with default message
 python manage.py makemigrations "add foo"  # Custom migration message
 ```
 
+`makemigrations` asks before it rewrites a drop-and-add as a rename and before it
+keeps a migration that drops a table or column. With no input to read it deletes
+the new migration and exits with an error. For a scripted run, pipe the answers:
+`printf 'y\n' | docker compose exec -T app python manage.py makemigrations`.
+
 **Applying migrations:**
 
 ```bash
@@ -84,6 +89,8 @@ python manage.py migrate
 Always generate and apply migrations whenever models change. Run the full test suite afterwards to verify nothing broke.
 
 **Commit `migrations/` and `alembic.ini`.** Production runs `migrate`, never `makemigrations`, so the migration history must be in the repository and in the image. Never add them to `.gitignore` or `.dockerignore`.
+
+**Check that models and migrations agree before you commit:** `docker compose exec app alembic check` prints `No new upgrade operations detected.`, or exits non-zero and names the change that still needs `makemigrations`. Production's `migrate` applies the committed migrations only and does not run this check.
 
 ### Registering Models in Admin
 

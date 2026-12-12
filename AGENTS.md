@@ -80,7 +80,7 @@ Everything done or claimed must be grounded in something solid — a document, a
 
 The template lives in `template/`. The repo root holds maintainer files and Djast's user documentation (`docs/`). Stack, layout and services: `proto/context/architecture.md`.
 
-- Generate a throwaway test instance from the current branch: `make dev` (writes `/tmp/djast-dev/MyProject`). Edit the template, never the generated copy — the next `make dev` deletes it.
+- Generate a throwaway test instance from the current branch: `make dev` (writes `/tmp/djast-dev/MyProject`). Edit the template, never the generated copy — the next `make dev` stops it and deletes it with its Docker volumes.
 - Run it: `cd /tmp/djast-dev/MyProject && docker compose up --build`
 - Test it in both auth modes (a pytest process runs under one mode only):
   `docker compose exec app python -m pytest`

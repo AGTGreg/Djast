@@ -5,7 +5,7 @@ the rest of the suite cannot see when it commits.
 """
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -52,6 +52,24 @@ async def test_a_write_is_committed_before_the_response_starts(tmp_path, monkeyp
     await engine.dispose()
 
     assert rows_at_response_start == [1]
+
+
+async def test_a_write_followed_by_a_raise_is_rolled_back(tmp_path, monkeypatch):
+    engine, factory = await _file_db(tmp_path, monkeypatch)
+    app = FastAPI()
+
+    @app.post("/probe")
+    async def write(session: Annotated[AsyncSession, Depends(get_async_session)]):
+        await session.execute(text("INSERT INTO probe (id) VALUES (1)"))
+        raise HTTPException(status_code=400, detail="refused")
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        assert (await client.post("/probe")).status_code == 400
+    async with factory() as other:
+        rows = await other.scalar(text("SELECT count(*) FROM probe"))
+    await engine.dispose()
+
+    assert rows == 0
 
 
 async def test_every_spelling_shares_one_session_per_request(tmp_path, monkeypatch):

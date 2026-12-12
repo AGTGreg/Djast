@@ -721,9 +721,7 @@ async def test_delete_blocked_by_a_reference_returns_409(admin_client, monkeypat
     assert resp.json()["detail"] == "This record is still used by other records."
 
 
-async def test_create_pointing_at_a_missing_record_returns_400(admin_client, db_session):
-    if db_session.bind.dialect.name == "sqlite":
-        pytest.skip("SQLite here does not enforce foreign keys")
+async def test_create_pointing_at_a_missing_record_returns_400(admin_client):
     client, mode = admin_client
     _, token = await _create_admin_user(client, mode)
     resp = await client.post(

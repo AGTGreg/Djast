@@ -37,16 +37,6 @@ GITHUB_EMAILS = [
     {"email": "github_user@example.com", "primary": True, "verified": True},
 ]
 
-SIGNUP_REFUSED = (
-    "Google cannot confirm who owns this email address. "
-    "Sign up with a password instead."
-)
-
-LINK_REFUSED = (
-    "An account with this email address already exists. "
-    "Log in to it, then link this provider from your account."
-)
-
 
 @pytest_asyncio.fixture
 async def oauth_client(db_session, schema, auth_mode):
@@ -268,6 +258,13 @@ async def _store_oauth_state(
     return state
 
 
+def _assert_refused(resp, error: str, provider: str = "google", link: bool = False) -> None:
+    """The callback refused: a redirect to the frontend with the error code."""
+    base = settings.OAUTH_LINK_REDIRECT_URL if link else settings.OAUTH_LOGIN_REDIRECT_URL
+    assert resp.status_code == 302, resp.text
+    assert resp.headers["location"] == f"{base}?error={error}&provider={provider}"
+
+
 # ---------------------------------------------------------------------------
 # Tests: Provider disabled
 # ---------------------------------------------------------------------------
@@ -353,8 +350,7 @@ async def test_login_finished_in_another_browser_is_refused(oauth_client, db_ses
 
     resp = await _do_oauth_callback(client, "google", state)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == "This sign-in was not started in this browser."
+    _assert_refused(resp, "wrong_browser")
     assert await User.objects(db_session).count() == users_before
 
 
@@ -468,8 +464,7 @@ async def test_oauth_refuses_to_link_an_unverified_account(oauth_client, db_sess
         "email_verified": True, "name": "V",
     })
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == LINK_REFUSED
+    _assert_refused(resp, "account_exists")
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
     row = await EmailAddress.objects(db_session).get(user_id=user_id)
     assert row.verified is False
@@ -496,8 +491,7 @@ async def test_oauth_never_links_an_existing_account_automatically(
     state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile=profile)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == LINK_REFUSED
+    _assert_refused(resp, "account_exists")
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
     assert await User.objects(db_session).count() == 1
 
@@ -516,8 +510,7 @@ async def test_oauth_refuses_to_link_when_google_is_not_authoritative(
         "email_verified": True, "name": "Jane",
     })
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == LINK_REFUSED
+    _assert_refused(resp, "account_exists")
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
 
 
@@ -532,8 +525,7 @@ async def test_github_never_links_an_existing_account_automatically(
     state = await _store_oauth_state("github", browser=client)
     resp = await _do_oauth_callback(client, "github", state)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == LINK_REFUSED
+    _assert_refused(resp, "account_exists", provider="github")
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
 
 
@@ -552,8 +544,7 @@ async def test_oauth_refuses_an_account_without_an_email_record(
         "email_verified": True, "name": "N",
     })
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == LINK_REFUSED
+    _assert_refused(resp, "account_exists")
     assert await User.objects(db_session).count(email="nobody@gmail.com") == 1
     assert await OAuthAccount.objects(db_session).get(user_id=user.id) is None
 
@@ -629,8 +620,7 @@ async def test_google_signup_refused_when_google_is_not_authoritative(
         "email_verified": True, "name": "N",
     })
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == SIGNUP_REFUSED
+    _assert_refused(resp, "email_not_authoritative")
     assert await User.objects(db_session).get(email="new@example.com") is None
 
 
@@ -745,8 +735,7 @@ async def test_link_finished_in_another_browser_is_refused(oauth_client, db_sess
     client.cookies.clear()
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == "This link request was not started in this browser."
+    _assert_refused(resp, "wrong_browser", link=True)
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
 
 
@@ -776,8 +765,7 @@ async def test_link_with_a_different_cookie_is_refused(oauth_client, db_session)
     _set_state_cookie(client, "another-state")
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == "This link request was not started in this browser."
+    _assert_refused(resp, "wrong_browser", link=True)
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
 
 
@@ -844,8 +832,7 @@ async def test_link_callback_also_waits_for_a_verified_address(oauth_client, db_
 
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == VERIFY_FIRST
+    _assert_refused(resp, "verify_email_first", link=True)
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
 
 
@@ -905,10 +892,7 @@ async def test_link_of_an_identity_owned_by_another_account_is_refused(
     state = await _start_link(client, token)
     resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == (
-        "This provider account is already linked to another account."
-    )
+    _assert_refused(resp, "identity_linked_elsewhere", link=True)
     account = await OAuthAccount.objects(db_session).get(provider_user_id="g-link")
     assert account.user_id == owner.user_id
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
@@ -928,10 +912,7 @@ async def test_link_when_the_provider_is_already_linked_is_refused(
         client, "google", state, profile={**LINK_PROFILE, "sub": "g-other"},
     )
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == (
-        "Your account is already linked to this provider. Unlink it first."
-    )
+    _assert_refused(resp, "provider_already_linked", link=True)
     assert await OAuthAccount.objects(db_session).count(user_id=user_id) == 1
 
 
@@ -986,8 +967,62 @@ async def test_callback_invalid_state(oauth_client):
             f"{_auth_prefix()}/oauth/google/callback",
             params={"code": "mock-code", "state": "invalid-state"},
         )
-    assert resp.status_code == 400
-    assert "state" in resp.json()["detail"].lower() or "expired" in resp.json()["detail"].lower()
+    _assert_refused(resp, "invalid_state")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["google", "github"])
+async def test_cancel_at_the_provider_returns_to_the_frontend(oauth_client, provider):
+    client, _mode = oauth_client
+    state = await _store_oauth_state(provider, browser=client)
+    params = {"error": "access_denied", "state": state}
+    if provider == "github":
+        params["error_description"] = "The user has denied your application access."
+
+    resp = await client.get(f"{_auth_prefix()}/oauth/{provider}/callback", params=params)
+    _assert_refused(resp, "access_denied", provider=provider)
+
+    replay = await client.get(
+        f"{_auth_prefix()}/oauth/{provider}/callback",
+        params={"code": "x", "state": state},
+    )
+    _assert_refused(replay, "invalid_state", provider=provider)
+
+
+@pytest.mark.asyncio
+async def test_cancelling_a_link_returns_to_the_link_page(oauth_client, db_session):
+    client, mode = oauth_client
+    user_id, token = await _linkable_user(client, mode, db_session)
+    state = await _start_link(client, token)
+
+    resp = await client.get(
+        f"{_auth_prefix()}/oauth/google/callback",
+        params={"error": "access_denied", "state": state},
+    )
+    _assert_refused(resp, "access_denied", link=True)
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_provider_error_text_never_reaches_the_redirect(oauth_client, caplog):
+    client, _mode = oauth_client
+    state = await _store_oauth_state("google", browser=client)
+
+    resp = await client.get(
+        f"{_auth_prefix()}/oauth/google/callback",
+        params={"error": "server_error<script>", "state": state},
+    )
+    location = resp.headers["location"]
+    assert location.endswith("?error=oauth_failed&provider=google")
+    assert "<script>" not in location and "server_error" not in location
+    assert "<script>" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_callback_without_state_or_code_returns_invalid_state(oauth_client):
+    client, _mode = oauth_client
+    resp = await client.get(f"{_auth_prefix()}/oauth/google/callback")
+    _assert_refused(resp, "invalid_state")
 
 
 # ---------------------------------------------------------------------------
@@ -1265,8 +1300,7 @@ async def test_google_unverified_email_is_refused(oauth_client, db_session, flag
     state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile=profile)
 
-    assert resp.status_code == 400
-    assert resp.json()["detail"] == "Google account email address is not verified."
+    _assert_refused(resp, "no_verified_email")
     assert await User.objects(db_session).get(email=GOOGLE_PROFILE["email"]) is None
 
 
