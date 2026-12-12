@@ -61,6 +61,8 @@ Djast provides Django-style management commands via `manage.py`. All commands ru
 python manage.py startapp <name>
 ```
 
+The name must be a Python identifier that does not match a module the project imports: the standard library (`email`, `json`), an installed package (`redis`), or a file in `app/` such as `main`. `startapp` refuses such a name, because the app folder would hide that module for the whole project.
+
 This scaffolds a new module with `models.py`, `views.py`, `schemas.py`, `utils/`, and `tests/`. After creating the app, register its router in `djast/urls.py`:
 
 ```python
