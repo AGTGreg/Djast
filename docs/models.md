@@ -21,7 +21,7 @@ class Author(models.Model, models.TimestampMixin):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
 
-    posts: Mapped[list["Post"]] = relationship(back_populates="author")
+    posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan")
 
 
 class Post(models.Model, models.TimestampMixin):
@@ -31,6 +31,8 @@ class Post(models.Model, models.TimestampMixin):
 
     author: Mapped["Author"] = relationship(back_populates="posts")
 ```
+
+`cascade="all, delete-orphan"` deletes an author's posts with the author. Without it, SQLAlchemy sets their `author_id` to `NULL`, which a NOT NULL column refuses.
 
 ### What `models.Model` gives you
 
@@ -188,6 +190,9 @@ AuthorRead = Author.get_schema()
 
 # Exclude fields (e.g., for creation where id is auto-generated)
 AuthorCreate = Author.get_schema(exclude={"id", "created_at", "updated_at"})
+
+# Every field optional, for a PATCH body
+AuthorUpdate = Author.get_schema(exclude={"id", "created_at", "updated_at"}, partial=True)
 ```
 
 The generated schema:
@@ -195,6 +200,7 @@ The generated schema:
 - Makes nullable columns `Optional` with a default of `None`
 - Adds `max_length` constraints for string columns
 - Uses `from_attributes=True` so you can pass ORM instances directly to FastAPI responses
+- With `partial=True`, makes every field optional while a NOT NULL column still refuses `null`; dump it with `model_dump(exclude_unset=True)` so an update touches only the fields sent
 
 When `get_schema()` doesn't fit your use case (custom validation, nested schemas, computed fields), write a regular Pydantic schema instead.
 

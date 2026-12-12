@@ -474,7 +474,9 @@ class Model(Base):
         return result
 
     @classmethod
-    def get_schema(cls, exclude: set[str] | None = None) -> type[BaseModel]:
+    def get_schema(
+        cls, exclude: set[str] | None = None, *, partial: bool = False
+    ) -> type[BaseModel]:
         """
         Auto-generate a valid Pydantic BaseModel schema from the model's
         fields, excluding the `exclude` fields. The schema can be used for
@@ -482,6 +484,9 @@ class Model(Base):
 
         Args:
             exclude: An optional set of field names to exclude from the schema.
+            partial: Every field becomes optional, for a PATCH body. A NOT NULL
+                column still refuses null. Dump it with
+                ``model_dump(exclude_unset=True)`` to update only what was sent.
 
         Returns:
             A Pydantic BaseModel subclass representing the schema.
@@ -493,7 +498,7 @@ class Model(Base):
                 Optional[col.python_type] if col.nullable else col.python_type
             )
 
-            if col.nullable:
+            if col.nullable or partial:
                 default = None
             elif col.default_value is not None:
                 default = col.default_value
