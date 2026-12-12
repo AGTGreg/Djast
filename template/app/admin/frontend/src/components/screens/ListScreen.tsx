@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { Plus, Search, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Trash2, Inbox } from 'lucide-react';
 import { fetchRecords, bulkDeleteRecords } from '../../api/admin';
 import { formatFieldValue, STATUS_COLORS } from '../../data/formatters';
@@ -143,8 +143,10 @@ export default function ListScreen() {
     });
   };
 
+  const recordPath = (row: RecordData) => `/${app}/${model}/${row[pkField]}`;
+
   const handleRowClick = (row: RecordData) => {
-    navigate(`/${app}/${model}/${row[pkField]}`);
+    navigate(recordPath(row));
   };
 
   const allPageSelected = data.length > 0 && data.every(r => selectedRows.has(r[pkField] as string | number));
@@ -234,14 +236,18 @@ export default function ListScreen() {
                         <th
                           key={field.name}
                           className="table-header"
+                          aria-sort={sortField === field.name ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                           onClick={() => handleSort(field.name)}
                         >
-                          {field.name.replace(/_/g, ' ')}
-                          {sortField === field.name && (
-                            sortDir === 'asc'
-                              ? <ChevronUp className="w-3.5 h-3.5 inline ml-1 text-brand-green" />
-                              : <ChevronDown className="w-3.5 h-3.5 inline ml-1 text-brand-green" />
-                          )}
+                          {/* No handler: Enter or a click on it bubbles to the th. */}
+                          <button type="button" className="uppercase cursor-pointer">
+                            {field.name.replace(/_/g, ' ')}
+                            {sortField === field.name && (
+                              sortDir === 'asc'
+                                ? <ChevronUp className="w-3.5 h-3.5 inline ml-1 text-brand-green" />
+                                : <ChevronDown className="w-3.5 h-3.5 inline ml-1 text-brand-green" />
+                            )}
+                          </button>
                         </th>
                       ))}
                     </tr>
@@ -267,7 +273,16 @@ export default function ListScreen() {
                             key={field.name}
                             className={`table-cell ${fi === 0 || (fi === 1 && !fields[0].editable) ? 'font-medium' : ''}`}
                           >
-                            <CellValue value={row[field.name]} field={field} />
+                            {fi === 0 ? (
+                              // A real link, for the keyboard and open-in-new-tab; the row click stays.
+                              <Link to={recordPath(row)} onClick={e => e.stopPropagation()}>
+                                {row[field.name] === ''
+                                  ? String(row[pkField])
+                                  : <CellValue value={row[field.name]} field={field} />}
+                              </Link>
+                            ) : (
+                              <CellValue value={row[field.name]} field={field} />
+                            )}
                           </td>
                         ))}
                       </tr>

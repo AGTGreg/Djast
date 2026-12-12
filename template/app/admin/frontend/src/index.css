@@ -193,7 +193,8 @@
   line-height: 1.25rem;
   color: #d1d5db;
   border-radius: var(--radius-input);
-  transition: all 0.2s;
+  /* Not "all": it would also delay the visibility the closed drawer hides the links with. */
+  transition: background-color 0.2s, color 0.2s;
   cursor: pointer;
   &:hover { background-color: rgb(255 255 255 / 0.1); color: white; }
 }

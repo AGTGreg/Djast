@@ -1,5 +1,5 @@
 import { Database } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useSchema } from '../../context/SchemaContext';
 
 interface SidebarProps {
@@ -8,12 +8,10 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
-  const navigate = useNavigate();
   const { app: currentApp, model: currentModel } = useParams();
   const { apps } = useSchema();
 
-  const handleModelClick = (appName: string, modelName: string) => {
-    navigate(`/${appName}/${modelName}`);
+  const closeOnMobile = () => {
     if (window.innerWidth < 1024) {
       onClose();
     }
@@ -22,8 +20,10 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 bg-brand-charcoal transform transition-transform duration-300 flex flex-col ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-30 w-64 bg-brand-charcoal transform transition-[translate,visibility] duration-300 flex flex-col ${
+          // invisible: the closed drawer's links leave the Tab order (visibility
+          // transitions too, so closing still slides).
+          open ? 'translate-x-0' : '-translate-x-full max-lg:invisible'
         } lg:translate-x-0`}
       >
         <div className="px-6 py-5 border-b border-white/10">
@@ -39,14 +39,16 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 const isActive =
                   currentApp === appName && currentModel === modelName;
                 return (
-                  <a
+                  <Link
                     key={modelName}
+                    to={`/${appName}/${modelName}`}
                     className={`sidebar-link ${isActive ? 'active' : ''}`}
-                    onClick={() => handleModelClick(appName, modelName)}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={closeOnMobile}
                   >
                     <Database className="w-4 h-4" />
                     {modelName}
-                  </a>
+                  </Link>
                 );
               })}
             </div>
