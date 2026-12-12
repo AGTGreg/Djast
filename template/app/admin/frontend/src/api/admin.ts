@@ -50,6 +50,9 @@ export interface AppSchema {
 
 export interface SchemaResponse {
   apps: Record<string, AppSchema>;
+  // False for a staff user who is not a superuser: only their own user
+  // record is editable, and not its privilege flags.
+  can_write: boolean;
 }
 
 interface PaginatedResponse {

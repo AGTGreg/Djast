@@ -34,6 +34,9 @@ class AppSchema(BaseModel):
 
 class SchemaResponse(BaseModel):
     apps: dict[str, AppSchema]
+    # False for a staff user who is not a superuser: the admin then shows
+    # records read-only, except that user's own record.
+    can_write: bool = False
 
 
 class AdminConfigResponse(BaseModel):

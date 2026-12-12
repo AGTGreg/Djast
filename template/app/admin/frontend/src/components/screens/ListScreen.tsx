@@ -17,7 +17,7 @@ export default function ListScreen() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { openDeleteModal } = useModal();
-  const { getModelConfig } = useSchema();
+  const { getModelConfig, canWrite } = useSchema();
   const { onHamburgerClick } = useOutletContext<{ onHamburgerClick: () => void }>();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -162,7 +162,7 @@ export default function ListScreen() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <h2 className="text-2xl font-bold">{model} List</h2>
           <div className="flex items-center gap-3">
-            {selectedRows.size > 0 && (
+            {canWrite && selectedRows.size > 0 && (
               <div className="relative" ref={bulkDropdownRef}>
                 <button
                   className="btn-secondary text-sm"
@@ -184,13 +184,15 @@ export default function ListScreen() {
                 )}
               </div>
             )}
-            <button
-              className="btn-primary"
-              onClick={() => navigate(`/${app}/${model}/new`)}
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add New</span>
-            </button>
+            {canWrite && (
+              <button
+                className="btn-primary"
+                onClick={() => navigate(`/${app}/${model}/new`)}
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add New</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -224,14 +226,16 @@ export default function ListScreen() {
                 <table className="w-full">
                   <thead className="bg-brand-gray/50 border-b border-gray-100">
                     <tr>
-                      <th className="table-header w-10">
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded cursor-pointer accent-brand-green"
-                          checked={allPageSelected}
-                          onChange={e => toggleAllPage(e.target.checked)}
-                        />
-                      </th>
+                      {canWrite && (
+                        <th className="table-header w-10">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded cursor-pointer accent-brand-green"
+                            checked={allPageSelected}
+                            onChange={e => toggleAllPage(e.target.checked)}
+                          />
+                        </th>
+                      )}
                       {fields.map(field => (
                         <th
                           key={field.name}
@@ -259,15 +263,17 @@ export default function ListScreen() {
                         className="table-row cursor-pointer"
                         onClick={() => handleRowClick(row)}
                       >
-                        <td className="table-cell w-10">
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 rounded cursor-pointer accent-brand-green"
-                            checked={selectedRows.has(row[pkField] as string | number)}
-                            onClick={e => e.stopPropagation()}
-                            onChange={() => toggleRow(row[pkField] as string | number)}
-                          />
-                        </td>
+                        {canWrite && (
+                          <td className="table-cell w-10">
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 rounded cursor-pointer accent-brand-green"
+                              checked={selectedRows.has(row[pkField] as string | number)}
+                              onClick={e => e.stopPropagation()}
+                              onChange={() => toggleRow(row[pkField] as string | number)}
+                            />
+                          </td>
+                        )}
                         {fields.map((field, fi) => (
                           <td
                             key={field.name}

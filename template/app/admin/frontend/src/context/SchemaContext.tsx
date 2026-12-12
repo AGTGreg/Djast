@@ -3,6 +3,7 @@ import { fetchSchema, type SchemaResponse, type ModelSchema, type AppSchema } fr
 
 interface SchemaContextValue {
   apps: Record<string, AppSchema> | null;
+  canWrite: boolean;
   loading: boolean;
   error: string | null;
   getModelConfig: (app: string, model: string) => ModelSchema | null;
@@ -20,6 +21,7 @@ export function useSchema() {
 
 export function SchemaProvider({ children }: { children: ReactNode }) {
   const [apps, setApps] = useState<Record<string, AppSchema> | null>(null);
+  const [canWrite, setCanWrite] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +31,7 @@ export function SchemaProvider({ children }: { children: ReactNode }) {
     try {
       const data: SchemaResponse = await fetchSchema();
       setApps(data.apps);
+      setCanWrite(data.can_write);
     } catch (err: any) {
       setError(err.message || 'Failed to load schema');
     } finally {
@@ -53,7 +56,7 @@ export function SchemaProvider({ children }: { children: ReactNode }) {
   }, [apps]);
 
   return (
-    <SchemaContext.Provider value={{ apps, loading, error, getModelConfig, getDefaultRoute, refresh }}>
+    <SchemaContext.Provider value={{ apps, canWrite, loading, error, getModelConfig, getDefaultRoute, refresh }}>
       {children}
     </SchemaContext.Provider>
   );

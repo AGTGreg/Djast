@@ -18,6 +18,8 @@ This account gets no `EmailAddress` record, so it cannot reset its password by e
 
 2. Open `/admin` in the browser and sign in with a user that has `is_staff=True` or `is_superuser=True`. The login form adapts automatically to `AUTH_USER_MODEL_TYPE` (username or email).
 
+**Who may change what.** A superuser (`is_superuser=True`) can create, change and delete every record and set passwords. A staff user who is not a superuser can view every record, and change only their own user record: not its `is_staff`, `is_superuser` or `is_active`, and not its password (they use `POST /auth/change-password`, which asks for the current one). For them the admin shows other records read-only and hides Add, Delete and the password action. Give `is_superuser` to anyone who must manage records.
+
 The admin panel works out of the box — no build step needed. The React frontend is pre-built and committed to the repo.
 
 ---
@@ -94,13 +96,13 @@ User models (`AbstractBaseUser` subclasses) are handled specially:
 
 ## API Endpoints
 
-The admin API is mounted at `{APP_PREFIX}/admin`. All endpoints except `/admin/config/` require `is_staff` or `is_superuser`.
+The admin API is mounted at `{APP_PREFIX}/admin`. All endpoints except `/admin/config/` require `is_staff` or `is_superuser`. The write endpoints (create, update, delete, bulk delete, set-password) answer 403 `Superuser access required.` to a staff user who is not a superuser, except an update of their own user record that leaves `is_staff`, `is_superuser` and `is_active` unchanged ([Who may change what](#getting-started)).
 
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/admin/login/` | Admin login (verifies staff status) |
 | GET | `/admin/config/` | Auth mode config for the login form |
-| GET | `/admin/schema/` | Full registry schema (apps, models, fields) |
+| GET | `/admin/schema/` | Full registry schema (apps, models, fields), and `can_write`: whether this user may write beyond their own record |
 | GET | `/admin/{app}/{model}/` | Paginated list with search and sort |
 | GET | `/admin/{app}/{model}/{pk}/` | Single record detail |
 | POST | `/admin/{app}/{model}/` | Create a record |
