@@ -7,7 +7,7 @@ from datetime import datetime
 
 from pydantic import create_model
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import JSON, DateTime, TypeDecorator, exists as sa_exists, func, inspect, select, delete as sa_delete
+from sqlalchemy import JSON, DateTime, MetaData, TypeDecorator, exists as sa_exists, func, inspect, select, delete as sa_delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession
 from sqlalchemy.orm import (
@@ -314,6 +314,16 @@ class Base(AsyncAttrs, DeclarativeBase):
     1. Auto-tablename dirived from class name and module name
     2. AsyncAttrs for awaitable attributes
     """
+
+    # PostgreSQL's own default names, so existing databases see no change and
+    # migrations can add and drop unnamed constraints. Keep "ix", or index=True
+    # indexes lose their names. No "ck": autogenerate never sees unnamed checks.
+    metadata = MetaData(naming_convention={
+        "ix": "ix_%(column_0_label)s",
+        "uq": "%(table_name)s_%(column_0_N_name)s_key",
+        "fk": "%(table_name)s_%(column_0_N_name)s_fkey",
+        "pk": "%(table_name)s_pkey",
+    })
 
     @declared_attr.directive
     def __tablename__(cls) -> str:

@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-031 — `Base.metadata` names unnamed constraints the way PostgreSQL does (2026-12-12)
+**Status:** standing
+**Decision:** `Base` carries a `MetaData` naming convention for `ix`, `uq`, `fk` and `pk` that reproduces PostgreSQL's default names (`ix_<column label>`, `<table>_<column>_key`, `<table>_<column>_fkey`, `<table>_pkey`). There is no `ck` key.
+**Why:** Without names, a migration cannot add a unique constraint on SQLite (batch mode needs a name) and a downgrade cannot drop an unnamed constraint. PostgreSQL's own names mean a database migrated before the change sees no operations (checked: `makemigrations` on a Postgres dev database gave an empty migration). `ix` keeps today's index names. `ck` is left out because autogenerate never detects unnamed check constraints, so a convention would not reach a migration. Would change if a later round adds check-constraint support.
+**Alternatives considered:** SQLAlchemy's documented convention (`uq_%(table_name)s_%(column_0_name)s` and so on): every existing project would get a rename migration. Leave constraints unnamed: SQLite migrations keep failing.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-030 — Admin form: an empty field in a nullable column means NULL; on create the column default applies (2026-12-12)
 **Status:** standing
 **Decision:** The admin form sends `null` for an empty field in a nullable column, on create and on update; on create a `None` lets the column's `default` or `server_default` apply. A nullable yes/no field is a —/Yes/No select. A select keeps a stored value that is not among its options. This replaces the earlier rule, which was never recorded as a decision, that empty text saves `""`.

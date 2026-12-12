@@ -60,6 +60,8 @@ class Post(models.Model, models.TimestampMixin):
 
 If you don't want the automatic `id` primary key (e.g., for composite keys or UUIDs), inherit from `models.Base` instead. You still get the auto table name and async attributes, but you define your own primary key.
 
+**Constraint names.** `Base.metadata` names unnamed unique, foreign-key and primary-key constraints the way PostgreSQL does (`<table>_<column>_key`, `<table>_<column>_fkey`, `<table>_pkey`), so a migration can add one on SQLite and drop it on downgrade. A name you give a constraint is kept. Check constraints are not named for you: give a `CheckConstraint` a `name=`.
+
 ---
 
 ## Querying with the Manager
