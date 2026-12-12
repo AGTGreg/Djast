@@ -86,7 +86,7 @@ The template lives in `template/`. The repo root holds maintainer files and Djas
   `docker compose exec app python -m pytest`
   `docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest`
 - Postgres-backed test run and fixture rules: `docs/testing.md`.
-- Release: tags follow `vMAJOR.MINOR.PATCH`. Before 1.0, bump MINOR for features or for changes that generated projects must act on, and PATCH for fixes only (DEC-005). After the PR merges:
+- Release: tags follow `vMAJOR.MINOR.PATCH`. Before 1.0, bump MINOR for features or for changes that generated projects must act on, and PATCH for fixes only (DEC-005). In the release PR, before tagging, refresh `template/app/constraints.txt`: empty it, `make dev`, rebuild the instance with `--no-cache`, run the suite in both modes, then `docker compose exec -T app pip freeze > <repo>/template/app/constraints.txt` (`docs/conventions.md`, "Dependencies"; DEC-038). After the PR merges:
   `git switch master && git pull && git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`
   New projects build from the latest tag from then on. Record the release in the worklog.
 

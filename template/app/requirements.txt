@@ -1,8 +1,11 @@
+# Ranges the app supports. The image installs the exact versions in
+# constraints.txt; see docs/conventions.md, "Dependencies".
+
 pydocstyle
 flake8
 
 fastapi[standard]>=0.135.1,<0.150.0
-starlette>=0.48.0  # status.HTTP_422_UNPROCESSABLE_CONTENT
+starlette>=0.48.0,<2.0.0  # status.HTTP_422_UNPROCESSABLE_CONTENT
 pydantic-settings>=2.12.0,<3.0.0
 sqlalchemy[asyncio]>=2.0.0,<3.0.0
 alembic>=1.11.0,<2.0.0

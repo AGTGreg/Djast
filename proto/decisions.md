@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-038 — Generated projects install pinned versions from `constraints.txt` (2026-12-12)
+**Status:** standing
+**Decision:** The app image installs `pip install -r requirements.txt -c constraints.txt`. `app/requirements.txt` keeps the supported ranges; `app/constraints.txt` is the plain `pip freeze` of the image the release was tested on. Maintainers refresh it in the release PR, before tagging: empty it, build with `--no-cache`, run the suite in both modes, freeze. The image drops the compiler and the unpinned pip upgrade. `docs/conventions.md` ("Dependencies") tells projects how to add, upgrade and freeze; a test fails when the installed versions differ from the file.
+**Why:** With ranges alone, two builds of the same commit could install different versions, so a project could run versions no release was tested with. Every pinned package ships a wheel or is pure Python, so the compiler only made the image larger (858 MB before, 375 MB after).
+**Alternatives considered:** Exact pins in `requirements.txt` (loses the supported ranges and makes upgrades manual); a lock tool such as pip-tools or uv (a new dependency and workflow for one file `pip freeze` already produces).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-037 — Keep the list broker (at-most-once); the production worker gets 60 s to stop (2026-12-13)
 **Status:** standing
 **Decision:** Djast keeps taskiq-redis's `ListQueueBroker`, which delivers each task at most once. The `taskiq-worker` service in `docker-compose.prod.yml` and `docker-compose.dokploy.yml` gets `stop_grace_period: 60s`, so a stop or redeploy lets running tasks, and retries waiting in the worker, finish. `docs/taskiq.md` states the guarantee and documents `RedisStreamBroker` as an opt-in with the settings it needs. The dev compose file is unchanged.

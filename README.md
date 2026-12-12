@@ -80,9 +80,10 @@ app/
 ├── templates/          # Email and code generation templates
 ├── migrations/         # Alembic migrations
 ├── myapp/              # Your apps go here (created via manage.py startapp)
+├── constraints.txt     # Exact versions the image installs
 ├── main.py             # ASGI entry point
 ├── manage.py           # CLI
-└── requirements.txt    # Dependencies
+└── requirements.txt    # Supported version ranges
 ```
 
 ## CLI
