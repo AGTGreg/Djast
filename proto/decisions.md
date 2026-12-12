@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-037 — Keep the list broker (at-most-once); the production worker gets 60 s to stop (2026-12-13)
+**Status:** standing
+**Decision:** Djast keeps taskiq-redis's `ListQueueBroker`, which delivers each task at most once. The `taskiq-worker` service in `docker-compose.prod.yml` and `docker-compose.dokploy.yml` gets `stop_grace_period: 60s`, so a stop or redeploy lets running tasks, and retries waiting in the worker, finish. `docs/taskiq.md` states the guarantee and documents `RedisStreamBroker` as an opt-in with the settings it needs. The dev compose file is unchanged.
+**Why:** On `SIGTERM` taskiq stops taking tasks and finishes the running ones, but Docker kills the container after 10 s by default, so every redeploy could drop tasks mid-run (checked in a scratch project: a 30 s task finished with the grace period and was killed at 10 s without it). The stream broker redelivers lost tasks but runs a task twice when its idle timeout is shorter than the task plus its retry wait, needs a capped stream, and cannot reuse the existing queue key; that is a choice a project makes knowingly, not a default.
+**Alternatives considered:** Switch the default to `RedisStreamBroker` (at-least-once, with the tuning and duplicate-run risks above); a longer default grace period (slows every redeploy for projects with short tasks).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-036 — A view commits just before `.kiq()` when the task reads what it wrote (2026-12-13)
 **Status:** standing
 **Decision:** Amends DEC-010's "views never commit": a view that enqueues a task which reads rows the view wrote calls `await session.commit()` just before `.kiq()`, as its last step, and passes ids, not ORM objects. It is the second documented exception, beside a write that must survive an error response (DEC-012, unchanged). `docs/taskiq.md`, `docs/models.md`, `docs/conventions.md` and the generated README say so. No code change.

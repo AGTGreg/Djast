@@ -186,7 +186,40 @@ async def fragile_task():
   at `TASKIQ_RETRY_MAX_DELAY`, plus up to 1 second of jitter. With the
   defaults: about 5 s, then about 10 s.
 - The worker waits in the task's place, so a waiting retry holds one of the
-  `--max-async-tasks` slots. A worker stopped during the wait drops that retry.
+  `--max-async-tasks` slots. A stopped worker finishes the wait and sends the
+  retry if both fit in its stop grace period; otherwise the retry is lost.
+
+### Delivery guarantee
+
+Delivery is at-most-once: the Redis list broker hands each task to one worker
+and keeps no copy. A task is lost if its worker:
+
+- is stopped and does not finish it within the stop grace period. In
+  `docker-compose.prod.yml` and `docker-compose.dokploy.yml` the
+  `taskiq-worker` service has `stop_grace_period: 60s`: on `SIGTERM` the worker
+  stops taking tasks and finishes the running ones. Raise it for longer tasks.
+- is killed for using too much memory;
+- crashes.
+
+A retry waiting in the worker counts as a running task, so the grace period
+covers the wait: keep it above your longest task plus its retry wait.
+
+A `retry_on_error` task may run twice (it can fail after its work is done, and
+a `.kiq()` that timed out may still have queued it), so make such tasks
+idempotent. Work that must never be lost gets a database row as well, and a
+periodic sweep that finds rows still waiting and enqueues them again.
+
+**Opt-in: `RedisStreamBroker`.** taskiq-redis's stream broker keeps each task
+until a worker acknowledges it, so a task whose worker died is delivered again.
+Djast does not use it by default. To switch in `djast/taskiq.py`, give it:
+
+- `maxlen`, so the stream does not grow without bound;
+- `unacknowledged_lock_timeout`, so a lock held by a killed worker is released;
+- an `idle_timeout` (milliseconds) above your longest task plus its retry wait.
+  A waiting retry keeps its message unacknowledged, and a shorter timeout hands
+  it to a second worker, which runs the task twice;
+- a new `queue_name`. The old `taskiq` key is a list while tasks wait in it, so
+  `XADD` to it fails with `WRONGTYPE`.
 
 ## Email Integration
 

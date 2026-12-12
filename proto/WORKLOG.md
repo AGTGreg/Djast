@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 02:35 — Task 2.18: production worker gets 60 s to finish its tasks [tags: deploy, tasks]
+**Done:** `template/docker-compose.prod.yml` and `template/docker-compose.dokploy.yml.jinja`: `stop_grace_period: 60s` on `taskiq-worker` (config renders `1m0s`; scheduler unchanged). Scratch-project probe: a 30 s task finished on `stop` (exit 0); with 10 s it was killed (exit 137). `docs/taskiq.md`: "Delivery guarantee" (at-most-once, idempotent retries, `RedisStreamBroker` opt-in) and the retry-wait bullet. DEC-037. Suite 532/527.
+**Open state:** Branch `fix/worker-grace-period`, local, stacked on 2.17. `_DelayedRetryMiddleware`'s docstring still says a stopped worker drops a waiting retry (ledgered for the final review).
+**Commits:** 1541eab
+
 ## 2026-12-13 02:00 — Task 2.17: docs, commit just before .kiq() when the task reads the view's rows [tags: docs, tasks]
 **Done:** `docs/taskiq.md`: second example (commit, then `.kiq()` with ids) and the failed-enqueue cost. `docs/models.md` "In FastAPI endpoints": one rule naming both exceptions and both framework functions that commit mid-request. `docs/conventions.md` (two lines) and `template/README.md.jinja` name the exception. DEC-036 amends DEC-010. Docs only; suite 532/527.
 **Open state:** Branch `docs/commit-before-kiq`, local, stacked on 2.16.
