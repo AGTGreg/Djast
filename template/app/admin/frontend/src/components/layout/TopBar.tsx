@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Menu, User, ChevronDown, ChevronRight, Key, LogOut } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useModal } from '../../context/ModalContext';
@@ -16,7 +16,6 @@ export default function TopBar({ onHamburgerClick, isDetailView, isNewRecord, re
   const { username, logout } = useAuth();
   const { showToast } = useToast();
   const { openChangePasswordModal } = useModal();
-  const navigate = useNavigate();
   const { app, model } = useParams();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -64,12 +63,9 @@ export default function TopBar({ onHamburgerClick, isDetailView, isNewRecord, re
           )}
           {model && isDetailView && (
             <>
-              <a
-                className="hover:text-brand-green cursor-pointer transition-colors"
-                onClick={() => navigate(`/${app}/${model}`)}
-              >
+              <Link to={`/${app}/${model}`} className="hover:text-brand-green transition-colors">
                 {model}
-              </a>
+              </Link>
               <ChevronRight className="w-3.5 h-3.5 inline mx-1.5 text-gray-300" />
               <span className="font-medium text-brand-charcoal">
                 {isNewRecord ? 'Add new' : `#${recordId}`}
