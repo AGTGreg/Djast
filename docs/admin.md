@@ -104,7 +104,7 @@ The admin API is mounted at `{APP_PREFIX}/admin`. All endpoints except `/admin/c
 | POST | `/admin/{app}/{model}/` | Create a record |
 | PUT | `/admin/{app}/{model}/{pk}/` | Update a record. Not a partial update: send every required field (a missing one is a 422); optional fields left out keep their value |
 | DELETE | `/admin/{app}/{model}/{pk}/` | Delete a record |
-| POST | `/admin/{app}/{model}/bulk-delete/` | Bulk delete (max 500) |
+| POST | `/admin/{app}/{model}/bulk-delete/` | Bulk delete (max 500). Each record is deleted like a single delete, so delete listeners and ORM cascades run; one refusal deletes nothing |
 | POST | `/admin/{app}/{model}/{pk}/set-password/` | Change password (user models only) |
 
 ---
