@@ -93,7 +93,10 @@ export default function DetailScreen() {
       const input = formRef.current!.querySelector(`[data-field="${field.name}"]`) as HTMLInputElement | HTMLSelectElement | null;
       if (!input) return;
       if (field.type === 'boolean') {
-        values[field.name] = (input as HTMLInputElement).checked;
+        // A nullable yes/no field is a —/Yes/No select; a required one a checkbox.
+        values[field.name] = input instanceof HTMLSelectElement
+          ? (input.value === '' ? null : input.value === 'true')
+          : (input as HTMLInputElement).checked;
       } else if (field.type === 'integer' && field.editable) {
         const trimmed = input.value.trim();
         values[field.name] = trimmed === '' ? null : parseInt(trimmed, 10);
@@ -101,7 +104,8 @@ export default function DetailScreen() {
         const trimmed = input.value.trim();
         values[field.name] = trimmed === '' ? null : parseFloat(trimmed);
       } else {
-        values[field.name] = input.value;
+        // An empty field in a nullable column means NULL (Django's empty_value=None).
+        values[field.name] = input.value === '' && !field.required ? null : input.value;
       }
     });
 
@@ -394,6 +398,27 @@ function FieldInput({ field, value, isNew, error }: { field: SchemaField; value:
     : error ? 'form-field form-field-error' : 'form-field';
 
   if (field.type === 'select') {
+    const current = String(value ?? '');
+    const opts = (field.options ?? []).map(String);
+    // Keep a stored value that is not among the options, so saving untouched keeps it.
+    const keepCurrent = !opts.includes(current) && (current !== '' || (field.required && !isNew));
+    return (
+      <select
+        className={baseClass}
+        data-field={field.name}
+        disabled={!field.editable}
+        defaultValue={current}
+      >
+        {keepCurrent && <option value={current}>{current}</option>}
+        {!field.required && <option value="">—</option>}
+        {opts.map(opt => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
+      </select>
+    );
+  }
+
+  if (field.type === 'boolean' && !field.required) {
     return (
       <select
         className={baseClass}
@@ -401,9 +426,9 @@ function FieldInput({ field, value, isNew, error }: { field: SchemaField; value:
         disabled={!field.editable}
         defaultValue={String(value ?? '')}
       >
-        {(field.options ?? []).map(opt => (
-          <option key={opt} value={opt}>{opt}</option>
-        ))}
+        <option value="">—</option>
+        <option value="true">Yes</option>
+        <option value="false">No</option>
       </select>
     );
   }

@@ -75,7 +75,9 @@ A SQLAlchemy `JSON` column (also `JSONB`, `JSON().with_variant(JSONB(), "postgre
 
 JSON values pass through the browser's JavaScript on the way, so two kinds of number change: a float with no fractional part comes back as an integer (`1.0` is saved as `1`), and integers above 2^53 (9007199254740992) lose precision. Saving a record sends every editable JSON field, edited or not. Keep such numbers out of JSON columns edited in the admin, or store them as strings.
 
-When you create a record, a field left empty in a column that is not nullable and has a `default` gets that default, whether it is a value (`default=0`) or a callable (`default=dict`, `default=make_slug`). Empty means blank text, an empty number field or an empty JSON editor; `""` typed in a JSON editor is a value and is saved. On update the default does not apply: an emptied number or JSON field is refused, and emptied text is saved as `""`. A nullable column left empty does not get its default.
+An empty field in a nullable column saves `NULL`, on create and on update. Empty means blank text, an empty number field, the `—` option of a select or an empty JSON editor; `""` typed in a JSON editor is a value and is saved. A nullable yes/no field is a `—`/Yes/No select, where `—` saves `NULL`; a yes/no field that is not nullable is a checkbox.
+
+When you create a record, a field left empty gets the column's `default`, whether it is a value (`default=0`) or a callable (`default=dict`, `default=make_slug`), or its `server_default`. On update the default does not apply: in a column that is not nullable, an emptied number or JSON field is refused, and emptied text is saved as `""`. To store `""` rather than `NULL` for empty text, make the column not nullable with `default=""`.
 
 Read-only fields: the primary key, columns with `onupdate`, and NOT NULL columns with a `server_default` but no plain `default=` value (a callable does not count), such as `created_at`. To edit such a column in the admin, give it `default=<value>` as well.
 

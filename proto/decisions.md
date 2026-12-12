@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-030 — Admin form: an empty field in a nullable column means NULL; on create the column default applies (2026-12-12)
+**Status:** standing
+**Decision:** The admin form sends `null` for an empty field in a nullable column, on create and on update; on create a `None` lets the column's `default` or `server_default` apply. A nullable yes/no field is a —/Yes/No select. A select keeps a stored value that is not among its options. This replaces the earlier rule, which was never recorded as a decision, that empty text saves `""`.
+**Why:** Before, a nullable date, time, UUID or number could not be left empty or cleared (422), and empty text saved `""` where the column allows `NULL`. Django's form fields do the same (`empty_value=None`). No setting: a column that should hold `""` is declared NOT NULL with `default=""`, so the per-column choice is the configuration. Would change if projects need `""` in nullable columns from the admin.
+**Alternatives considered:** A per-model or per-field setting (more surface for a choice the column already expresses); keep `""` for text and send `null` only for non-text types (two rules for one form).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-029 — Deploys do not run `alembic check`; the docs tell developers to (2026-12-12)
 **Status:** standing
 **Decision:** The production `migrate` service applies committed migrations only. It does not run `alembic check`. `docs/production-deployment.md` and `docs/conventions.md` say that a model change without a migration deploys silently, and tell developers to run `docker compose exec app alembic check` before committing. Extends DEC-028.
