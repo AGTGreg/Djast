@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 00:10 — Stage 2 pushed: PRs #57-#89 [tags: workspace]
+**Done:** On the owner's go-ahead, pushed the 33 stage-2 branches and opened PRs #57-#89, each based on the branch below (#57 on `master`). Bodies built from the fix commits' messages, leak-checked; each says to merge the one below first with a merge commit (DEC-039). Spot check: #57, #73, #84, #89 mergeable, each with only its own commits. The stack has 33 branches, not the 32 the previous entry said.
+**Open state:** PRs #57-#89 open, waiting for the owner to merge them bottom-up. Stage 3 (private) and the `v0.2.0` tag follow.
+**Commits:** none
+
 ## 2026-12-13 00:05 — Stage-2 landing decided; review minors parked [tags: workspace, audit]
 **Done:** GitHub repo `AGTGreg/Djast`: "delete head branches on merge" turned on (owner's go-ahead). DEC-039: the stacked PRs merge bottom-up straight into `master`. `proto/IDEAS.md`: the stage-2 review's minors and the SMTP failure-log item, parked by the owner. STATE updated.
 **Open state:** 32 stage-2 branches local, nothing pushed; waiting on the owner's go-ahead to push and open the PRs.
