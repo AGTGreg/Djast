@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 03:55 — Task 2.22: docs state the login lockout's trade-off [tags: docs, auth]
+**Done:** `docs/security.md` Brute-Force Protection: a trade-off paragraph (count per login name; anyone who knows it can lock the account, admins included; correct password refused while locked; how the attempts setting trades off), and a production-checklist item for both lockout settings. `docs/auth.md`: one pointer sentence. Every claim checked against `auth_backend.py`. Docs only; suite 539/534.
+**Open state:** Branch `docs/lockout-tradeoff`, local, stacked on 2.21.
+**Commits:** 4c13be7
+
 ## 2026-12-13 03:45 — Task 2.21: GET /auth/oauth/links is rate limited [tags: auth]
 **Done:** `auth/views.py`: `oauth_links` takes `AUTH_RATE_LIMIT_USER_ME` and a `request` parameter, like `/users/me`. `auth/tests/test_rate_limit.py`: a test that every auth route has a limit (failed first with `['/oauth/links']`). `docs/security.md`: the "User info" row names both endpoints. Suite 539/534.
 **Open state:** Branch `fix/oauth-links-rate-limit`, local, stacked on 2.20.
