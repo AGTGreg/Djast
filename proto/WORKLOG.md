@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 02:00 — Task 2.17: docs, commit just before .kiq() when the task reads the view's rows [tags: docs, tasks]
+**Done:** `docs/taskiq.md`: second example (commit, then `.kiq()` with ids) and the failed-enqueue cost. `docs/models.md` "In FastAPI endpoints": one rule naming both exceptions and both framework functions that commit mid-request. `docs/conventions.md` (two lines) and `template/README.md.jinja` name the exception. DEC-036 amends DEC-010. Docs only; suite 532/527.
+**Open state:** Branch `docs/commit-before-kiq`, local, stacked on 2.16.
+**Commits:** bddb147
+
 ## 2026-12-13 01:45 — Task 2.16: login commits its user lookup before the password hash [tags: auth, core]
 **Done:** `auth/utils/auth_backend.py`: `authenticate_user` commits right after the user lookup, so the pooled connection is returned before the password hash; docstring states the session it needs. `auth/tests/test_views.py`: a parametrized transaction test (failed first) with a `released_session` fixture, and an admin-login rollback guard. `docs/models.md` names it beside `refresh_access_token`. DEC-035. Suite 532/527; auth and admin on Postgres 346 passed.
 **Open state:** Branch `fix/login-commit-before-hash`, local, stacked on 2.15. Release note: callers of `authenticate_user` need `expire_on_commit=False` and must not call it inside `session.begin()`.
