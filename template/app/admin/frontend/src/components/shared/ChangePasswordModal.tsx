@@ -41,7 +41,7 @@ export default function ChangePasswordModal() {
       showToast('Password changed successfully');
       handleClose();
     } catch (err: any) {
-      setError(err.detail || err.message || 'Failed to change password');
+      setError(err.message || 'Failed to change password');
     } finally {
       setSaving(false);
     }
@@ -84,7 +84,7 @@ export default function ChangePasswordModal() {
           </div>
         </div>
         {error && (
-          <div className="text-sm text-brand-red mt-3">{error}</div>
+          <div className="text-sm text-brand-red mt-3 whitespace-pre-line">{error}</div>
         )}
         <div className="flex justify-end gap-3 mt-6">
           <button className="btn-secondary" onClick={handleClose}>

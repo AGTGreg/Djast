@@ -216,7 +216,7 @@ export default function DetailScreen() {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
-      setPasswordError(err.detail || err.message || 'Failed to change password');
+      setPasswordError(err.message || 'Failed to change password');
     } finally {
       setPasswordSaving(false);
     }
@@ -334,7 +334,7 @@ export default function DetailScreen() {
                         onChange={e => { setConfirmPassword(e.target.value); setPasswordError(''); }}
                       />
                       {passwordError && (
-                        <div className="text-sm text-brand-red">{passwordError}</div>
+                        <div className="text-sm text-brand-red whitespace-pre-line">{passwordError}</div>
                       )}
                       <div className="flex gap-2">
                         <button

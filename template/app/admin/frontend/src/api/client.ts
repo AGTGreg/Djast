@@ -83,10 +83,15 @@ async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
 
   if (!res.ok) {
-    const detail = await res.json().catch(() => ({ detail: res.statusText }));
-    const err = new Error(detail.detail || res.statusText);
+    const body = await res.json().catch(() => null);
+    const detail = body?.detail;
+    // A 422 detail is a list of {loc, msg, ...}; show the messages, keep the raw list.
+    const message = Array.isArray(detail)
+      ? detail.map((e: any) => e?.msg ?? String(e)).join('\n')
+      : typeof detail === 'string' ? detail : res.statusText;
+    const err = new Error(message || res.statusText);
     (err as any).status = res.status;
-    (err as any).detail = detail.detail;
+    (err as any).detail = detail;
     throw err;
   }
 
