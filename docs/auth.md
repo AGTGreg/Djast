@@ -497,7 +497,7 @@ Passwords are hashed with PBKDF2-SHA256 (1,200,000 iterations), compatible with 
 
 ## Security Features
 
-**Brute-force protection** — After `ACCOUNT_LOGIN_MAX_ATTEMPTS` (default: 5) failed login attempts, the account is locked for `ACCOUNT_LOGIN_LOCKOUT_SECONDS` (default: 300). Tracked per-username in Redis. Set `ACCOUNT_LOGIN_MAX_ATTEMPTS=0` to disable. If Redis is unavailable, `ACCOUNT_LOGIN_LOCKOUT_FAIL_OPEN` (default: `true`) determines whether login is allowed or blocked.
+**Brute-force protection** — After `ACCOUNT_LOGIN_MAX_ATTEMPTS` (default: 5) failed login attempts, the account is locked for `ACCOUNT_LOGIN_LOCKOUT_SECONDS` (default: 300). Tracked per-username in Redis. Set `ACCOUNT_LOGIN_MAX_ATTEMPTS=0` to disable. If Redis is unavailable, `ACCOUNT_LOGIN_LOCKOUT_FAIL_OPEN` (default: `true`) determines whether login is allowed or blocked. Anyone who knows a login name can lock that account: see the trade-off in [Security → Brute-Force Protection](security.md#brute-force-protection).
 
 **Token blacklisting** — Redis-backed. Single-device logout blacklists the specific access token JTI. All-device logout sets a `min_iat` timestamp — any access token issued before that time is rejected. If Redis is unavailable, `FALLBACK_IS_BLACKLISTED` (default: `true`) treats tokens as blacklisted (fail-secure).
 
