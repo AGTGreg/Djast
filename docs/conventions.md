@@ -45,7 +45,7 @@ Schema-driven back office for staff users. React SPA frontend (Vite + TypeScript
 
 ### CSRF Protection
 
-Opt-in double-submit cookie pattern. Not enforced globally (Bearer token auth is immune). Endpoints authenticating via cookies add `Depends(csrf_protect)`. Login/refresh set `csrf_token` cookie; protected endpoints require matching `X-CSRF-Token` header.
+Opt-in double-submit cookie pattern. Not enforced globally (Bearer token auth is immune). Endpoints authenticating via cookies add `Depends(csrf_protect)`. `set_csrf_cookie` and `csrf_protect` protect endpoints your app adds that authenticate with a cookie; the cookie path is `/`. Protected endpoints require a matching `X-CSRF-Token` header.
 
 ## Coding Guidelines
 
