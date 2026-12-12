@@ -78,7 +78,8 @@ docker compose -f docker-compose.prod.yml up --build -d
 
 The `migrate` service runs `python manage.py migrate` and exits. `app`,
 `taskiq-worker` and `taskiq-scheduler` start only after it exits 0, so the code
-never runs against an older schema.
+never runs against a schema older than the committed migrations. A revision
+file you did not commit is not in the image and is not applied.
 
 If a migration fails, `up` exits non-zero and app, worker and scheduler stay
 stopped, the old app included: the site is down until the next good deploy.
@@ -102,7 +103,8 @@ repository and in the image before the first deploy. Both are tracked by
 default in a generated project; if you add them to `.gitignore` or
 `.dockerignore`, the image ships without them.
 
-`migrate` exits non-zero when it cannot find them:
+`migrate` exits non-zero, and the deploy stops, when it cannot find them or
+when `migrations/versions/` holds no revision file. For example:
 
 ```
 migrations/ directory not found.
