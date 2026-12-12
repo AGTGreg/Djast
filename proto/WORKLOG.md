@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 19:30 — Owner's answers to the review; alembic check documented [tags: core, docs, workspace]
+**Done:** The owner answered the review's questions and gave the go to push. `docs/production-deployment.md` and `docs/conventions.md`: `migrate` does not compare models with the database, so run `alembic check` in development before committing (DEC-029). Checked on a generated project: exit 0 and "No new upgrade operations detected." when in sync; a column added without a migration makes it exit non-zero and name the `add_column`. `proto/IDEAS.md` entry updated.
+**Open state:** The 13 branches (12 stage-1 branches over `chore/log-pr-42-merge`) are about to be pushed and opened as stacked PRs.
+**Commits:** 08348f0
+
 ## 2026-12-12 02:45 — Suite green after the review fix [tags: core]
 **Done:** The full suite run on e5a83d8 (the review fix) finished: django mode 432 passed / 4 skipped, email mode 427 passed / 9 skipped.
 **Open state:** All 12 stage-1 branches are local, not pushed.

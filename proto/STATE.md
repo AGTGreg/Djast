@@ -6,7 +6,7 @@
 
 ## Next
 
-1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`): the owner settled every open question on 2026-12-12; the main session implements it. Stage 1 done and reviewed: Tasks 1.1, 1.2, 1.4-1.13 (12 stacked local branches, not pushed; 1.3 dropped), plus one review fix (e5a83d8). The suite passes on it in both modes. Next: the owner's go to push. Stage 2's full tasks are written once stage 1 has merged. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
+1. Round-3 fix plan ([public part](docs/djast-fix-plan-round-3.md); the rest in `~/Documents/djast-audit/FIX-PLAN-PRIVATE-2026-12-12.md`): the owner settled every open question on 2026-12-12; the main session implements it. Stage 1 done and reviewed: Tasks 1.1, 1.2, 1.4-1.13 (12 stacked local branches, not pushed; 1.3 dropped), plus one review fix (e5a83d8) and DEC-029 (08348f0). The suite passes in both modes. Pushed as stacked PRs on 2026-12-12; next: the owner merges them bottom-up. Stage 2's full tasks are written once stage 1 has merged. Handoff: `~/Documents/djast-audit/HANDOFF.md` (its `audit.py status` NEXT line points at the unrun low-severity checks, which are out of scope).
 2. Then the rest of stages 1 and 2, then stage 3.
 3. Then tag `v0.2.0` (owner's go-ahead; DEC-022: every round-3 fix lands first). Until the tag, `copier copy gh:AGTGreg/Djast` builds `v0.1.0` (`my-project/MyProject/`) while `master`'s README says `cd my-project`.
 
@@ -38,4 +38,4 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Waiting on
 
-- Owner: the go to push the 12 stacked stage-1 branches and open their PRs, and answers to the review's open questions (given in the session of 2026-12-12, kept out of the repo).
+- Owner: review and merge the stage-1 PRs bottom-up with merge commits.
