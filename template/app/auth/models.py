@@ -244,7 +244,7 @@ class EmailAddress(models.Model):
     )
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
     verified: Mapped[bool] = mapped_column(default=False)
-    primary: Mapped[bool] = mapped_column(default=True, index=True)
+    primary: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=dj_timezone.now,
@@ -268,7 +268,7 @@ class OAuthAccount(models.Model):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("auth_user.id", ondelete="CASCADE"), index=True
     )
-    provider: Mapped[str] = mapped_column(String(30), index=True)
+    provider: Mapped[str] = mapped_column(String(30))
     provider_user_id: Mapped[str] = mapped_column(String(255))
     provider_email: Mapped[str] = mapped_column(String(254), default="")
     created_at: Mapped[datetime] = mapped_column(
@@ -295,7 +295,9 @@ class RefreshToken(models.Model):
     family-wide revocation.
     """
     key: Mapped[str] = mapped_column(String(26), unique=True, index=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("auth_user.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("auth_user.id", ondelete="CASCADE"), index=True
+    )
     created: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=dj_timezone.now,
@@ -305,7 +307,6 @@ class RefreshToken(models.Model):
         DateTime(timezone=True),
         default=dj_timezone.now,
         server_default=func.now(),
-        index=True,
     )
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -316,19 +317,16 @@ class RefreshToken(models.Model):
         DateTime(timezone=True),
         default=None,
         nullable=True,
-        index=True,
     )
     revoked_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),
         default=None,
         nullable=True,
-        index=True,
     )
     replaced_by_key: Mapped[Optional[str]] = mapped_column(
         String(26),
         default=None,
         nullable=True,
-        index=True,
     )
 
     def __repr__(self) -> str:

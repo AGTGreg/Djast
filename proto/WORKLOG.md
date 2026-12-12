@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 05:00 — Task 2.25: index RefreshToken.user_id; drop six unused auth indexes [tags: auth, core]
+**Done:** `auth/models.py`: `RefreshToken.user_id` indexed; `index=True` removed from `RefreshToken.issued_at`, `used_at`, `revoked_at`, `replaced_by_key`, `EmailAddress.primary`, `OAuthAccount.provider` (each only filtered beside an indexed column; grep checked). `auth/tests/test_models.py`: one test (failed first on `user_id`). Dev instance: `makemigrations` gives 6 drops + 1 create; `migrate` and `alembic check` pass. Suite 547/542; Postgres 547.
+**Open state:** Branch `fix/refresh-token-user-index`, local, stacked on 2.24. Release note: projects run `makemigrations` and `migrate`; large tables may want a concurrent index build.
+**Commits:** e86570a
+
 ## 2026-12-13 04:40 — Task 2.24: production lists the email link URLs and warns on localhost [tags: core, deploy, docs]
 **Done:** `djast/settings.py.jinja`: with `DEBUG` off, a startup WARNING per link URL (and OAuth redirect URLs when a provider is on) whose host is localhost, 127.0.0.1 or `yourdomain.com`. `prod.env.example.jinja`: the two URLs get their own "required once the app sends email" section. `djast/tests/test_settings_guards.py`: four tests (three failed first). Docs: security checklist, `production-deployment.md` step 1 and reference table, `auth.md`. Rendered and compiled in a scratch project. Suite 546/541.
 **Open state:** Branch `fix/prod-email-link-urls`, local, stacked on 2.23.
