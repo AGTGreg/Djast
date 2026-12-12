@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 00:05 — Task 2.11: makemigrations imports every app's models, or stops [tags: core]
+**Done:** `djast/utils/discovery.py` `import_app_models()`; called first in `makemigrations.run()`, in `shell.run()` (replaces `discover_apps()`) and in `templates/alembic_env.py` (replaces `load_models()`). `djast/db/models.py`: tables in `<app>/models/<file>.py` take the app prefix. Four tests failed first. `docs/models.md`, `docs/conventions.md`. DEC-033. Scratch check: a broken import makes `makemigrations` and `migrate` exit 1 and write nothing; moving models into a package gives an empty migration. Suite 518/513.
+**Open state:** Branch `fix/makemigrations-model-discovery`, local, stacked on 2.10.
+**Commits:** 04ec152
+
 ## 2026-12-12 23:35 — Task 2.10: get_schema(partial=True); quickstart in the app container [tags: core, docs]
 **Done:** `djast/db/models.py`: `get_schema(..., *, partial=False)`; with `partial=True` every field is optional and NOT NULL columns still refuse null. New `djast/tests/test_get_schema.py` (failed first). `module/schemas.py` docstring. `docs/quickstart.md`: `docker compose exec app` on every command, full `urls.py`, cascade, `partial=True`, a step-10 test that creates its author. `docs/models.md`, `docs/conventions.md`, `docs/admin.md`. Quickstart walked in a fresh project: old test failed, new passes in both modes and on Postgres; PATCH null gives 422; deleting an author with posts gives 204. Suite 514/509.
 **Open state:** Branch `fix/get-schema-partial`, local, stacked on 2.9.

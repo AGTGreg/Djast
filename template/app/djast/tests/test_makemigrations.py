@@ -1,10 +1,12 @@
 """makemigrations: its prompts and its rename rewrite."""
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from djast.commands import makemigrations
+from djast.utils import discovery
 
 HEADER = '''"""{doc}"""
 from alembic import op
@@ -237,3 +239,26 @@ def test_column_rename_rewrite_with_non_ascii_compiles(mm_project, monkeypatch, 
         assert "batch_op.alter_column('name', new_column_name='title')" in content
         assert "batch_op.alter_column('title', new_column_name='name')" in content
         assert "        batch_op.drop_index('ix_shop_item_name')\n" in content
+
+
+def test_makemigrations_stops_before_alembic_when_models_fail(tmp_path, monkeypatch):
+    app = tmp_path / "djprobe_mm_broken"
+    app.mkdir()
+    (app / "__init__.py").write_text("")
+    (app / "models.py").write_text("import djprobe_missing_dependency\n")
+    monkeypatch.setattr(makemigrations, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(discovery, "ROOT_DIR", tmp_path)
+    monkeypatch.syspath_prepend(tmp_path)
+    calls = []
+    monkeypatch.setattr(makemigrations.subprocess, "run", lambda *a, **k: calls.append("init"))
+    monkeypatch.setattr(makemigrations.command, "revision", lambda *a, **k: calls.append("revision"))
+
+    try:
+        with pytest.raises(ImportError, match="djprobe_mm_broken.models"):
+            makemigrations.run()
+    finally:
+        for name in [m for m in sys.modules if m.startswith("djprobe_mm_")]:
+            sys.modules.pop(name)
+
+    assert calls == []
+    assert not (tmp_path / "migrations").exists()

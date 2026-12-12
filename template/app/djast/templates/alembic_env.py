@@ -1,7 +1,6 @@
 import asyncio
 from logging.config import fileConfig
 import sys
-import importlib
 
 from sqlalchemy.engine import Connection
 from alembic import context
@@ -14,20 +13,11 @@ from djast.db.engine import ENGINES
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-# Import all models
-def load_models():
-    for models_file in ROOT_DIR.glob("*/models.py"):
-        relative_path = models_file.relative_to(ROOT_DIR)
-        if relative_path.parts[0] == "djast":
-            continue
-        module_parts = list(relative_path.with_suffix("").parts)
-        module_name = ".".join(module_parts)
-        try:
-            importlib.import_module(module_name)
-        except Exception as e:
-            print(f"Failed to import {module_name}: {e}")
+# Import every app's models; a failing import stops here, so a migration is
+# never built (or applied) from part of the models.
+from djast.utils.discovery import import_app_models
 
-load_models()
+import_app_models()
 
 config = context.config
 

@@ -38,12 +38,14 @@ class Post(models.Model, models.TimestampMixin):
 
 | Feature | Description |
 |---------|-------------|
-| Auto table name | Derived from module + class name in snake_case (e.g., `myapp_author` for `Author` in `myapp/models.py`) |
+| Auto table name | Derived from app + class name in snake_case (e.g., `myapp_author` for `Author` in `myapp/models.py` or in `myapp/models/author.py`) |
 | Integer PK | `id` column, primary key, indexed |
 | Async attributes | `AsyncAttrs` — you can `await` lazy-loaded relationships |
 | Manager | `Model.objects(session)` for Django-style queries |
 | Instance methods | `save()`, `update()`, `delete()` |
 | Schema generation | `Model.get_schema()` to auto-generate Pydantic models |
+
+**Where models live.** An app keeps its models in `models.py`, or in a `models/` package whose `__init__.py` imports its submodules (`from .author import *`). `makemigrations` imports every app's models first and stops with `Cannot import <app>.models: ...` if one fails, so a migration is never built from part of them. `migrate` stops the same way when `migrations/env.py` calls `import_app_models()`, as it does in projects whose `migrations/` was created by this version of Djast.
 
 ### TimestampMixin
 

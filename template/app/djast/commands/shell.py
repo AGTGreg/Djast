@@ -1,13 +1,13 @@
 """Launch interactive Python shell with auto-imports."""
 
 import asyncio
-import importlib
 from contextlib import asynccontextmanager
 from typing import Any
 
-from djast.settings import settings, ROOT_DIR
+from djast.settings import settings
 from djast.database import async_session_factory, engine
 from djast.db import models
+from djast.utils.discovery import import_app_models
 
 
 @asynccontextmanager
@@ -20,42 +20,6 @@ async def auto_session():
         except Exception:
             await session.rollback()
             raise
-
-
-def discover_apps() -> dict[str, Any]:
-    """
-    Auto-discover all apps with models.py files in the project.
-
-    Scans the app directory for top-level models.py files (excluding djast/),
-    imports the models module for each app, and returns a dictionary mapping
-    app names to their models module.
-
-    Returns:
-        A dictionary mapping app names to their models module.
-    """
-    discovered_apps: dict[str, Any] = {}
-    app_dir = ROOT_DIR
-
-    for models_file in app_dir.glob("*/models.py"):
-        relative_path = models_file.relative_to(app_dir)
-
-        if relative_path.parts[0] == "djast":
-            continue
-
-        module_parts = list(relative_path.with_suffix("").parts)
-        module_name = ".".join(module_parts)
-
-        try:
-            module = importlib.import_module(module_name)
-
-            if len(module_parts) >= 2:
-                app_name = module_parts[-2]
-                discovered_apps[app_name] = module
-
-        except Exception as e:
-            print(f"Warning: Could not import {module_name}: {e}")
-
-    return discovered_apps
 
 
 def print_banner(
@@ -126,7 +90,7 @@ def run() -> None:
     Discovers apps, sets up the namespace with useful imports,
     and launches an interactive IPython shell.
     """
-    discovered_apps = discover_apps()
+    discovered_apps = import_app_models()
 
     session = async_session_factory()
 

@@ -1,12 +1,16 @@
-"""Tests for setup_app() hook discovery."""
+"""Tests for app discovery: setup_app() hooks and app models."""
 from __future__ import annotations
 
+import importlib
+import sys
 import types
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 import pytest
 
+from djast.db import models
+from djast.utils import discovery
 from djast.utils.discovery import discover_setup_hooks, SKIP_DIRS
 
 
@@ -112,3 +116,58 @@ def test_skips_non_callable_setup_app():
             hooks = discover_setup_hooks()
 
     assert hooks == []
+
+
+# ---------------------------------------------------------------------------
+# import_app_models()
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def probe_root(tmp_path, monkeypatch):
+    """A throwaway ROOT_DIR on sys.path; its modules leave sys.modules after."""
+    monkeypatch.syspath_prepend(tmp_path)
+    monkeypatch.setattr(discovery, "ROOT_DIR", tmp_path)
+    importlib.invalidate_caches()
+    yield tmp_path
+    for name in [m for m in sys.modules if m.startswith("djprobe_disc_")]:
+        sys.modules.pop(name)
+
+
+def _write(path: Path, text: str = "") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def test_import_app_models_raises_on_broken_models(probe_root):
+    _write(probe_root / "djprobe_disc_broken" / "__init__.py")
+    _write(
+        probe_root / "djprobe_disc_broken" / "models.py",
+        "import djprobe_missing_dependency\n",
+    )
+    with pytest.raises(ImportError, match=r"djprobe_disc_broken\.models"):
+        discovery.import_app_models()
+
+
+def test_import_app_models_finds_models_package_and_file(probe_root):
+    _write(probe_root / "djprobe_disc_pkg" / "__init__.py")
+    _write(probe_root / "djprobe_disc_pkg" / "models" / "__init__.py", "MARKER = 1\n")
+    _write(probe_root / "djprobe_disc_file" / "__init__.py")
+    _write(probe_root / "djprobe_disc_file" / "models.py", "MARKER = 2\n")
+    _write(probe_root / "djast" / "models.py", "raise RuntimeError('djast is skipped')\n")
+
+    result = discovery.import_app_models()
+
+    assert set(result) == {"djprobe_disc_pkg", "djprobe_disc_file"}
+    assert result["djprobe_disc_pkg"].MARKER == 1
+
+
+def test_models_package_submodule_tables_take_the_app_prefix():
+    fget = models.Base.__dict__["__tablename__"].fget
+
+    def table_name(module: str) -> str:
+        return fget(type("Label", (), {"__module__": module}))
+
+    assert table_name("shop.models.product") == "shop_label"
+    assert table_name("shop.models") == "shop_label"
+    assert table_name("admin.tests.test_registry") == "tests_label"
+    assert table_name("models") == "models_label"
