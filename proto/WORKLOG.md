@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 00:45 — Task 2.13: generated .gitignore anchors directory patterns [tags: template]
+**Done:** `template/.gitignore`: 19 bare directory patterns (`lib/`, `dist/`, `build/`, `env/`, `logs`, `out`, ...) now start with `/`, so they match only at the project root and no longer hide an app or SPA folder of that name. A generated project tracks the 21 checked paths and still ignores the 14 checked secrets and build paths. Existing projects: `git status`, check folders that reappear for secrets, commit what belongs. Suite 524/519.
+**Open state:** Branch `fix/gitignore-anchor-dirs`, local, stacked on 2.12.
+**Commits:** 6a573d3
+
 ## 2026-12-13 00:20 — Task 2.12: startapp refuses module-name conflicts [tags: core]
 **Done:** `djast/commands/startapp.py`: a name that matches an importable module (stdlib, installed package, a file in `app/`) is refused with the module's path; namespace packages stay allowed; every refusal exits 1. `djast/tests/test_commands.py`: three tests (five cases failed first). `docs/conventions.md`: the naming rule. Suite 524/519.
 **Open state:** Branch `fix/startapp-module-name-conflicts`, local, stacked on 2.11.
