@@ -28,6 +28,7 @@ Djast ships with a production-ready Docker Compose setup: Granian ASGI server, N
 | Service | Role | Image |
 |---------|------|-------|
 | **nginx** | Reverse proxy, SSL, static/media files | `nginx:1.30-alpine` |
+| **migrate** | Applies migrations on each deploy, then exits | Built from `app/Dockerfile` |
 | **app** | FastAPI via Granian | Built from `app/Dockerfile` |
 | **postgres** | Database | `postgres:17-alpine` |
 | **redis** | Sessions, rate limiting, task broker, results | `redis:8.0-alpine` |
@@ -73,16 +74,33 @@ The Nginx config expects `cert.pem` and `key.pem` at these exact paths. Use cert
 docker compose -f docker-compose.prod.yml up --build -d
 ```
 
-### 4. Run migrations
+### 4. Migrations run on every deploy
 
-```bash
-docker compose -f docker-compose.prod.yml exec app python manage.py migrate
-```
+The `migrate` service runs `python manage.py migrate` and exits. `app`,
+`taskiq-worker` and `taskiq-scheduler` start only after it exits 0, so the code
+never runs against an older schema.
+
+If a migration fails, `up` exits non-zero and app, worker and scheduler stay
+stopped, the old app included: the site is down until the next good deploy.
+Read why with `docker compose -f docker-compose.prod.yml logs migrate`, fix the
+migration, and deploy again.
+
+Every `up -d` runs `migrate` first, also when nothing changed: it finds nothing
+to apply and exits 0.
+
+Make destructive changes in two deploys: first a release whose code no longer
+uses the column or table, then the migration that drops it. The previous
+release then still works if you have to roll the code back.
+
+To run migrations yourself instead, delete the `migrate` service and the
+`migrate:` entries under `depends_on` in `app`, `taskiq-worker` and
+`taskiq-scheduler`.
 
 **Commit your migrations.** A production deploy runs `migrate` and never
 `makemigrations`, so `migrations/` and `alembic.ini` have to be in the
-repository and in the image. Both are tracked by default in a generated project;
-if you add them to `.gitignore` or `.dockerignore`, the image ships without them.
+repository and in the image before the first deploy. Both are tracked by
+default in a generated project; if you add them to `.gitignore` or
+`.dockerignore`, the image ships without them.
 
 `migrate` exits non-zero when it cannot find them:
 
@@ -93,9 +111,9 @@ In a container this usually means it was excluded from the image
 In a new project, run `python manage.py makemigrations` first.
 ```
 
-That matters if you gate deploys on the command's exit code — a `migrate` that
-printed a message and exited 0 would tell the gate it had succeeded, and the app
-would boot against a schema that does not match the code.
+That exit code is what stops the deploy: a `migrate` that printed a message
+and exited 0 would let the app boot against a schema that does not match the
+code.
 
 ### 5. Create an admin user (optional)
 

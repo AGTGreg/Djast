@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-028 — Production compose runs migrations as a one-shot service (2026-12-12)
+**Status:** standing
+**Decision:** `docker-compose.prod.yml` and `docker-compose.dokploy.yml` get a `migrate` service that runs `python manage.py migrate` once per deploy and exits (`restart: "no"`). `app`, `taskiq-worker` and `taskiq-scheduler` wait for it with `service_completed_successfully`. The dev `docker-compose.yaml` gets none. Round-3 Task 1.13.
+**Why:** Before, a deploy started the app on whatever schema the database had; nothing ran `migrate` unless a person did, so new code could run against an old schema. A one-shot service that the app waits on makes the order part of the deploy, and its exit code makes a failed migration fail `up`. The dev compose stays without it because a fresh project has no `alembic.ini` until the first `makemigrations`. Cost: a deploy without committed migrations now fails instead of starting, and a failed migration leaves the app stopped until a good deploy. What would change our mind: deployments that need the old app serving during long migrations.
+**Alternatives considered:** Migrate in the app container's start command: every replica of `--scale app=N` would race to migrate, and the worker would not wait. Keep the manual step: the step the docs asked for was the one that got skipped.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-027 — Every framework Redis client times out (2026-12-12)
 **Status:** standing
 **Decision:** Djast's own Redis clients stop waiting on a Redis that does not answer. The rate limiter gives up after 0.5 s and DEC-011's memory fallback counts instead; the auth client (token blacklist, login lockout, OAuth state), the readiness check and the task result backend give up after 1 s (`socket_timeout` and `socket_connect_timeout`); `.kiq()` gives up after 2 s and raises `SendTaskError`. The values live in code with no setting; query parameters on a Redis URL override them. The task broker's connection gets no socket timeout. Extends DEC-011. Round-3 Task 1.11.
