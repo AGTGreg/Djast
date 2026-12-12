@@ -154,7 +154,16 @@ Djast provides **opt-in** double-submit cookie CSRF protection. Because all auth
 2. Comparison uses `secrets.compare_digest()` (constant-time) to prevent timing attacks.
 3. Mismatched or missing tokens return 403.
 
-No built-in auth endpoints currently use `csrf_protect` — they all authenticate via Bearer tokens, which are immune to CSRF. The CSRF utilities are available for developers who add cookie-authenticated endpoints to their apps.
+No built-in endpoint uses `csrf_protect`: they authenticate via Bearer tokens, which are immune to CSRF. The CSRF utilities are available for developers who add cookie-authenticated endpoints to their apps. The two login endpoints use `reject_cross_site` instead ([Cross-site login requests](#cross-site-login-requests)).
+
+### Cross-site login requests
+
+`POST /auth/token` and `POST /admin/login/` declare the `reject_cross_site` dependency (in `djast/utils/csrf.py`). It answers 403 `Cross-site request refused.` to a browser request marked `Sec-Fetch-Site: cross-site`, unless its `Origin` is listed in `CORS_ALLOW_ORIGINS`.
+
+- A frontend on another site that posts to a login endpoint lists its exact origin in `CORS_ALLOW_ORIGINS`. A `"*"` in that list exempts nobody.
+- Requests without the header (curl, mobile apps), same-origin, same-site (`app.example.com` calling `api.example.com`) and `none` pass.
+- Browsers that send no Fetch Metadata (Safari before 16.4, Firefox before 90, Chrome before 76) are not checked.
+- `POST /auth/refresh` does not need it: its cookie is `SameSite=Lax`, which browsers leave off cross-site POSTs.
 
 ### Why opt-in, not opt-out?
 

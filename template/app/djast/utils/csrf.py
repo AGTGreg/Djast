@@ -76,3 +76,23 @@ async def csrf_protect(request: Request) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="CSRF token mismatch.",
         )
+
+
+async def reject_cross_site(request: Request) -> None:
+    """FastAPI dependency that refuses a cross-site browser request.
+
+    The browser marks it with ``Sec-Fetch-Site: cross-site``. It passes when
+    its ``Origin`` is listed literally in ``CORS_ALLOW_ORIGINS`` ("*" exempts
+    nobody). A request without the header (curl, mobile apps), same-origin,
+    same-site and "none" pass.
+    """
+    # ponytail: relies on Fetch Metadata; browsers that do not send it
+    # (Safari < 16.4, Firefox < 90, Chrome < 76) are not covered.
+    if (
+        request.headers.get("sec-fetch-site") == "cross-site"
+        and request.headers.get("origin") not in settings.CORS_ALLOW_ORIGINS
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cross-site request refused.",
+        )
