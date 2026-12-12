@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 20:50 — Task 2.4: admin route auth test [tags: admin]
+**Done:** `admin/tests/test_views.py`: `_gated_admin_routes()` lists every admin route except config and login (8 today); `test_every_admin_route_refuses_anonymous_and_non_staff_users` checks 401 and 403 on each. It passes on current code; swapping one handler's dependency for `get_current_user` made exactly that case fail. Test-only. Suite 447/442.
+**Open state:** Branch `test/admin-route-auth-tests`, local, stacked on 2.3.
+**Commits:** fc8799d
+
 ## 2026-12-12 20:35 — Task 2.3: admin bulk delete through the session [tags: admin]
 **Done:** `admin/utils/crud.py` `bulk_delete_records`: loads the records and deletes each with `session.delete`, so delete listeners and ORM cascades run; one refusal stops the batch. New `admin/tests/test_bulk_delete.py` (3 tests, failed first on SQLite and Postgres). `docs/admin.md` bulk-delete row; `docs/models.md` `delete_all` comment. Suite 439/434.
 **Open state:** Branch `fix/admin-bulk-delete-through-session`, local, stacked on 2.2.
