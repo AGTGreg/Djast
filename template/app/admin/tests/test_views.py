@@ -158,6 +158,29 @@ async def test_admin_login_invalid_credentials_returns_401(admin_client):
     assert resp.status_code == 401
 
 
+@pytest.mark.asyncio
+async def test_admin_login_refuses_a_cross_site_browser_post(admin_client):
+    client, mode = admin_client
+    signup_payload, login_form = _new_user_payload(mode, password=_strong_password())
+    resp = await client.post(f"{_auth_prefix()}/signup", json=signup_payload)
+    assert resp.status_code == 201
+
+    from auth.models import User
+    from djast.database import get_async_session
+
+    session = client._transport.app.dependency_overrides[get_async_session]()
+    user = await User.objects(session).get(id=resp.json()["user_id"])
+    await user.update(session, is_staff=True)
+
+    resp = await client.post(
+        f"{_admin_prefix()}/login/",
+        data=login_form,
+        headers={"Sec-Fetch-Site": "cross-site", "Origin": "https://elsewhere.example"},
+    )
+    assert resp.status_code == 403, resp.text
+    assert resp.json()["detail"] == "Cross-site request refused."
+
+
 # ---------------------------------------------------------------------------
 # Auth gates
 # ---------------------------------------------------------------------------

@@ -45,6 +45,7 @@ from auth.utils import oauth as oauth_utils
 from auth import exceptions as auth_exceptions
 
 from djast.rate_limit import limiter
+from djast.utils.csrf import reject_cross_site
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +101,11 @@ async def signup(
         return CreateUserResponse(user_id=new_user.id)
 
 
-@router.post("/token", response_model=AccessToken)
+@router.post(
+    "/token",
+    response_model=AccessToken,
+    dependencies=[Depends(reject_cross_site)],
+)
 @limiter.limit(settings.AUTH_RATE_LIMIT_LOGIN)
 async def login(
     request: Request,

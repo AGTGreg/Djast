@@ -513,6 +513,8 @@ Passwords are hashed with PBKDF2-SHA256 (1,200,000 iterations), compatible with 
 
 **CSRF protection** — Opt-in double-submit cookie pattern. Because all authenticated endpoints use Bearer tokens (immune to CSRF), CSRF is not enforced globally. Endpoints authenticating via cookies can opt in with `Depends(csrf_protect)`. See [Security](security.md) for details.
 
+**Cross-site login requests** — `/token` and `/admin/login/` refuse a browser request marked `Sec-Fetch-Site: cross-site` with 403, unless its `Origin` is listed in `CORS_ALLOW_ORIGINS` (`"*"` exempts nobody). See [Security](security.md#cross-site-login-requests).
+
 **Expired token cleanup** — Stale `RefreshToken` records are cleaned up opportunistically during authentication. A per-worker cooldown (30 seconds) and a Redis-backed global lock (default: 3600 seconds) prevent excessive cleanup runs. No cron job needed.
 
 ---

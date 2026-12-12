@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from djast.database import get_async_session
 from djast.settings import settings
 from djast.rate_limit import limiter
+from djast.utils.csrf import reject_cross_site
 from admin.registry import site
 from admin.schemas import (
     AdminChangePasswordRequest,
@@ -117,7 +118,11 @@ async def admin_config() -> AdminConfigResponse:
     return AdminConfigResponse(auth_type=settings.AUTH_USER_MODEL_TYPE)
 
 
-@router.post("/login/", response_model=AccessToken)
+@router.post(
+    "/login/",
+    response_model=AccessToken,
+    dependencies=[Depends(reject_cross_site)],
+)
 @limiter.limit(settings.AUTH_RATE_LIMIT_LOGIN)
 async def admin_login(
     request: Request,
