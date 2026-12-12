@@ -53,7 +53,7 @@ This is a Djast project — all code must be async, performant, secure, easy for
 
 ### Creating Apps, Migrations & Schema Changes
 
-Djast provides Django-style management commands via `manage.py`. All commands run from the `app/` directory.
+Djast provides Django-style management commands via `manage.py`. All commands run inside the app container: prefix each with `docker compose exec app`.
 
 **Creating a new app:**
 

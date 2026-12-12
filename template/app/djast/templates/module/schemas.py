@@ -8,4 +8,5 @@ from .models import Item
 
 ItemCreate = Item.get_schema(exclude={"id"})
 ItemRead = Item.get_schema()
+ItemUpdate = Item.get_schema(exclude={"id"}, partial=True)  # PATCH: dump with model_dump(exclude_unset=True)
 """

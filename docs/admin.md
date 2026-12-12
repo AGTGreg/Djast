@@ -11,7 +11,7 @@ The admin panel is a built-in back office for staff users. It provides a browser
 1. Create an admin account:
 
 ```bash
-python manage.py createsuperuser
+docker compose exec app python manage.py createsuperuser
 ```
 
 This account gets no `EmailAddress` record, so it cannot reset its password by email or be linked to a social login until you add one ([Account linking](auth.md#account-linking)).

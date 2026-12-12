@@ -25,18 +25,16 @@ API is live at `http://localhost:8001/api/v1`. Docs at `/docs`: `dev.env` sets `
 
 ## 2. Create an App
 
-Open another terminal and get the container's id:
-```bash
-docker ps
-```
-
-Create a new app:
+Open another terminal in the project folder and create a new app:
 
 ```bash
-docker exec -it <container_id> python manage.py startapp myapp
+docker compose exec app python manage.py startapp myapp
 ```
 
-This creates:
+Every `manage.py` and `pytest` command in this guide runs in the app container
+this way: the app's Python lives there, not on your machine.
+
+This creates `app/myapp/` (the file paths below are relative to `app/`):
 
 ```
 myapp/
@@ -61,10 +59,14 @@ Edit `djast/urls.py`:
 ```python
 from fastapi import APIRouter
 
+from auth.views import router as auth_router
+from admin.views import router as admin_router
 from myapp.views import router as myapp_router  # Add this
 
 api_router = APIRouter()
 
+api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
+api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
 api_router.include_router(myapp_router, prefix="/myapp", tags=["myapp"])  # Add this
 ```
 
@@ -85,7 +87,7 @@ class Author(models.Model):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
 
-    posts: Mapped[list["Post"]] = relationship(back_populates="author")
+    posts: Mapped[list["Post"]] = relationship(back_populates="author", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return f"<Author {self.name}>"
@@ -102,6 +104,8 @@ class Post(models.Model):
         return f"<Post {self.title}>"
 ```
 
+`cascade="all, delete-orphan"` deletes an author's posts with the author. Without it, SQLAlchemy sets their `author_id` to `NULL`, which the column refuses.
+
 **Note:** Djast auto-generates table names as `{app}_{model}` (e.g., `myapp_author`, `myapp_post`). No `__tablename__` needed. It also adds an id field. You can override these if you want.
 
 ---
@@ -109,15 +113,15 @@ class Post(models.Model):
 ## 5. Run Migrations
 
 ```bash
-python manage.py makemigrations
+docker compose exec app python manage.py makemigrations
 ```
 
-Makemigrations will initialize Alembic and database and create a migration file in `migrations/versions/`.
+The first `makemigrations` creates `migrations/`, `alembic.ini` and a migration in `migrations/versions/` for every model, Djast's auth tables included.
 **Always inspect the generated migrations before running them.** Open the new file in `migrations/versions/` and review it.
 
 Apply the migrations:
 ```bash
-python manage.py migrate
+docker compose exec app python manage.py migrate
 ```
 
 **Commit `migrations/` and `alembic.ini`.** A production deploy runs `migrate`
@@ -136,7 +140,7 @@ body: Mapped[str | None] = mapped_column(Text, default=None)  # was: content
 Run migrations again:
 
 ```bash
-python manage.py makemigrations
+docker compose exec app python manage.py makemigrations
 ```
 
 Djast detects the rename and asks:
@@ -148,7 +152,7 @@ Did you rename column 'content' to 'body' in table 'myapp_post'? [y/N]:
 Type `y`. Makemigrations will generate a rename operation instead of dropping the column and losing data.
 
 ```bash
-python manage.py migrate
+docker compose exec app python manage.py migrate
 ```
 
 ---
@@ -156,7 +160,7 @@ python manage.py migrate
 ## 6. Interactive Shell
 
 ```bash
-python manage.py shell
+docker compose exec app python manage.py shell
 ```
 
 Session and models are auto-imported. Create some data:
@@ -218,15 +222,16 @@ from .models import Author, Post
 # Author schemas
 AuthorCreate = Author.get_schema(exclude={"id"})
 AuthorRead = Author.get_schema()
-AuthorUpdate = Author.get_schema(exclude={"id"})
+AuthorUpdate = Author.get_schema(exclude={"id"}, partial=True)
 
 # Post schemas
 PostCreate = Post.get_schema(exclude={"id"})
 PostRead = Post.get_schema()
-PostUpdate = Post.get_schema(exclude={"id", "author_id"})
+PostUpdate = Post.get_schema(exclude={"id", "author_id"}, partial=True)
 ```
 
 `get_schema()` introspects your SQLAlchemy model and generates a Pydantic schema automatically. No duplication.
+`partial=True` makes every field optional, for PATCH; a NOT NULL column still refuses `null`. Dump it with `model_dump(exclude_unset=True)`, as the views below do, so only the fields sent are updated.
 
 ---
 
@@ -358,17 +363,18 @@ and a database session, and builds the schema from your models automatically:
 # myapp/tests/test_views.py
 from auth.tests.helpers import signup_and_login
 
-from myapp.models import Post
+from myapp.models import Author, Post
 
 
 async def test_list_posts(auth_client):
     client, mode, session = auth_client
     _user_id, token = await signup_and_login(client, mode)
 
-    await Post.objects(session).create(title="hello", body="world")
+    author = await Author.objects(session).create(name="Jane", email="jane@example.com")
+    await Post.objects(session).create(title="hello", body="world", author_id=author.id)
 
     resp = await client.get(
-        "/api/v1/myapp/posts/",
+        "/api/v1/myapp/posts",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 200
@@ -378,13 +384,13 @@ async def test_list_posts(auth_client):
 Run it:
 
 ```bash
-python -m pytest myapp/tests -q
+docker compose exec app python -m pytest myapp/tests -q
 ```
 
 Two things to know before you write many tests:
 
 - **`AUTH_USER_MODEL_TYPE` is fixed per pytest process.** Run the suite once per
-  mode (`AUTH_USER_MODEL_TYPE=email python -m pytest`), and use the `auth_mode`
+  mode (`docker compose exec -e AUTH_USER_MODEL_TYPE=email app python -m pytest`), and use the `auth_mode`
   fixture to skip tests that only make sense in one.
 - **The default test database is in-memory SQLite.** Run against PostgreSQL with
   `TEST_DATABASE_URL` before trusting a schema change.
@@ -397,12 +403,12 @@ Full reference: [Testing](testing.md).
 
 | Command | What it does |
 |---------|--------------|
-| `python manage.py startapp <name>` | Create a new app |
-| `python manage.py makemigrations` | Generate migrations |
-| `python manage.py migrate` | Apply migrations |
-| `python manage.py shell` | IPython shell |
-| `python manage.py createsuperuser` | Create an admin user |
-| `python -m pytest` | Run the test suite |
+| `docker compose exec app python manage.py startapp <name>` | Create a new app |
+| `docker compose exec app python manage.py makemigrations` | Generate migrations |
+| `docker compose exec app python manage.py migrate` | Apply migrations |
+| `docker compose exec app python manage.py shell` | IPython shell |
+| `docker compose exec app python manage.py createsuperuser` | Create an admin user |
+| `docker compose exec app python -m pytest` | Run the test suite |
 
 **Key features:**
 - `models.Model` gives you auto table names, `id` PK, `.objects()` manager, and `.get_schema()`
