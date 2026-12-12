@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 23:15 — Task 2.27: app image installs pinned versions from constraints.txt [tags: deploy, docs, workspace]
+**Done:** `template/app/Dockerfile`: no apt step or pip upgrade; installs `requirements.txt` with `constraints.txt` (new, a plain `pip freeze` of a fresh build; `PIP_NO_CACHE_DIR=1` so the sdist build leaves no cache). `requirements.txt`: comment, starlette upper bound. Test `test_constraints.py`. Docs: `conventions.md` "Dependencies", both README trees, AGENTS.md release step. DEC-038. Image 858 MB → 375 MB, no compiler; freeze diff empty. Suite 548/543, Postgres 548. Correction: the entries for Tasks 2.3 to 2.26 and DEC-034 to DEC-037 carry estimated times; their commits ran on 2026-12-12 between 20:22 and 22:59 (`git log` has each time).
+**Open state:** Branch `fix/app-image-constraints`, local, stacked on 2.26.
+**Commits:** 69d2794
+
 ## 2026-12-13 05:25 — Task 2.26: GRANIAN_WORKERS sets the app's worker count [tags: deploy]
 **Done:** `template/app/Dockerfile`: `ENV GRANIAN_WORKERS=2`, `--workers 2` dropped from `CMD`. `prod.env.example.jinja`: commented "App server (Granian)" block. `docs/production-deployment.md`: new `CMD`, per-worker memory cost, respawn and recycling variables (off), Scaling and Differences rows. Scratch image: 3 workers with the variable, 2 without; respawn opt-in still recovers a killed worker. Suite 547/542.
 **Open state:** Branch `fix/granian-workers-env`, local, stacked on 2.25.
