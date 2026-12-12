@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 23:37 — Task 2.31: SPA guide builds into a committed build_output/ [tags: docs, deploy]
+**Done:** `docs/building_an_spa.md`: Vite `outDir: 'build_output'`, commit it and check with `git check-ignore`; hooks use `build_output` and the main one warns when it is missing; §6 nginx example replaced by one paragraph; Reference updated. `template/app/.dockerignore`: `**/node_modules/`, `**/.vite/`; migrations comment says `migrate` exits 1. Scratch project: `build_output` tracked; build context drops both folders (old file kept them) and keeps both bundles. Own instance: hook warns without a bundle; `/myapp/` and a client route serve its `index.html`. Suite 549/544.
+**Open state:** Branch `docs/spa-build-output`, local, stacked on 2.30. Stage 2 (Tasks 2.1-2.31) implemented; whole-stack review pending.
+**Commits:** 8583985
+
 ## 2026-12-12 23:32 — Task 2.30: README's boolean example reads False and stays editable [tags: docs]
 **Done:** `README.md` Models: `from sqlalchemy import String, false`; `is_active` uses `default=False, server_default=false()`. Throwaway probe on in-memory SQLite: the old `server_default="false"` read `True` and matched no filter; the new column reads `False`, `filter(is_active=False)` returns the row, and the admin schema marks it editable. Suite unchanged (docs only).
 **Open state:** Branch `docs/readme-boolean-server-default`, local, stacked on 2.29.
