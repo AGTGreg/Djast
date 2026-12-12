@@ -243,6 +243,7 @@ After a successful reset:
 - All existing sessions are revoked.
 - The account's current address is marked verified: the reset link reached that mailbox, which proves it.
 - The reset token becomes invalid (the password hash changed, so the HMAC no longer matches).
+- Every linked OAuth provider is unlinked. The user links them again from their account; the reset-success page should say so.
 
 Reset tokens expire after `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` (default: 1 hour).
 
@@ -250,7 +251,7 @@ Reset tokens expire after `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` (default: 1 hour
 
 Both verification and reset emails use Jinja2 templates in `app/templates/email/`:
 - `verify_email.html` — verification button/link, project name, expiry notice.
-- `reset_password.html` — reset button/link, project name, expiry notice, security warning.
+- `reset_password.html` — reset button/link, project name, the username (Django mode, where the login takes it), expiry notice, security warning.
 
 Override the directory via `EMAIL_TEMPLATE_DIR`.
 
@@ -381,7 +382,7 @@ A cancel at the provider comes back the same way, with `access_denied`. Linking 
 
 The browser has to keep the cookie the API sets on the `POST`. As for the refresh cookie, the frontend and the API must be on the same site (`app.example.com` and `api.example.com` work). When they are on different origins, set `CORS_ALLOW_CREDENTIALS=true` and list the frontend's origin in `CORS_ALLOW_ORIGINS`.
 
-A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback redirects with `error=email_not_authoritative`. A Google login whose email Google reports as unverified is refused with `error=no_verified_email`. A provider identity that is already linked signs in as before, whatever the state of its address.
+A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback redirects with `error=email_not_authoritative`. A Google login whose email Google reports as unverified is refused with `error=no_verified_email`. A provider identity that is already linked signs in as before, whatever the state of its address, until a password reset unlinks it.
 
 A user can link several providers, one identity per provider. Each link is an `OAuthAccount` row (table: `auth_o_auth_account`). `GET /api/v1/auth/oauth/links` lists the logged-in user's links, so a settings page can offer Link or Unlink per provider:
 
