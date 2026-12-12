@@ -36,4 +36,9 @@ COPY . ${APP_HOME}
 # Switch to our user
 USER appuser
 
-CMD ["granian", "main:app", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--loop", "uvloop"]
+# Worker count: override GRANIAN_WORKERS in prod.env. Any GRANIAN_* variable
+# works unless the command line below sets that flag. Respawn stays off:
+# Granian 2.8.10 resets its respawn count on every respawn, so a worker that
+# fails at startup would respawn forever.
+ENV GRANIAN_WORKERS=2
+CMD ["granian", "main:app", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--loop", "uvloop"]

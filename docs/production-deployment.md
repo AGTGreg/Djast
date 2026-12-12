@@ -170,22 +170,28 @@ Docker Compose uses the liveness endpoint to determine when the app is ready bef
 
 The app runs on [Granian](https://github.com/emmett-framework/granian), a Rust-based ASGI server. It was chosen over Uvicorn and Gunicorn for production because:
 
-- **Worker management** — automatic crash recovery with crash loop detection, memory-based recycling (`--workers-max-rss`), lifetime-based recycling (`--workers-lifetime`), and configurable kill timeout for hung workers.
+- **Worker management** — crash recovery, memory-based and lifetime-based recycling, and a kill timeout for hung workers. Djast leaves crash recovery and recycling off; see below to turn them on.
 - **WebSocket/SSE performance** — ~1.7x Uvicorn's throughput for WebSocket workloads. Stays stable at high concurrency.
 - **Backpressure** — built-in mechanism that stops accepting new connections when the app can't keep up, preventing overload cascades.
 - **Low overhead** — ~15MB per worker vs ~20MB for Uvicorn, ~30MB for Gunicorn.
 
-The default Dockerfile command runs 2 workers with uvloop:
+The Dockerfile runs Granian with uvloop and takes the worker count from `GRANIAN_WORKERS` (default 2):
 
 ```dockerfile
-CMD ["granian", "main:app", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--loop", "uvloop"]
+ENV GRANIAN_WORKERS=2
+CMD ["granian", "main:app", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--loop", "uvloop"]
 ```
 
-Adjust `--workers` based on your CPU cores. A good starting point is 1 worker per core.
+Set `GRANIAN_WORKERS` in `prod.env` (on Dokploy, in the Environment tab); about one worker per CPU core is a good start. Each worker opens its own database pool and adds memory, so raise the app's `512M` memory limit in the compose file with it. Any other `GRANIAN_*` variable works the same way, unless the command line sets that flag.
+
+Crash recovery and recycling exist but are off:
+
+- `GRANIAN_RESPAWN_FAILED_WORKERS=1` restarts a worker that exits unexpectedly. Granian 2.8.10 resets its respawn count on every respawn, so a worker that fails at startup (a bad setting, a missing dependency) respawns forever instead of stopping the container.
+- `GRANIAN_WORKERS_MAX_RSS` (MiB) and `GRANIAN_WORKERS_LIFETIME` (seconds) recycle a worker past a memory or age limit. Recycling can reset connections still in flight.
 
 #### Testing with Granian locally
 
-The dev `docker-compose.yaml` includes a commented Granian command. Uncomment it to test with the production server:
+The dev `docker-compose.yaml` includes a commented Granian command. Uncomment it to test with the production server; it starts 2 workers, the image's `GRANIAN_WORKERS` default:
 
 ```yaml
 # command: ["granian", "main:app", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--reload"]
@@ -277,7 +283,7 @@ Scale the app horizontally with Docker Compose replicas:
 docker compose -f docker-compose.prod.yml up --scale app=4 -d
 ```
 
-Nginx load-balances across all app replicas. nginx re-reads the app's addresses every 10 seconds, so new replicas get traffic and a recreated app is found again. Each replica runs its own Granian workers, so with `--workers 2` and 4 replicas you get 8 total workers.
+Nginx load-balances across all app replicas. nginx re-reads the app's addresses every 10 seconds, so new replicas get traffic and a recreated app is found again. Each replica runs its own Granian workers, so with `GRANIAN_WORKERS=2` and 4 replicas you get 8 total workers.
 
 TaskIQ workers can also be scaled independently:
 
@@ -346,7 +352,7 @@ For the full security checklist, see [Security: Production Checklist](security.m
 
 | Aspect | Development (`docker-compose.yaml`) | Production (`docker-compose.prod.yml`) |
 |--------|--------------------------------------|----------------------------------------|
-| ASGI server | `fastapi dev` (Uvicorn with hot-reload) | Granian (2 workers, uvloop) |
+| ASGI server | `fastapi dev` (Uvicorn with hot-reload) | Granian (`GRANIAN_WORKERS`, default 2; uvloop) |
 | Database | PostgreSQL (same engine as production) | PostgreSQL |
 | Code delivery | Volume mount (`./app:/app`) | Baked into Docker image (`COPY`) |
 | Reverse proxy | None (direct access on port 8001) | Nginx with SSL |
