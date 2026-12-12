@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 02:03 — Round-3 Task 1.12: nginx finds a recreated or scaled app [tags: deploy]
+**Done:** `template/nginx/nginx.conf` and `nginx.dokploy.conf.jinja`: `resolver 127.0.0.11 valid=10s` and an upstream with `zone app 64k` and `resolve`; both Dockerfiles `FROM nginx:1.30-alpine` (1.30.9). `docs/production-deployment.md`: image tag, Scaling. Scripted check: before, a second app container behind the same alias got 0 of 10 requests; after, 5 of 10. `nginx -t` passes on both confs offline. Scratch prod stack: an app recreated on a new IP answered `/health` through nginx in 4 s; `--scale app=3` gave each replica 10 of 30 requests.
+**Open state:** Branch `fix/nginx-upstream-resolve` (stacked on `fix/redis-timeouts`) is local, not pushed.
+**Commits:** 52e13e4
+
 ## 2026-12-12 01:58 — Worklog times corrected [tags: workspace]
 **Done:** The Task 1.11 entry headed 07:10 was written at 01:56. The Task 1.1-1.10 entry headers (01:35 to 06:00) also carry wrong times: their commits ran from 00:48 to 01:46 local. The entries stay as written; `git log` holds the true times.
 **Open state:** None.
