@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from ulid import ULID
 
+import auth.exceptions
 import auth.forms
 import auth.models
 import auth.views
@@ -632,6 +633,81 @@ async def test_refresh_reuse_revocation_survives_a_redis_failure(
     assert f"Refresh token reuse detected for user {user_a_id}" in caplog.text
     assert "ConnectionError" in caplog.text
     assert "Redis is down" not in caplog.text
+
+
+@pytest_asyncio.fixture
+async def released_session(schema, db_session):
+    """db_session, rolled back before the schema is dropped (docs/testing.md:
+    on PostgreSQL an open transaction blocks the next test's DROP TABLE)."""
+    yield db_session
+    await db_session.rollback()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "case", ["unknown_user", "wrong_password", "right_password"]
+)
+async def test_authenticate_user_holds_no_transaction_while_hashing(
+    released_session, auth_mode, monkeypatch, case
+):
+    """The pooled connection is returned before the password hash runs."""
+    db_session = released_session
+    from auth.utils.hashers import check_password as real_check_password
+
+    password = _strong_password()
+    payload, login_form = _new_user_payload(auth_mode, password=password)
+    await auth.utils.auth_backend.create_user(
+        db_session, auth.schemas.UserCreate(**payload)
+    )
+    await db_session.commit()
+
+    in_transaction: list[bool] = []
+
+    async def recording_check_password(*args, **kwargs):
+        in_transaction.append(db_session.in_transaction())
+        return await real_check_password(*args, **kwargs)
+
+    monkeypatch.setattr(
+        auth.utils.auth_backend, "check_password", recording_check_password
+    )
+    monkeypatch.setattr(auth.models, "check_password", recording_check_password)
+
+    username = login_form["username" if auth_mode == "django" else "email"]
+    if case == "unknown_user":
+        with pytest.raises(auth.exceptions.UserDoesNotExist):
+            await auth.utils.auth_backend.authenticate_user(
+                db_session, f"nobody_{secrets.token_hex(4)}@example.com", password
+            )
+    elif case == "wrong_password":
+        with pytest.raises(auth.exceptions.InvalidCredentials):
+            await auth.utils.auth_backend.authenticate_user(
+                db_session, username, _strong_password("wrong")
+            )
+    else:
+        await auth.utils.auth_backend.authenticate_user(
+            db_session, username, password
+        )
+
+    assert in_transaction
+    assert not any(in_transaction)
+
+
+@pytest.mark.asyncio
+async def test_admin_login_refused_for_non_staff_keeps_no_refresh_token(
+    real_session_client,
+):
+    """The login work after the user lookup still rolls back with the
+    request: a refused admin login keeps no refresh token or last_login."""
+    client, mode, factory = real_session_client
+    user_id, login_form = await _signup(client, mode)
+
+    resp = await client.post(f"{settings.APP_PREFIX}/admin/login/", data=login_form)
+
+    assert resp.status_code == 403, resp.text
+    assert await _live_refresh_tokens(factory, user_id) == 0
+    async with factory() as s:
+        user = await s.get(auth.models.User, user_id)
+        assert user.last_login is None
 
 
 @pytest.mark.asyncio
