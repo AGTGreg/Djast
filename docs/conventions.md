@@ -90,6 +90,8 @@ Always generate and apply migrations whenever models change. Run the full test s
 
 **Commit `migrations/` and `alembic.ini`.** Production runs `migrate`, never `makemigrations`, so the migration history must be in the repository and in the image. Never add them to `.gitignore` or `.dockerignore`.
 
+**Check that models and migrations agree before you commit:** `docker compose exec app alembic check` prints `No new upgrade operations detected.`, or exits non-zero and names the change that still needs `makemigrations`. Production's `migrate` applies the committed migrations only and does not run this check.
+
 ### Registering Models in Admin
 
 Register models in `admin/registry.py`. Zero-config: `site.register(MyModel, "AppName")`. For control, use a `ModelAdmin` subclass:

@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-029 — Deploys do not run `alembic check`; the docs tell developers to (2026-12-12)
+**Status:** standing
+**Decision:** The production `migrate` service applies committed migrations only. It does not run `alembic check`. `docs/production-deployment.md` and `docs/conventions.md` say that a model change without a migration deploys silently, and tell developers to run `docker compose exec app alembic check` before committing. Extends DEC-028.
+**Why:** The stage-1 review asked whether deploys should also catch model changes that never got a migration. `alembic check` compares the models with the live database, so in a deploy any difference made outside migrations would block every deploy. In development the same command answers the real question. Checked on a generated project: it prints "No new upgrade operations detected." and exits 0 when in sync; after adding a column with no migration it exits non-zero and names the `add_column`. The owner took the recommendation on 2026-12-12. What would change our mind: deploys shipping model changes without migrations despite the docs, which would argue for a CI step that runs the check against a fresh database.
+**Alternatives considered:** Run `alembic check` in the `migrate` service after `upgrade`: blocks deploys on any database drift. Do nothing: the gap stays undocumented.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-028 — Production compose runs migrations as a one-shot service (2026-12-12)
 **Status:** standing
 **Decision:** `docker-compose.prod.yml` and `docker-compose.dokploy.yml` get a `migrate` service that runs `python manage.py migrate` once per deploy and exits (`restart: "no"`). `app`, `taskiq-worker` and `taskiq-scheduler` wait for it with `service_completed_successfully`. The dev `docker-compose.yaml` gets none. Round-3 Task 1.13.

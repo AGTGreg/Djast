@@ -117,6 +117,21 @@ That exit code is what stops the deploy: a `migrate` that printed a message
 and exited 0 would let the app boot against a schema that does not match the
 code.
 
+`migrate` does not compare your models with the database. A model change that
+never got a migration deploys without an error, and the code then expects a
+column or table the database does not have. Check before you commit, in
+development:
+
+```bash
+docker compose exec app alembic check
+```
+
+It prints `No new upgrade operations detected.` when models and migrations
+agree, and otherwise exits non-zero and names the missing change: run
+`makemigrations` and commit the file. The `migrate` service does not run this
+check, because it compares the models with the live database: any difference
+made outside migrations would stop every deploy.
+
 ### 5. Create an admin user (optional)
 
 ```bash
