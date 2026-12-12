@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 03:45 — Task 2.21: GET /auth/oauth/links is rate limited [tags: auth]
+**Done:** `auth/views.py`: `oauth_links` takes `AUTH_RATE_LIMIT_USER_ME` and a `request` parameter, like `/users/me`. `auth/tests/test_rate_limit.py`: a test that every auth route has a limit (failed first with `['/oauth/links']`). `docs/security.md`: the "User info" row names both endpoints. Suite 539/534.
+**Open state:** Branch `fix/oauth-links-rate-limit`, local, stacked on 2.20.
+**Commits:** 4e61694
+
 ## 2026-12-13 03:30 — Task 2.20: CSRF cookie uses Path=/ [tags: auth]
 **Done:** `djast/utils/csrf.py`: `set_csrf_cookie` and `delete_csrf_cookie` use `Path=/`, so `csrf_protect` works on endpoints outside `/auth`; docstring examples updated. `auth/tests/test_views.py`: one test (failed first with 403). `docs/conventions.md`: the CSRF paragraph describes the helpers and the path. Suite 538/533.
 **Open state:** Branch `fix/csrf-cookie-root-path`, local, stacked on 2.19.
