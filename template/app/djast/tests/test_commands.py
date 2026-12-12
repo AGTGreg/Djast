@@ -1,7 +1,10 @@
 """Tests for the manage.py commands."""
+import importlib
+import sys
+
 import pytest
 
-from djast.commands import migrate
+from djast.commands import migrate, startapp
 
 
 def test_migrate_fails_when_alembic_ini_is_missing(tmp_path, monkeypatch):
@@ -55,3 +58,43 @@ def test_migrate_fails_when_no_revision_is_committed(tmp_path, monkeypatch, vers
         migrate.run()
 
     assert "No migration files" in str(exc.value)
+
+
+# ---------------------------------------------------------------------------
+# startapp
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["email", "json", "redis", "main"])
+def test_startapp_refuses_module_name_conflicts(name, tmp_path, monkeypatch):
+    monkeypatch.setattr(startapp, "ROOT_DIR", tmp_path)
+    with pytest.raises(SystemExit, match="conflicts"):
+        startapp.run(name)
+    assert not (tmp_path / name).exists()
+
+
+@pytest.fixture
+def namespace_dir(tmp_path, monkeypatch):
+    """An empty folder on sys.path: Python sees it as a namespace package."""
+    (tmp_path / "ns" / "djprobe_ns").mkdir(parents=True)
+    monkeypatch.syspath_prepend(tmp_path / "ns")
+    importlib.invalidate_caches()
+    yield
+    sys.modules.pop("djprobe_ns", None)
+
+
+def test_startapp_allows_namespace_package_name(namespace_dir, tmp_path, monkeypatch):
+    root = tmp_path / "root"
+    (root / "djast" / "templates" / "module").mkdir(parents=True)
+    (root / "djast" / "templates" / "module" / "__init__.py").write_text("")
+    monkeypatch.setattr(startapp, "ROOT_DIR", root)
+
+    startapp.run("djprobe_ns")
+
+    assert (root / "djprobe_ns" / "__init__.py").exists()
+
+
+def test_startapp_existing_folder_exits_nonzero(tmp_path, monkeypatch):
+    (tmp_path / "shop").mkdir()
+    monkeypatch.setattr(startapp, "ROOT_DIR", tmp_path)
+    with pytest.raises(SystemExit, match="already exists"):
+        startapp.run("shop")

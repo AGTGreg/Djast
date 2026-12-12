@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 00:20 — Task 2.12: startapp refuses module-name conflicts [tags: core]
+**Done:** `djast/commands/startapp.py`: a name that matches an importable module (stdlib, installed package, a file in `app/`) is refused with the module's path; namespace packages stay allowed; every refusal exits 1. `djast/tests/test_commands.py`: three tests (five cases failed first). `docs/conventions.md`: the naming rule. Suite 524/519.
+**Open state:** Branch `fix/startapp-module-name-conflicts`, local, stacked on 2.11.
+**Commits:** 89b5671
+
 ## 2026-12-13 00:05 — Task 2.11: makemigrations imports every app's models, or stops [tags: core]
 **Done:** `djast/utils/discovery.py` `import_app_models()`; called first in `makemigrations.run()`, in `shell.run()` (replaces `discover_apps()`) and in `templates/alembic_env.py` (replaces `load_models()`). `djast/db/models.py`: tables in `<app>/models/<file>.py` take the app prefix. Four tests failed first. `docs/models.md`, `docs/conventions.md`. DEC-033. Scratch check: a broken import makes `makemigrations` and `migrate` exit 1 and write nothing; moving models into a package gives an empty migration. Suite 518/513.
 **Open state:** Branch `fix/makemigrations-model-discovery`, local, stacked on 2.10.
