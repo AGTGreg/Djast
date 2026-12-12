@@ -55,6 +55,9 @@ server {
 
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        # Traefik sits in front and sets X-Forwarded-For; nginx appends to it.
+        # Leave Traefik's forwardedHeaders unset so it drops a client-sent value
+        # (docs/production-deployment.md, "Proxy Headers").
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         # Pass through Traefik's X-Forwarded-Proto (the original client
         # protocol) instead of $scheme, which would be "http" since

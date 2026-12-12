@@ -67,7 +67,7 @@ cp /path/to/your/cert.pem nginx/ssl/cert.pem
 cp /path/to/your/key.pem nginx/ssl/key.pem
 ```
 
-The Nginx config expects `cert.pem` and `key.pem` at these exact paths. Use certificates from Let's Encrypt (Certbot), Cloudflare Origin, or any other provider.
+The Nginx config expects `cert.pem` and `key.pem` at these exact paths. Use certificates from Let's Encrypt (Certbot), Cloudflare Origin, or any other provider. Behind Cloudflare's proxy, also configure nginx `real_ip` ([Proxy Headers](#proxy-headers)).
 
 ### 3. Build and start
 
@@ -271,7 +271,16 @@ from granian.utils.proxies import wrap_asgi_with_proxy_headers
 app = wrap_asgi_with_proxy_headers(app, trusted_hosts=settings.PROXY_TRUSTED_HOSTS)
 ```
 
-The default `PROXY_TRUSTED_HOSTS="*"` is safe because port 8000 is only exposed internally (Nginx is the only service that can reach it). If you expose the app port directly, restrict this to your proxy's IP or CIDR.
+The default `PROXY_TRUSTED_HOSTS="*"` works because only nginx reaches port 8000, and nginx forwards the address it sees (`proxy_set_header X-Forwarded-For $remote_addr`), never a value the client sent. If you expose the app port directly, restrict this to your proxy's IP or CIDR.
+
+**Behind a CDN or load balancer**, nginx sees the proxy's address, so every client would share it for rate limiting. Tell nginx which proxy to trust, in the `server` block of `nginx/nginx.conf`:
+
+- Cloudflare's proxy: one `set_real_ip_from <range>;` line for each range listed at https://www.cloudflare.com/ips/, plus `real_ip_header CF-Connecting-IP;`.
+- A load balancer: `set_real_ip_from <its address>;` plus `real_ip_header X-Forwarded-For;`.
+
+nginx then sets `$remote_addr` to the client's address and forwards that.
+
+**On Dokploy**, Traefik sits in front of nginx and sets `X-Forwarded-For`, and nginx appends to it. Leave Traefik's `forwardedHeaders` options (`insecure`, `trustedIPs`) unset, so Traefik drops a value the client sent.
 
 ---
 

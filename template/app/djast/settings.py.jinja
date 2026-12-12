@@ -67,9 +67,10 @@ class Settings(BaseSettings):
     RATE_LIMIT_MEMORY_FALLBACK: bool = True
 
     # Proxy headers (Granian behind Nginx/reverse proxy)
-    # Trusted hosts for X-Forwarded-For / X-Forwarded-Proto headers.
-    # "*" is safe when the app port is not published to the host (only the
-    # reverse proxy can reach it). Restrict to a CIDR if the app port is
+    # Trusted hosts for X-Forwarded-For / X-Forwarded-Proto headers. "*" works
+    # because only nginx reaches the app port, and nginx forwards the address
+    # it sees, not one the client sent. Behind a CDN or load balancer,
+    # configure nginx real_ip first. Restrict to a CIDR if the app port is
     # exposed directly.
     PROXY_TRUSTED_HOSTS: str = "*"
 
