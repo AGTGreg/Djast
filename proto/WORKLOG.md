@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 05:25 — Task 2.26: GRANIAN_WORKERS sets the app's worker count [tags: deploy]
+**Done:** `template/app/Dockerfile`: `ENV GRANIAN_WORKERS=2`, `--workers 2` dropped from `CMD`. `prod.env.example.jinja`: commented "App server (Granian)" block. `docs/production-deployment.md`: new `CMD`, per-worker memory cost, respawn and recycling variables (off), Scaling and Differences rows. Scratch image: 3 workers with the variable, 2 without; respawn opt-in still recovers a killed worker. Suite 547/542.
+**Open state:** Branch `fix/granian-workers-env`, local, stacked on 2.25.
+**Commits:** 0a90f58
+
 ## 2026-12-13 05:00 — Task 2.25: index RefreshToken.user_id; drop six unused auth indexes [tags: auth, core]
 **Done:** `auth/models.py`: `RefreshToken.user_id` indexed; `index=True` removed from `RefreshToken.issued_at`, `used_at`, `revoked_at`, `replaced_by_key`, `EmailAddress.primary`, `OAuthAccount.provider` (each only filtered beside an indexed column; grep checked). `auth/tests/test_models.py`: one test (failed first on `user_id`). Dev instance: `makemigrations` gives 6 drops + 1 create; `migrate` and `alembic check` pass. Suite 547/542; Postgres 547.
 **Open state:** Branch `fix/refresh-token-user-index`, local, stacked on 2.24. Release note: projects run `makemigrations` and `migrate`; large tables may want a concurrent index build.
