@@ -473,7 +473,9 @@ async def get_or_create_oauth_user(
     2. If an account already holds the email → refuse: never link
        automatically, never create a second account. The user logs in and
        links the provider (DEC-017).
-    3. Create a new User (with unusable password) + OAuthAccount, only when
+    3. If ALLOW_SIGNUP is false → refuse: social logins create no account
+       either.
+    4. Create a new User (with unusable password) + OAuthAccount, only when
        the provider is authoritative for the email; otherwise refuse
        (DEC-014).
 
@@ -523,7 +525,13 @@ async def get_or_create_oauth_user(
             code="account_exists",
         )
 
-    # 3. A new account only for an address the provider vouches for: else it
+    # 3. Closed signup covers social logins too.
+    if not settings.ALLOW_SIGNUP:
+        raise auth_exceptions.OAuthError(
+            "User registration is disabled.", code="signup_disabled"
+        )
+
+    # 4. A new account only for an address the provider vouches for: else it
     #    would hold the address against its real owner (DEC-014).
     if not email_authoritative:
         raise auth_exceptions.OAuthError(

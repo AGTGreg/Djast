@@ -85,7 +85,7 @@ Response (201):
 {"user_id": 1}
 ```
 
-Signup can be disabled entirely by setting `ALLOW_SIGNUP=false`.
+Signup can be disabled entirely by setting `ALLOW_SIGNUP=false`. Social logins then create no account either; an account that already exists still signs in with its linked provider.
 
 ### Login
 
@@ -289,6 +289,7 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
 4. Backend exchanges the code for an access token, fetches the user's profile (email, name), and either:
    - Finds an existing `OAuthAccount` link → returns that user.
    - Finds an existing account with the same email → redirects with `error=account_exists` and creates nothing: only that account's logged-in user can link the provider ([Account linking](#account-linking)).
+   - Redirects with `error=signup_disabled` when `ALLOW_SIGNUP` is false, and creates nothing.
    - Creates a new user with an unusable password + a new `OAuthAccount` record, only when the provider vouches for the address; otherwise redirects with `error=email_not_authoritative`.
 5. Backend issues JWT tokens and stores them behind a one-time authorization code in Redis (TTL: `OAUTH_CODE_TTL`, default 60 seconds).
 6. Backend redirects to `OAUTH_LOGIN_REDIRECT_URL?code={one-time-code}`. No tokens appear in the URL.
@@ -335,6 +336,7 @@ URL. Read `error` before `code`.
 | `wrong_browser` | The flow finished in another browser than the one that started it. |
 | `no_verified_email` | The provider gave no verified email address. |
 | `account_exists` | An account already holds the provider's email address. Log in to it, then link this provider from your account. |
+| `signup_disabled` | Registration is closed (`ALLOW_SIGNUP=false`). An account that already exists still signs in with its linked provider. |
 | `email_not_authoritative` | Google cannot confirm who owns this email address. Sign up with a password instead. |
 | `account_inactive` | The account is deactivated. |
 | `verify_email_first` | A link: the user's email address is not verified. |
