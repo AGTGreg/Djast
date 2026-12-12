@@ -3,6 +3,10 @@
 All endpoints except /admin/config/ and /admin/login/ require admin
 authentication (is_staff or is_superuser).  The /admin/login/ endpoint
 authenticates the user AND verifies staff status before issuing tokens.
+
+Reads are open to every admin user. Writes need a superuser, except that a
+staff user may update their own user record, without changing is_staff,
+is_superuser or is_active (``_resolve_entry``).
 """
 from __future__ import annotations
 
@@ -50,11 +54,39 @@ router = APIRouter()
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _resolve_entry(app: str, model: str):
-    """Look up a model entry from the registry or raise 404."""
+_PRIVILEGE_FLAGS = ("is_staff", "is_superuser", "is_active")
+
+
+def _resolve_entry(
+    app: str,
+    model: str,
+    writer: User | None = None,
+    record_id: str | None = None,
+    body: dict[str, Any] | None = None,
+):
+    """Look up a model entry from the registry or raise 404.
+
+    With ``writer`` the request writes. A superuser may write anything. Any
+    other admin user may only update their own user record (``body`` and
+    ``record_id`` given), and only with the privilege flags unchanged;
+    everything else is a 403, raised before any write.
+    """
     entry = site.get_model_entry(app, model)
     if entry is None:
         raise HTTPException(404, "Model not found.")
+    if writer is not None and not writer.is_superuser:
+        own_update = (
+            body is not None
+            and entry.model_class is User
+            and record_id == str(writer.id)
+        )
+        if not own_update or any(
+            flag in body and body[flag] != getattr(writer, flag)
+            for flag in _PRIVILEGE_FLAGS
+        ):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "Superuser access required."
+            )
     return entry
 
 
@@ -178,8 +210,8 @@ async def admin_login(
 async def admin_schema(
     admin: Annotated[User, Depends(get_admin_user)],
 ) -> dict:
-    """Return the full registry schema."""
-    return site.get_schema()
+    """Return the full registry schema, and whether this user may write."""
+    return {**site.get_schema(), "can_write": admin.is_superuser}
 
 
 @router.get("/{app}/{model}/", response_model=PaginatedResponse)
@@ -227,7 +259,7 @@ async def admin_create(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> dict:
     """Create a new record."""
-    entry = _resolve_entry(app, model)
+    entry = _resolve_entry(app, model, writer=admin, body=body)
     with _handle_write_errors():
         return await create_record(session, entry, body)
 
@@ -242,7 +274,9 @@ async def admin_update(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> dict:
     """Update a record."""
-    entry = _resolve_entry(app, model)
+    entry = _resolve_entry(
+        app, model, writer=admin, record_id=record_id, body=body,
+    )
     with _handle_write_errors():
         result = await update_record(session, entry, record_id, body)
     if result is None:
@@ -262,7 +296,7 @@ async def admin_delete(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> None:
     """Delete a record."""
-    entry = _resolve_entry(app, model)
+    entry = _resolve_entry(app, model, writer=admin, record_id=record_id)
     with _handle_write_errors(_DELETE_CONFLICT):
         deleted = await delete_record(session, entry, record_id)
     if not deleted:
@@ -278,7 +312,7 @@ async def admin_bulk_delete(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> BulkDeleteResponse:
     """Delete multiple records by ids."""
-    entry = _resolve_entry(app, model)
+    entry = _resolve_entry(app, model, writer=admin)
     with _handle_write_errors(_DELETE_CONFLICT):
         count = await bulk_delete_records(session, entry, body.ids)
     return BulkDeleteResponse(deleted=count)
@@ -294,7 +328,7 @@ async def admin_set_password_view(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> dict:
     """Admin password change for AbstractBaseUser models."""
-    entry = _resolve_entry(app, model)
+    entry = _resolve_entry(app, model, writer=admin, record_id=record_id)
     if not entry.is_user_model:
         raise HTTPException(404, "Password change not supported for this model.")
     try:

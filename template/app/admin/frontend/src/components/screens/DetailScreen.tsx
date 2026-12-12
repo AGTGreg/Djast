@@ -10,6 +10,7 @@ import {
   type SchemaField,
 } from '../../api/admin';
 import { useSchema } from '../../context/SchemaContext';
+import { useAuth } from '../../context/AuthContext';
 import type { RecordData } from '../../data/types';
 import { useToast } from '../../context/ToastContext';
 import { useModal } from '../../context/ModalContext';
@@ -19,20 +20,31 @@ import Spinner from '../shared/Spinner';
 // The JSON editor is a separate chunk, loaded only when a form has a json field.
 const JsonEditor = lazy(() => import('../shared/JsonEditor'));
 
+const PRIVILEGE_FLAGS = ['is_staff', 'is_superuser', 'is_active'];
+
 export default function DetailScreen() {
   const { app = '', model = '', id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { openDeleteModal } = useModal();
-  const { getModelConfig } = useSchema();
+  const { getModelConfig, canWrite } = useSchema();
+  const { userId } = useAuth();
   const { onHamburgerClick } = useOutletContext<{ onHamburgerClick: () => void }>();
   const formRef = useRef<HTMLDivElement>(null);
 
   const isNew = id === 'new';
   const config = getModelConfig(app, model);
-  const fields = config?.fields ?? [];
   const pkField = config?.pk_field ?? 'id';
   const hasPasswordChange = config?.has_password_change ?? false;
+  // A staff user who is not a superuser edits only their own user record,
+  // and not its privilege flags; the API refuses anything more.
+  const ownRecord = hasPasswordChange && userId !== null && id === String(userId);
+  const mayEdit = canWrite || ownRecord;
+  const fields = (config?.fields ?? []).map(field =>
+    canWrite || (ownRecord && !PRIVILEGE_FLAGS.includes(field.name))
+      ? field
+      : { ...field, editable: false },
+  );
 
   const [record, setRecord] = useState<RecordData | null>(null);
   const [loading, setLoading] = useState(!isNew);
@@ -246,20 +258,22 @@ export default function DetailScreen() {
             </h2>
           </div>
           <div className="flex items-center gap-3">
-            {!isNew && (
+            {!isNew && canWrite && (
               <button className="btn-danger" onClick={handleDelete}>
                 <Trash2 className="w-4 h-4" />
                 <span>Delete</span>
               </button>
             )}
-            <button className="btn-primary" onClick={handleSave} disabled={saving}>
-              {saving ? <Spinner /> : (
-                <>
-                  <Check className="w-4 h-4" />
-                  <span>Save</span>
-                </>
-              )}
-            </button>
+            {mayEdit && (
+              <button className="btn-primary" onClick={handleSave} disabled={saving}>
+                {saving ? <Spinner /> : (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>Save</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
@@ -287,7 +301,7 @@ export default function DetailScreen() {
             })}
 
             {/* Password field for new user records */}
-            {isNew && hasPasswordChange && (
+            {isNew && canWrite && hasPasswordChange && (
               <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6 py-3 border-b border-gray-100">
                 <label className="text-sm font-semibold text-brand-charcoal sm:w-48 sm:shrink-0 capitalize">
                   password
@@ -307,7 +321,7 @@ export default function DetailScreen() {
             )}
 
             {/* Password change button for existing user records */}
-            {!isNew && hasPasswordChange && (
+            {!isNew && canWrite && hasPasswordChange && (
               <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-6 py-3 border-b border-gray-100">
                 <label className="text-sm font-semibold text-brand-charcoal sm:w-48 sm:shrink-0 capitalize">
                   password
