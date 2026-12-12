@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 20:15 — Task 2.2: admin Enum options as text [tags: admin]
+**Done:** `admin/utils/registry.py`: options are sent as text; `_enum_class`; a `before` validator built from `schema_exclude` maps the text back to the Enum member on the write and update schemas. `docs/admin.md`: the Enum paragraph. Tests `test_int_enum_options_are_text_so_the_schema_validates` and `test_an_enum_with_int_values_saves_the_option_text` failed first; suite 436/431.
+**Open state:** Branch `fix/admin-enum-options-as-text`, local, stacked on 2.1.
+**Commits:** e365b79
+
 ## 2026-12-12 20:10 — Task 2.1: admin edits NOT NULL columns with a plain default [tags: admin]
 **Done:** `djast/db/models.py`: `ColumnMeta.has_scalar_default`. `admin/utils/registry.py`: a NOT NULL `server_default` column is read-only only without a plain `default=` value. `docs/admin.md`: which fields are read-only. Tests `test_a_server_default_column_with_a_plain_default_is_editable` and `..._saves_what_is_sent` failed first, pass on SQLite and Postgres; suite 434/429 (django/email).
 **Open state:** Branch `fix/admin-server-default-editable`, local, stacked on `chore/log-pr-56-merge`.
