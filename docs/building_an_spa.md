@@ -114,13 +114,14 @@ async def websocket_endpoint(websocket: WebSocket):
     ...  # Available at /api/v1/myapp/ws
 ```
 
-### 3. User uploads and media files need a separate mount
+### 3. User uploads and media files
 
-File uploads go through API endpoints (under `APP_PREFIX`). To serve uploaded files, mount a separate `StaticFiles` at a different prefix. Your `setup_app()` hook can mount both:
+File uploads go through API endpoints (under `APP_PREFIX`). Store them under `/vol/app/media/<app>/`: in production, nginx serves that folder at `/media/<app>/` with a sandbox header, so an uploaded page or SVG cannot run scripts as your site ([Uploads](production-deployment.md#uploads)). Mount the folder in the app only for development, where no nginx runs:
 
 ```python
 def setup_app(app: FastAPI) -> None:
     from starlette.staticfiles import StaticFiles
+    from djast.settings import settings
     from djast.utils.staticfiles import SPAStaticFiles
 
     # SPA frontend
@@ -128,9 +129,9 @@ def setup_app(app: FastAPI) -> None:
     if build_dir.exists():
         app.mount("/myapp", SPAStaticFiles(directory=str(build_dir), html=True))
 
-    # Uploaded files
-    media_dir = Path(__file__).parent / "media"
-    if media_dir.exists():
+    # Uploaded files, development only: in production nginx serves /media/.
+    media_dir = Path("/vol/app/media/myapp")
+    if settings.DEBUG and media_dir.exists():
         app.mount("/media/myapp", StaticFiles(directory=str(media_dir)))
 ```
 
