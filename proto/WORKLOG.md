@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 19:40 — Stage 1 pushed as stacked PRs #43-#55 [tags: workspace]
+**Done:** Pushed the 13 branches and opened PRs as AGTGreg: #43 (`chore/log-pr-42-merge` → `master`), then #44-#55, each based on the branch below (Tasks 1.1, 1.2, 1.4-1.13; #55 also carries the review fix and DEC-029). The first push hung: after the reboot the SSH agent refused to sign until the owner unlocked the key.
+**Open state:** The owner merges #43-#55 bottom-up with merge commits, deleting each merged branch so the next PR's base moves to `master`. This entry rides on #55.
+**Commits:** none (push and PRs only)
+
 ## 2026-12-12 19:30 — Owner's answers to the review; alembic check documented [tags: core, docs, workspace]
 **Done:** The owner answered the review's questions and gave the go to push. `docs/production-deployment.md` and `docs/conventions.md`: `migrate` does not compare models with the database, so run `alembic check` in development before committing (DEC-029). Checked on a generated project: exit 0 and "No new upgrade operations detected." when in sync; a column added without a migration makes it exit non-zero and name the `add_column`. `proto/IDEAS.md` entry updated.
 **Open state:** The 13 branches (12 stage-1 branches over `chore/log-pr-42-merge`) are about to be pushed and opened as stacked PRs.
