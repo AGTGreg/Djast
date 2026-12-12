@@ -27,7 +27,7 @@ Djast ships with a production-ready Docker Compose setup: Granian ASGI server, N
 
 | Service | Role | Image |
 |---------|------|-------|
-| **nginx** | Reverse proxy, SSL, static/media files | `nginx:1.27-alpine` |
+| **nginx** | Reverse proxy, SSL, static/media files | `nginx:1.30-alpine` |
 | **app** | FastAPI via Granian | Built from `app/Dockerfile` |
 | **postgres** | Database | `postgres:17-alpine` |
 | **redis** | Sessions, rate limiting, task broker, results | `redis:8.0-alpine` |
@@ -241,7 +241,7 @@ Scale the app horizontally with Docker Compose replicas:
 docker compose -f docker-compose.prod.yml up --scale app=4 -d
 ```
 
-Nginx automatically load-balances across all app replicas. Each replica runs its own Granian workers, so with `--workers 2` and 4 replicas you get 8 total workers.
+Nginx load-balances across all app replicas. nginx re-reads the app's addresses every 10 seconds, so new replicas get traffic and a recreated app is found again. Each replica runs its own Granian workers, so with `--workers 2` and 4 replicas you get 8 total workers.
 
 TaskIQ workers can also be scaled independently:
 
