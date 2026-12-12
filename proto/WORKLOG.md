@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 19:50 — Stage 1 merged to master (#43-#56); branches deleted [tags: workspace]
+**Done:** #43 merged into `master` (74e2dd2). #44-#55 each merged into the branch below, not `master`: no branch was deleted between merges, so no PR moved its base. #56 brought `fix/prod-migrate-service` into `master` (8816f29). Each leftover merge commit changes no file, and both its parents are in `master`. All 13 stage-1 branches deleted on GitHub and locally.
+**Open state:** Stage 2's full tasks are not written yet.
+**Commits:** 74e2dd2, 8816f29
+
 ## 2026-12-12 19:40 — Stage 1 pushed as stacked PRs #43-#55 [tags: workspace]
 **Done:** Pushed the 13 branches and opened PRs as AGTGreg: #43 (`chore/log-pr-42-merge` → `master`), then #44-#55, each based on the branch below (Tasks 1.1, 1.2, 1.4-1.13; #55 also carries the review fix and DEC-029). The first push hung: after the reboot the SSH agent refused to sign until the owner unlocked the key.
 **Open state:** The owner merges #43-#55 bottom-up with merge commits, deleting each merged branch so the next PR's base moves to `master`. This entry rides on #55.
