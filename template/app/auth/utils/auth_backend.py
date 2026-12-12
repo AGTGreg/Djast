@@ -225,6 +225,9 @@ async def send_password_reset_email(user: User, email: str) -> None:
         template_name="reset_password.html",
         context={
             "reset_url": reset_url,
+            # Django mode logs in with the username; a provider-made one is
+            # generated, so the mail says it.
+            "username": getattr(user, "username", ""),
             "project_name": settings.PROJECT_NAME,
             "expiry_minutes": settings.PASSWORD_RESET_TOKEN_EXPIRE_SECONDS // 60,
         },

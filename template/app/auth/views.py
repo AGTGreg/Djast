@@ -454,6 +454,8 @@ async def reset_password(
     await auth_backend.logout_user_all_devices(
         session=session, user_id=user.id,
     )
+    # A reset unlinks every provider: the user links them again.
+    await OAuthAccount.objects(session).delete_all(user_id=user.id)
 
     return BaseResponse(message="Password reset successfully.")
 

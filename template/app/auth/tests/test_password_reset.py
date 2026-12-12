@@ -395,6 +395,71 @@ async def test_reset_password_revokes_sessions(auth_client):
 
 
 @pytest.mark.asyncio
+async def test_reset_password_unlinks_every_provider(auth_client):
+    from auth.models import OAuthAccount
+    from auth.utils.tokens import get_password_reset_token_generator
+
+    client, mode, session = auth_client
+    _, _, resp = await _signup_user(client, mode)
+    user_id = resp.json()["user_id"]
+    for provider in ("google", "github"):
+        await OAuthAccount.objects(session).create(
+            user_id=user_id, provider=provider,
+            provider_user_id=f"{provider}-{user_id}", provider_email="x@example.com",
+        )
+    user = await _get_user_from_db(session, user_id)
+    token = get_password_reset_token_generator().make_token(user)
+
+    resp = await client.post(
+        f"{_auth_prefix()}/reset-password",
+        json={"token": token, "new_password": _strong_password("new")},
+    )
+
+    assert resp.status_code == 200, resp.text
+    assert await OAuthAccount.objects(session).count(user_id=user_id) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_social_account_can_log_in_after_a_reset(auth_client):
+    """A provider-made account learns its login name from the reset mail
+    (in django mode a generated username) and logs in with the new password."""
+    from auth.utils import oauth
+
+    client, mode, session = auth_client
+    email = f"social.{secrets.token_hex(4)}@gmail.com"
+    user = await oauth.get_or_create_oauth_user(
+        session, "google", f"g-{secrets.token_hex(4)}", email, "Social Person",
+        email_verified=True, email_authoritative=True,
+    )
+
+    mock_send = AsyncMock()
+    with patch(
+        "auth.utils.auth_backend.check_email_cooldown", new_callable=AsyncMock,
+    ), patch("djast.utils.email.send_template_email", mock_send):
+        resp = await client.post(f"{_auth_prefix()}/forgot-password", json={"email": email})
+    assert resp.status_code == 200
+    context = mock_send.call_args.kwargs["context"]
+    token = context["reset_url"].split("token=")[1]
+
+    new_password = _strong_password("new")
+    resp = await client.post(
+        f"{_auth_prefix()}/reset-password",
+        json={"token": token, "new_password": new_password},
+    )
+    assert resp.status_code == 200, resp.text
+
+    if mode == "django":
+        assert context.get("username") == user.username
+        login_form = {"username": context.get("username")}
+    else:
+        login_form = {"email": email}
+    resp = await client.post(
+        f"{_auth_prefix()}/token", data={**login_form, "password": new_password},
+    )
+    assert resp.status_code == 200, resp.text
+
+
+@pytest.mark.asyncio
 async def test_forgot_password_inactive_user(auth_client):
     client, mode, session = auth_client
     password = _strong_password()
