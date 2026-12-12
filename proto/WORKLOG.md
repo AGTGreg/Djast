@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 00:55 — Task 2.14: console email backend prints the whole HTML body [tags: core]
+**Done:** `djast/utils/email_backends/console.py`: the 500-character cut and its "(truncated)" line are gone; the whole HTML body follows the size line. `djast/tests/test_email.py`: one test (failed first). `docs/email.md`: the Console row says development only, links and tokens printed. Suite 525/520.
+**Open state:** Branch `fix/console-email-full-body`, local, stacked on 2.13.
+**Commits:** be5e679
+
 ## 2026-12-13 00:45 — Task 2.13: generated .gitignore anchors directory patterns [tags: template]
 **Done:** `template/.gitignore`: 19 bare directory patterns (`lib/`, `dist/`, `build/`, `env/`, `logs`, `out`, ...) now start with `/`, so they match only at the project root and no longer hide an app or SPA folder of that name. A generated project tracks the 21 checked paths and still ignores the 14 checked secrets and build paths. Existing projects: `git status`, check folders that reappear for secrets, commit what belongs. Suite 524/519.
 **Open state:** Branch `fix/gitignore-anchor-dirs`, local, stacked on 2.12.

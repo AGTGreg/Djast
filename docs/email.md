@@ -148,7 +148,7 @@ success = await backend.send_message(message)
 
 | Backend | Class path | Use case |
 |---------|------------|----------|
-| Console | `djast.utils.email_backends.console.ConsoleEmailBackend` | Development — prints emails to stdout |
+| Console | `djast.utils.email_backends.console.ConsoleEmailBackend` | Development only: prints each whole email, links and tokens included, to stdout |
 | SMTP | `djast.utils.email_backends.smtp.SMTPEmailBackend` | Production — sends via SMTP (uses fastapi-mail) |
 
 ---

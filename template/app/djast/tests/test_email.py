@@ -141,6 +141,21 @@ class TestConsoleEmailBackend:
         assert "<h1>Rich</h1>" in output
 
     @pytest.mark.asyncio
+    async def test_send_message_prints_whole_html_body(self, console_backend):
+        backend, stream = console_backend
+        link = '<a href="http://localhost:3000/auth/verify-email?token=abc123">Verify</a>'
+        msg = EmailMessage(
+            subject="Verify",
+            to=["user@example.com"],
+            html_body="<p>" + "x" * 1500 + link + "</p>",
+            from_email="s@e.com",
+        )
+        await backend.send_message(msg)
+        output = stream.getvalue()
+        assert "token=abc123" in output
+        assert "(truncated)" not in output
+
+    @pytest.mark.asyncio
     async def test_send_message_with_cc_bcc(self, console_backend):
         backend, stream = console_backend
         msg = EmailMessage(

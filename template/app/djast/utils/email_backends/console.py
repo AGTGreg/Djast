@@ -35,10 +35,7 @@ class ConsoleEmailBackend(BaseEmailBackend):
             lines.append(message.body)
         if message.html_body:
             lines.append(f"\n[HTML body: {len(message.html_body)} chars]")
-            preview = message.html_body[:500]
-            lines.append(preview)
-            if len(message.html_body) > 500:
-                lines.append("... (truncated)")
+            lines.append(message.html_body)
         if message.attachments:
             lines.append(f"\n[Attachments: {len(message.attachments)}]")
             for filename, content, mimetype in message.attachments:
