@@ -138,7 +138,7 @@ Override the regex to customize:
 PASSWORD_VALIDATION_REGEX='^[\x20-\x7E]{12,100}$'
 ```
 
-**Input length defense**: Passwords longer than 100 characters are rejected at the schema boundary before hashing. This prevents denial-of-service via extremely long passwords that would be expensive to hash.
+**Input length defense**: Passwords longer than 100 characters are rejected at the schema boundary before hashing. This prevents denial-of-service via extremely long passwords that would be expensive to hash. A login name longer than its column (150 characters for usernames, 254 for emails) is refused with 401 before any lookup.
 
 **Unusable passwords**: Users created via OAuth have a password value prefixed with `!` followed by 40 random characters. This value never matches any hash, so these users cannot log in with a password until they explicitly set one via `/auth/set-password`.
 
