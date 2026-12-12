@@ -105,6 +105,9 @@ services:
     # is loaded and app tasks are silently never registered.
     command: ["taskiq", "worker", "djast.taskiq:broker",
               "--fs-discover", "--tasks-pattern", "*/tasks.py", "djast.tasks"]
+    # On SIGTERM taskiq stops taking tasks and finishes the running ones;
+    # Docker's default 10 s would kill them. Raise it for longer tasks.
+    stop_grace_period: 60s
     restart: unless-stopped
     deploy:
       resources:
