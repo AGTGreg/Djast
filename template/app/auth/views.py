@@ -397,7 +397,8 @@ async def forgot_password(
         return BaseResponse(message=response_msg)
 
     user = await User.objects(session).get(id=email_addr.user_id, is_active=True)
-    if not user:
+    # Mail only the address the account holds now.
+    if not user or User.normalize_email(user.email) != email_addr.email:
         return BaseResponse(message=response_msg)
 
     try:
@@ -450,9 +451,10 @@ async def reset_password(
         )
 
     await user.save(session)
-    # The reset link reached the mailbox, which proves the address (DEC-014).
+    # The reset link reached the mailbox, which proves the address (DEC-014):
+    # the one the account holds, the only one forgot-password mails.
     email_addr = await EmailAddress.objects(session).get(
-        user_id=user.id, primary=True,
+        user_id=user.id, email=User.normalize_email(user.email),
     )
     if email_addr and not email_addr.verified:
         await email_addr.update(session, verified=True)

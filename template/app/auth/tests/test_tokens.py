@@ -263,3 +263,16 @@ class TestLoginInvalidation:
 
         user.last_login = datetime(2026, 1, 1, tzinfo=timezone.utc)
         assert generator.check_token(user, token) is False
+
+
+# ---------------------------------------------------------------------------
+# A reset token dies when the account's address changes
+# ---------------------------------------------------------------------------
+
+class TestAddressChangeInvalidation:
+    def test_address_change_invalidates_a_reset_token(self, generator, user):
+        user.email = "old@example.com"
+        token = generator.make_token(user)
+
+        user.email = "new@example.com"
+        assert generator.check_token(user, token) is False

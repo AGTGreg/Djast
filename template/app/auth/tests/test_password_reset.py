@@ -425,3 +425,77 @@ async def test_forgot_password_inactive_user(auth_client):
     assert "If an account" in resp.json()["message"]
     # Should NOT send email for inactive users
     mock_send.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# The reset goes only to the address the account holds now
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_forgot_password_mails_only_the_accounts_current_address(auth_client):
+    """An address row whose address the account no longer holds gets no mail."""
+    client, mode, session = auth_client
+    signup_payload, _, resp = await _signup_user(client, mode)
+    old_email = _get_email_from_payload(signup_payload)
+    user = await _get_user_from_db(session, resp.json()["user_id"])
+    await user.update(session, email=f"new.{secrets.token_hex(4)}@example.com")
+
+    mock_send = AsyncMock()
+    with patch(
+        "auth.utils.auth_backend.check_email_cooldown", new_callable=AsyncMock,
+    ), patch("djast.utils.email.send_template_email", mock_send):
+        resp = await client.post(
+            f"{_auth_prefix()}/forgot-password", json={"email": old_email},
+        )
+
+    assert resp.status_code == 200
+    assert "If an account" in resp.json()["message"]
+    mock_send.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_reset_link_dies_when_the_account_address_changes(auth_client):
+    from auth.utils.tokens import get_password_reset_token_generator
+
+    client, mode, session = auth_client
+    _, _, resp = await _signup_user(client, mode)
+    user = await _get_user_from_db(session, resp.json()["user_id"])
+    token = get_password_reset_token_generator().make_token(user)
+    await user.update(session, email=f"new.{secrets.token_hex(4)}@example.com")
+
+    resp = await client.post(
+        f"{_auth_prefix()}/reset-password",
+        json={"token": token, "new_password": _strong_password("new")},
+    )
+
+    assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_reset_verifies_only_the_address_the_link_went_to(auth_client):
+    """The primary row still holds an old address: the reset proves only the
+    account's current address."""
+    from auth.models import EmailAddress
+    from auth.utils.tokens import get_password_reset_token_generator
+
+    client, mode, session = auth_client
+    signup_payload, _, resp = await _signup_user(client, mode)
+    old_email = _get_email_from_payload(signup_payload).lower()
+    user_id = resp.json()["user_id"]
+    user = await _get_user_from_db(session, user_id)
+    current = f"current.{secrets.token_hex(4)}@example.com"
+    await user.update(session, email=current)
+    await EmailAddress.objects(session).create(
+        user_id=user_id, email=current, primary=False, verified=False,
+    )
+    token = get_password_reset_token_generator().make_token(user)
+
+    resp = await client.post(
+        f"{_auth_prefix()}/reset-password",
+        json={"token": token, "new_password": _strong_password("new")},
+    )
+
+    assert resp.status_code == 200, resp.text
+    rows = await EmailAddress.objects(session).filter(user_id=user_id)
+    assert {r.email: r.verified for r in rows} == {old_email: False, current: True}

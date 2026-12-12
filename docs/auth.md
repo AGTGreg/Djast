@@ -173,7 +173,7 @@ Verification status is tracked in the `EmailAddress` model (table: `auth_email_a
 - If `EMAIL_VERIFICATION` is not `"none"`, a verification email is sent automatically.
 - A new social account's address is verified: one is created only when the provider vouches for the address (see [Account linking](#account-linking)).
 - A completed password reset marks the address verified, since the reset link reached the mailbox.
-- Accounts made with `python manage.py createsuperuser` or created in the admin panel get no `EmailAddress` record. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To fix that, add an `EmailAddress` row for the account in the admin panel (under Auth) with its address and `verified` checked.
+- Accounts made with `python manage.py createsuperuser` or created in the admin panel get no `EmailAddress` record. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To fix that, add an `EmailAddress` row for the account in the admin panel (under Auth) with its address and `verified` checked. The row must hold the same address as the account: when the two differ, forgot-password mails neither.
 - Email addresses are stored and compared in lowercase, the whole address: someone who signs up as `Jane@Example.com` logs in and resets the password as `jane@example.com`.
 
 Verification tokens are HMAC-based (no database storage). They encode the user ID and a timestamp, signed with a hash of the user's current state (password, address, verification status). This means tokens:
@@ -228,6 +228,8 @@ Response (200) — always the same, regardless of whether the email exists:
 
 This prevents user enumeration. A 5-minute cooldown between reset emails is enforced silently.
 
+The link goes only to the address the account holds now, and it stops working when that address changes.
+
 ### Reset the password
 
 ```bash
@@ -239,7 +241,7 @@ curl -X POST http://localhost:8001/api/v1/auth/reset-password \
 After a successful reset:
 - The new password must meet the same strength requirements as signup.
 - All existing sessions are revoked.
-- The address is marked verified: the reset link reached the mailbox, which proves it.
+- The account's current address is marked verified: the reset link reached that mailbox, which proves it.
 - The reset token becomes invalid (the password hash changed, so the HMAC no longer matches).
 
 Reset tokens expire after `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` (default: 1 hour).
