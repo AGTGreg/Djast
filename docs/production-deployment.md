@@ -50,6 +50,7 @@ Edit `prod.env` and fill in:
 - `DB_PASSWORD` and `POSTGRES_PASSWORD` — same value, strong password
 - `CORS_ALLOW_ORIGINS` — your frontend domain(s)
 - Email settings if using SMTP
+- `EMAIL_VERIFICATION_URL` and `PASSWORD_RESET_URL` — your frontend's pages; required once the app sends email (forgot-password is always on)
 
 Nothing generates these for you — `copier copy` only fills in `dev.env`. The app
 refuses to start while `SECRET_KEY` or `DB_PASSWORD` still holds a value that
@@ -333,6 +334,7 @@ See `prod.env.example` for the full list with comments. Key settings:
 | `CORS_ALLOW_ORIGINS` | Yes | Frontend domain(s) as JSON list |
 | `EMAIL_BACKEND` | If sending email | SMTP backend path |
 | `EMAIL_HOST` / `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | If sending email | SMTP credentials |
+| `EMAIL_VERIFICATION_URL` / `PASSWORD_RESET_URL` | If sending email | Frontend pages the verification and reset emails link to |
 | `PROXY_TRUSTED_HOSTS` | No (default: `"*"`) | Restrict proxy header trust |
 | `API_DOCS_ENABLED` | No (default: off) | Serve the interactive API docs at `/docs`, `/redoc` and `/openapi.json`. `dev.env` switches them on; leave them off in production unless the API schema may be public |
 

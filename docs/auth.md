@@ -260,6 +260,8 @@ The email links point to frontend URLs configured in settings:
 
 Your frontend should extract the token from the URL and POST it to the corresponding backend endpoint.
 
+With `DEBUG` off, the app logs a warning at startup while either URL (or, with a provider on, an OAuth redirect URL) still points at `localhost`, `127.0.0.1` or the `yourdomain.com` placeholder.
+
 ---
 
 ## OAuth2 Social Login

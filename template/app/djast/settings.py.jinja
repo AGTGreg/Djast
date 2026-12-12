@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import logging
 import os
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic_settings import BaseSettings
 
@@ -21,6 +23,12 @@ _TEMPLATE_DB_PASSWORDS = frozenset({
     "CHANGE-ME-use-a-strong-password",                      # prod.env.example
     "GENERATE_ME",                                          # dev.env, pre-copier
 })
+
+# Link hosts that cannot be a production frontend: the defaults and the
+# prod.env.example placeholder.
+_LOCAL_LINK_HOSTS = frozenset({"localhost", "127.0.0.1", "yourdomain.com"})
+
+logger = logging.getLogger(__name__)
 
 _GENERATE_HINT = (
     'python -c "import secrets; print(secrets.token_urlsafe(64))"'
@@ -231,6 +239,25 @@ class Settings(BaseSettings):
             )
 
         self._reject_template_secrets()
+        self._warn_about_local_links()
+
+    def _warn_about_local_links(self) -> None:
+        """Warn in production while a link sent to users points at localhost.
+
+        A warning, not a refusal: an API-only deployment may never send links.
+        """
+        if self.DEBUG:
+            return
+        names = ["EMAIL_VERIFICATION_URL", "PASSWORD_RESET_URL"]
+        if self.OAUTH_GOOGLE_ENABLED or self.OAUTH_GITHUB_ENABLED:
+            names += ["OAUTH_LOGIN_REDIRECT_URL", "OAUTH_LINK_REDIRECT_URL"]
+        for name in names:
+            url = getattr(self, name)
+            if urlsplit(url).hostname in _LOCAL_LINK_HOSTS:
+                logger.warning(
+                    "%s is %s: links sent to users will not reach your "
+                    "frontend. Set it in prod.env.", name, url,
+                )
 
     def _reject_template_secrets(self) -> None:
         """Refuse to start while a secret is still a value shipped by the template.

@@ -340,6 +340,7 @@ Before deploying to production:
 - [ ] `DEBUG=false`
 - [ ] `SECRET_KEY` is a unique, randomly generated string (50+ characters)
 - [ ] `CORS_ALLOW_ORIGINS` is set to your specific frontend domain(s)
+- [ ] `EMAIL_VERIFICATION_URL` and `PASSWORD_RESET_URL` point at your frontend's pages (the app logs a startup warning while they point at localhost or `yourdomain.com`)
 - [ ] `CORS_ALLOW_CREDENTIALS` is set appropriately (`true` only if frontend sends cookies)
 - [ ] Database is PostgreSQL (not SQLite)
 - [ ] Redis is running and accessible (required for rate limiting, token blacklist, brute-force protection)
