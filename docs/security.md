@@ -211,6 +211,8 @@ Failed login attempts are tracked per-account in Redis. After `ACCOUNT_LOGIN_MAX
 - Cleared on successful login
 - Set `ACCOUNT_LOGIN_MAX_ATTEMPTS=0` to disable entirely
 
+**The trade-off.** The count is kept per login name (the address in email mode), not per client. Anyone who knows a login name can lock that account, and keep it locked by repeating the failures every `ACCOUNT_LOGIN_LOCKOUT_SECONDS`. Admin accounts are included, because `/admin/login/` shares the counter. While an account is locked, the correct password is refused too (429). A lower `ACCOUNT_LOGIN_MAX_ATTEMPTS` slows guessing but makes lockouts easier; `0` turns the lockout off, and the rate limits still apply.
+
 ### Redis failure behavior
 
 `ACCOUNT_LOGIN_LOCKOUT_FAIL_OPEN` controls what happens when Redis is unavailable:
@@ -346,5 +348,6 @@ Before deploying to production:
 - [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider and keep signing in after the real owner resets the password.
 - [ ] OAuth client secrets are set via environment variables (never committed to source)
 - [ ] Rate limits are adjusted for expected traffic
+- [ ] `ACCOUNT_LOGIN_MAX_ATTEMPTS` and `ACCOUNT_LOGIN_LOCKOUT_SECONDS` suit your users: anyone who knows a login name can lock that account
 - [ ] `ACCOUNT_LOGIN_LOCKOUT_FAIL_OPEN` matches your availability vs security priority
 - [ ] `FALLBACK_IS_BLACKLISTED` matches your availability vs security priority
