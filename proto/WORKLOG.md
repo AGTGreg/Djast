@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 23:35 — Task 2.10: get_schema(partial=True); quickstart in the app container [tags: core, docs]
+**Done:** `djast/db/models.py`: `get_schema(..., *, partial=False)`; with `partial=True` every field is optional and NOT NULL columns still refuse null. New `djast/tests/test_get_schema.py` (failed first). `module/schemas.py` docstring. `docs/quickstart.md`: `docker compose exec app` on every command, full `urls.py`, cascade, `partial=True`, a step-10 test that creates its author. `docs/models.md`, `docs/conventions.md`, `docs/admin.md`. Quickstart walked in a fresh project: old test failed, new passes in both modes and on Postgres; PATCH null gives 422; deleting an author with posts gives 204. Suite 514/509.
+**Open state:** Branch `fix/get-schema-partial`, local, stacked on 2.9.
+**Commits:** 52d0941
+
 ## 2026-12-12 23:00 — Task 2.9: Manager.get() LIMIT 1; Manager tests collected [tags: core]
 **Done:** `djast/tests/model_manager.py` renamed to `test_model_manager.py` (pytest never collected it) and moved to the suite's session, so it follows `TEST_DATABASE_URL`. All 59 existing tests passed on SQLite (both modes) and Postgres; none needed fixing. `djast/db/models.py`: `Manager.get()` adds `LIMIT 1`. Three new tests (the `LIMIT` one failed first). `docs/models.md` `get` and `update_or_create` comments. DEC-032. Suite 513/508; Postgres 513.
 **Open state:** Branch `fix/manager-get-limit`, local, stacked on 2.8.
