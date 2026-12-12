@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 23:32 — Task 2.30: README's boolean example reads False and stays editable [tags: docs]
+**Done:** `README.md` Models: `from sqlalchemy import String, false`; `is_active` uses `default=False, server_default=false()`. Throwaway probe on in-memory SQLite: the old `server_default="false"` read `True` and matched no filter; the new column reads `False`, `filter(is_active=False)` returns the row, and the admin schema marks it editable. Suite unchanged (docs only).
+**Open state:** Branch `docs/readme-boolean-server-default`, local, stacked on 2.29.
+**Commits:** 0aa6d97
+
 ## 2026-12-12 23:29 — Task 2.29: the quick start runs the first migrations [tags: docs]
 **Done:** `template/README.md.jinja`: Quick Start adds a second-terminal block (`makemigrations "initial"` once for a new project, `migrate`, `createsuperuser`) and a line for teammates on a clone (`migrate` only); Migrations section says what the first `makemigrations` creates and that a deploy fails without it committed. `README.md`: same block, no "ready to run", CLI block runs in the app container. Folder-reuse note above its `up` block in `README.md` and `docs/quickstart.md`. Checked in fresh scratch projects (both modes) and a clone: signup 201, admin login 200.
 **Open state:** Branch `docs/first-run-migrations`, local, stacked on 2.28.

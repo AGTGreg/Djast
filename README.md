@@ -113,13 +113,13 @@ docker compose exec app python manage.py createsuperuser       # Create an admin
 Define models by inheriting from `models.Model`. You get an auto-generated table name, integer PK, async attributes, a Django-style manager, and `get_schema()` for instant Pydantic models.
 
 ```python
-from sqlalchemy import String
+from sqlalchemy import String, false
 from sqlalchemy.orm import Mapped, mapped_column
 from djast.db import models
 
 class Item(models.Model):
     name: Mapped[str] = mapped_column(String(128), nullable=False)
-    is_active: Mapped[bool] = mapped_column(server_default="false", nullable=False)
+    is_active: Mapped[bool] = mapped_column(default=False, server_default=false(), nullable=False)
 ```
 
 Query with the `objects` manager:
