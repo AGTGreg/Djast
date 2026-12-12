@@ -3,6 +3,51 @@
 Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry format, tags, rotation). Newest entry first, under the `---`.
 
 ---
+## 2026-12-12 01:05 — Round-3 plan: last open detail answered [tags: audit]
+**Done:** The owner answered the last open detail of a stage-3 task; it is recorded in the private part. `proto/STATE.md` Waiting on updated.
+**Open state:** Task 1.1 waits for the owner's go. Branch `chore/log-pr-42-merge` is local, not pushed.
+**Focus:** Owner direction on the round-3 plan that gates the `v0.2.0` tag (DEC-022).
+**Commits:** none (record only)
+
+## 2026-12-12 00:55 — Round-3 plan active: owner settled the open questions [tags: audit]
+**Done:** Tasks 1.4 and 1.5 and the eight low-rated items stay in; the Dokploy compose and nginx files stay in step with the production files; the main session implements every task, with one fresh review of the whole stack at the end. Plan status set to active; `proto/STATE.md` Next and Waiting on updated.
+**Open state:** One detail of a stage-3 task awaits the owner (recorded in the private part); stages 1 and 2 are not blocked. Task 1.1 waits for the owner's go. Branch `chore/log-pr-42-merge` is local, not pushed.
+**Focus:** Owner direction on the round-3 plan that gates the `v0.2.0` tag (DEC-022).
+**Commits:** bcabd6b
+
+## 2026-12-12 00:40 — Round-3 plan: owner's first answers [tags: audit, deploy]
+**Done:** No repo CI for now: Task 1.3 dropped, its comment fix moved to Task 1.4. DEC-023: the real Dokploy deploy no longer gates `v0.2.0`; Milestone Stage D checked off on that basis; the idea of replacing Dokploy with the owner's own deploy scripts parked in `proto/IDEAS.md`. Plan, `proto/STATE.md` (Next, Milestone, Waiting on) updated; the other answers are recorded in the private part.
+**Open state:** Still awaiting: assumptions A1 (Tasks 1.4, 1.5) and A2, whether the Dokploy files stay in step or leave the template, one reply on the private part, and the execution method. Branch `chore/log-pr-42-merge` is local, not pushed.
+**Focus:** Owner direction on the round-3 plan that gates the `v0.2.0` tag (DEC-022).
+**Commits:** af705ed
+
+## 2026-12-12 00:10 — Framework audit: round-3 fix plan written (draft) [tags: audit]
+**Done:** One agent ran the cross-group check over the 60 reviewed designs: file overlaps, two designs of one Redis timeout fix merged into one, settings (one proposed setting dropped), PR order. Plan: [djast-fix-plan-round-3.md](docs/djast-fix-plan-round-3.md), full tasks for stage 1 (13 PRs), one line per stage-2 PR (31); the rest stays in the private audit folder. DEC-022: every fix in the plan lands before the `v0.2.0` tag (owner). `proto/STATE.md` Next reordered (plan approval first, the Dokploy deploy after stage 2) and Waiting on updated.
+**Open state:** Awaiting the owner's approval, assumptions A1–A3, and the open questions in the private part; no fix started. Branch `chore/log-pr-42-merge` is local, not pushed; its log wording awaits the owner's OK before a push.
+**Focus:** Not a round-2 Milestone item; the owner tied the `v0.2.0` tag (Milestone) to this plan (DEC-022).
+**Commits:** e975fd5
+
+## 2026-12-11 18:40 — Framework audit: owner answered the report's questions; fix plan half done [tags: audit]
+**Done:** The owner accepted the recommendations on all seven questions, adding that some things must stay configurable where that makes sense for a framework. A planning run designed and reviewed a fix for each of the 60 verified findings; the results stay in the private audit folder (`~/Documents/djast-audit/`). `proto/STATE.md` Next item 3 updated.
+**Open state:** Paused by the owner for usage limits. Not done: the cross-group check, the written plan, the owner's approval; no fix started. Resume steps: `~/Documents/djast-audit/HANDOFF.md`, update of 18:38. Branch `chore/log-pr-42-merge` is local, not pushed; its log wording awaits the owner's OK before a push.
+**Commits:** b0786eb
+
+## 2026-12-11 17:09 — Framework audit: high and medium findings verified; private report written [tags: audit]
+**Done:** Merged duplicate findings and verified every high and medium finding against current code, with the owner's rule that dev-friendly defaults are fine for a framework. The verified report and its open questions stay in the private audit folder outside this public repo (`~/Documents/djast-audit/`). The host rebooted mid-session, so the dev instance was regenerated and migrated once for the checkers.
+**Open state:** Owner's answers to the report's questions pending; no fix plan yet and no fix started. Low and info findings not verified. The dev instance `/tmp/djast-dev/MyProject` is running on port 8001. This log is on local branch `chore/log-pr-42-merge`, not pushed.
+**Commits:** none besides this log
+
+## 2026-12-11 14:31 — Framework audit: all 13 auditors done; interim report kept privately [tags: audit]
+**Done:** Ran the three remaining find waves and the coverage step of the framework audit; all 13 auditors finished. The raw results and an interim report stay in the private audit folder outside this public repo (`~/Documents/djast-audit/`), unverified. Removed the previous run's leftover Docker containers, volumes, networks and images and the old `myproject_*` dev volumes, then regenerated the dev instance with `make dev`. STATE Next updated: the owner plans to fix verified audit items before tagging `v0.2.0`.
+**Open state:** Duplicate merge and verification not run (owner's go-ahead). The dev instance `/tmp/djast-dev/MyProject` is still running on port 8001 for the audit. Two April volumes (`myproject_app_volume`, `myproject_postgres_data`) left in place: not this stack's. This log is on local branch `chore/log-pr-42-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
+
+## 2026-12-11 11:33 — PRs #41 and #42 merged; merged branches deleted [tags: workspace]
+**Done:** Owner merged #41 and #42 (`master` = 40d5ee5, `proto/VERSION` 2.1.0). Checked that each branch was contained in `master` and matched its remote tip, then deleted `chore/log-pr-40-merge` and `chore/proto-update-2.1.0` on GitHub and locally. Only `master` remains on GitHub. STATE updated.
+**Open state:** SSH push to GitHub from this machine still fails (see the 11:01 entry); fetch and push went over HTTPS as AGTGreg. This log is on local branch `chore/log-pr-42-merge`, not pushed.
+**Focus:** Owner request; not a milestone item.
+**Commits:** none besides this log
 
 ## 2026-12-11 11:01 — PRs #41 and #42 opened [tags: workspace]
 **Done:** Owner asked for the PRs. Pushed `chore/log-pr-40-merge` as #41 (the three log commits) and `chore/proto-update-2.1.0` as #42 (the ProtoFramework v2.1.0 update, built on #41). Pushed over HTTPS with gh's login as AGTGreg: SSH to GitHub stalled at the key exchange, and with a smaller key exchange the SSH agent refused to sign.

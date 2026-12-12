@@ -4,6 +4,22 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-023 — A real Dokploy deploy no longer gates v0.2.0 (2026-12-12)
+**Status:** standing
+**Decision:** Milestone Stage D's real Dokploy deploy is dropped. The Dokploy compose file (D1, 543a362) stays in the template as built and checked locally; `v0.2.0` is tagged without a real Dokploy deploy.
+**Why:** The owner decided it on 2026-12-12: Dokploy is not important for now, because it may later be replaced by the owner's own deploy scripts (parked in `proto/IDEAS.md`). The plan's deploy tasks keep their local checks on a scratch production stack. What would change our mind: a project that needs Dokploy before the replacement exists.
+**Alternatives considered:** Deploy on Dokploy now, or after the round-3 fixes (the plan's former assumption A3).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-022 — Every round-3 fix lands before the v0.2.0 tag (2026-12-12)
+**Status:** standing
+**Decision:** All fixes in [djast-fix-plan-round-3.md](docs/djast-fix-plan-round-3.md) ship in `v0.2.0`, in the plan's order; the tag waits for the last of them.
+**Why:** The owner decided it on 2026-12-12. One release then carries every schema and deploy change of the round, so projects update and re-run `makemigrations` once, and the real Dokploy deploy before the tag covers the plan's deploy changes. The cost is a later tag; the owner accepted it. What would change our mind: a fix that turns out much larger than designed.
+**Alternatives considered:** Tag earlier with part of the fixes and ship the rest in `v0.3.0`.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-021 — The verified-address rule for linking is a setting, on by default (2026-12-08)
 **Status:** standing
 **Decision:** Adds to DEC-018. `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL: bool = True` in `settings.py`, overridable from the environment like every setting. When false, `ensure_can_link` skips the check and an unverified user can link. The settings comment, `prod.env.example`, `docs/auth.md` and the production checklist in `docs/security.md` say what turning it off risks.
