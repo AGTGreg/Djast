@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 02:10 — Round-3 Task 1.13: production compose runs migrations first [tags: deploy]
+**Done:** `template/docker-compose.prod.yml` and `docker-compose.dokploy.yml.jinja`: a one-shot `migrate` service; app, worker and scheduler wait for it (`service_completed_successfully`); Dokploy header step 7 rewritten. `docs/production-deployment.md`: step 4, service row. DEC-028. Scratch prod stack (`djast-migrate`): before, `alembic_version` did not exist; after, `up` exit 0 with `alembic_version` at head; a raising migration makes `up` exit 1 with app, worker and scheduler stopped and the error in `logs migrate`; a plain `up -d` re-runs `migrate`. `config -q` passes on both files. Stage 1 is done.
+**Open state:** Branch `fix/prod-migrate-service` (stacked on `fix/nginx-upstream-resolve`) is local, not pushed. How Dokploy shows the exited `migrate` service is unverified (no real Dokploy deploy, DEC-023).
+**Commits:** 1e12ea6
+
 ## 2026-12-12 02:03 — Round-3 Task 1.12: nginx finds a recreated or scaled app [tags: deploy]
 **Done:** `template/nginx/nginx.conf` and `nginx.dokploy.conf.jinja`: `resolver 127.0.0.11 valid=10s` and an upstream with `zone app 64k` and `resolve`; both Dockerfiles `FROM nginx:1.30-alpine` (1.30.9). `docs/production-deployment.md`: image tag, Scaling. Scripted check: before, a second app container behind the same alias got 0 of 10 requests; after, 5 of 10. `nginx -t` passes on both confs offline. Scratch prod stack: an app recreated on a new IP answered `/health` through nginx in 4 s; `--scale app=3` gave each replica 10 of 30 requests.
 **Open state:** Branch `fix/nginx-upstream-resolve` (stacked on `fix/redis-timeouts`) is local, not pushed.
