@@ -1364,3 +1364,79 @@ async def test_google_authority(email, hd, expected):
         profile = await oauth._fetch_google_profile("token")
 
     assert profile["email_authoritative"] is expected
+
+
+# ---------------------------------------------------------------------------
+# Tests: ALLOW_SIGNUP=false also closes social signup
+# ---------------------------------------------------------------------------
+
+NEW_PROFILES = {
+    "google": {"sub": "g-new", "email": "new.person@gmail.com",
+               "email_verified": True, "name": "New"},
+    "github": {"id": 99001, "email": "new.person@example.com",
+               "name": "New", "login": "newperson"},
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["google", "github"])
+async def test_closed_signup_refuses_a_new_social_account(
+    oauth_client, db_session, monkeypatch, provider,
+):
+    client, _mode = oauth_client
+    monkeypatch.setattr(settings, "ALLOW_SIGNUP", False)
+    emails = [{"email": "new.person@example.com", "primary": True, "verified": True}]
+
+    state = await _store_oauth_state(provider, browser=client)
+    resp = await _do_oauth_callback(
+        client, provider, state, profile=NEW_PROFILES[provider], emails=emails,
+    )
+
+    _assert_refused(resp, "signup_disabled", provider=provider)
+    assert await User.objects(db_session).count() == 0
+
+
+@pytest.mark.asyncio
+async def test_closed_signup_still_signs_in_a_linked_identity(oauth_client, monkeypatch):
+    client, _mode = oauth_client
+    user_id = await _me_id(client, await _do_oauth_flow(client, "google"))
+    monkeypatch.setattr(settings, "ALLOW_SIGNUP", False)
+
+    token = await _do_oauth_flow(client, "google")
+
+    assert await _me_id(client, token) == user_id
+
+
+@pytest.mark.asyncio
+async def test_closed_signup_still_sends_an_account_holder_to_link(
+    oauth_client, db_session, monkeypatch,
+):
+    """The account holder hears to log in and link, not that signup is off."""
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "holder@gmail.com")
+    await _verify_email(db_session, user_id)
+    monkeypatch.setattr(settings, "ALLOW_SIGNUP", False)
+
+    state = await _store_oauth_state("google", browser=client)
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-holder", "email": "holder@gmail.com",
+        "email_verified": True, "name": "H",
+    })
+
+    _assert_refused(resp, "account_exists")
+
+
+@pytest.mark.asyncio
+async def test_closed_signup_still_lets_a_user_link(oauth_client, db_session, monkeypatch):
+    client, mode = oauth_client
+    user_id, token = await _linkable_user(client, mode, db_session)
+    monkeypatch.setattr(settings, "ALLOW_SIGNUP", False)
+
+    state = await _start_link(client, token)
+    resp = await _do_oauth_callback(client, "google", state, profile=LINK_PROFILE)
+
+    assert resp.headers["location"] == f"{settings.OAUTH_LINK_REDIRECT_URL}?provider=google"
+    account = await OAuthAccount.objects(db_session).get(
+        provider="google", provider_user_id="g-link",
+    )
+    assert account.user_id == user_id
