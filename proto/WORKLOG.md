@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 03:30 — Task 2.20: CSRF cookie uses Path=/ [tags: auth]
+**Done:** `djast/utils/csrf.py`: `set_csrf_cookie` and `delete_csrf_cookie` use `Path=/`, so `csrf_protect` works on endpoints outside `/auth`; docstring examples updated. `auth/tests/test_views.py`: one test (failed first with 403). `docs/conventions.md`: the CSRF paragraph describes the helpers and the path. Suite 538/533.
+**Open state:** Branch `fix/csrf-cookie-root-path`, local, stacked on 2.19.
+**Commits:** 79bfae4
+
 ## 2026-12-13 03:10 — Task 2.19: unexpected auth errors are logged [tags: auth, tasks]
 **Done:** `auth/views.py`: signup, login and token refresh log their generic 500s with a traceback; forgot-password logs an unsent reset email (user id only). `auth/utils/auth_backend.py`: `create_user` logs an unsent verification email. Conflict with an existing test (the refresh-reuse Redis failure is logged by type only): the reuse branch now raises a fixed-message `RuntimeError` from None, so no Redis text reaches the view's traceback. `djast/taskiq.py`: retry docstring matches 2.18's grace period. Tests: five new cases (failed first). Suite 537/532.
 **Open state:** Branch `fix/log-auth-failures`, local, stacked on 2.18.
