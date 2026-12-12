@@ -24,10 +24,22 @@ first `up`: it deletes that folder's dev database, whose volume keeps the old pa
 ```bash
 # Start the development server
 docker compose up --build
+```
+
+In a second terminal, create the database tables and an admin user:
+
+```bash
+# New project only, once: this also creates Djast's auth tables.
+# AUTH_USER_MODEL_TYPE in dev.env must be final first.
+docker compose exec app python manage.py makemigrations "initial"
+docker compose exec app python manage.py migrate
+docker compose exec app python manage.py createsuperuser
 
 # The API is available at http://localhost:8001/api/v1
 # Admin panel at http://localhost:8001/admin/
 ```
+
+A teammate on a clone runs only `migrate`: the migrations are committed.
 
 ## Documentation
 
@@ -129,10 +141,11 @@ ships with the template.
 
 ## Migrations
 
-`migrations/` and `alembic.ini` are tracked by this repository on purpose: a
-production deploy runs `manage.py migrate` and never `makemigrations`, so the
-migration history has to travel with the code. Do not add them to `.gitignore`
-or `.dockerignore`.
+The first `makemigrations` creates `migrations/` and `alembic.ini`; commit
+them. The production compose file runs `migrate` as a one-shot service before
+the app starts, and never `makemigrations`, so the migration history has to
+travel with the code: a deploy fails when `migrations/` is not committed. Do
+not add them to `.gitignore` or `.dockerignore`.
 
 ## Background tasks
 

@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 23:29 — Task 2.29: the quick start runs the first migrations [tags: docs]
+**Done:** `template/README.md.jinja`: Quick Start adds a second-terminal block (`makemigrations "initial"` once for a new project, `migrate`, `createsuperuser`) and a line for teammates on a clone (`migrate` only); Migrations section says what the first `makemigrations` creates and that a deploy fails without it committed. `README.md`: same block, no "ready to run", CLI block runs in the app container. Folder-reuse note above its `up` block in `README.md` and `docs/quickstart.md`. Checked in fresh scratch projects (both modes) and a clone: signup 201, admin login 200.
+**Open state:** Branch `docs/first-run-migrations`, local, stacked on 2.28.
+**Commits:** 0d54962
+
 ## 2026-12-12 23:22 — Task 2.28: DB_POOL_SIZE and DB_MAX_OVERFLOW size the connection pool [tags: core, deploy, docs]
 **Done:** `settings.py.jinja`: `POOL_SIZE` and `MAX_OVERFLOW` from `DB_POOL_SIZE`/`DB_MAX_OVERFLOW` (empty keeps 20 + 10; a non-number stops at import). `dev.env.example` 20 + 10, `prod.env.example` 10 + 10 with the 80-of-97 comment. Test `test_pool_settings_come_from_the_environment`. Docs: `production-deployment.md` "Database connections" (sizing rule, scaled example), security.md bullet and two table rows, models.md env block. Suite 549/544.
 **Open state:** Branch `fix/db-pool-env-settings`, local, stacked on 2.27.

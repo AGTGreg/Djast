@@ -9,15 +9,15 @@ Build a simple blog API with Posts and Authors in 10 minutes.
 Djast is a [Copier](https://copier.readthedocs.io/) template: you generate a
 project from it, you don't clone it.
 
+Reusing a folder name you ran before? Run `docker compose down -v` in it before the
+first `up`: it deletes that folder's dev database, whose volume keeps the old password.
+
 ```bash
 pip install copier
 copier copy --trust gh:AGTGreg/Djast blog   # asks for the project name
 cd blog
 docker compose up --build
 ```
-
-Reusing a folder name you ran before? Run `docker compose down -v` in it before the
-first `up`: it deletes that folder's dev database, whose volume keeps the old password.
 
 API is live at `http://localhost:8001/api/v1`. Docs at `/docs`: `dev.env` sets `API_DOCS_ENABLED=1`; without it the docs are off.
 
