@@ -1283,6 +1283,46 @@ async def test_csrf_protect_succeeds_with_correct_token(csrf_client):
 
 
 @pytest.mark.asyncio
+async def test_csrf_cookie_reaches_a_protected_endpoint_outside_auth():
+    """The cookie set under /auth reaches a protected endpoint elsewhere."""
+    from fastapi import Depends, FastAPI, Response
+    from djast.utils.csrf import (
+        csrf_protect, delete_csrf_cookie, set_csrf_cookie,
+    )
+
+    app = FastAPI()
+    prefix = settings.APP_PREFIX
+
+    @app.post(f"{prefix}/auth/issue")
+    async def _issue(response: Response):
+        set_csrf_cookie(response, "tok")
+        return {"ok": True}
+
+    @app.post(f"{prefix}/my-endpoint", dependencies=[Depends(csrf_protect)])
+    async def _protected():
+        return {"ok": True}
+
+    @app.post(f"{prefix}/auth/clear")
+    async def _clear(response: Response):
+        delete_csrf_cookie(response)
+        return {"ok": True}
+
+    headers = {settings.CSRF_HEADER_NAME: "tok"}
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="https://test"
+    ) as client:
+        issued = await client.post(f"{prefix}/auth/issue")
+        resp = await client.post(f"{prefix}/my-endpoint", headers=headers)
+        assert resp.status_code == 200, resp.text
+        assert "Path=/;" in issued.headers["set-cookie"]
+
+        await client.post(f"{prefix}/auth/clear")
+        resp = await client.post(f"{prefix}/my-endpoint", headers=headers)
+        assert resp.status_code == 403
+        assert resp.json()["detail"] == "CSRF token missing."
+
+
+@pytest.mark.asyncio
 async def test_endpoints_without_csrf_dependency_are_not_checked(auth_client):
     """Endpoints without csrf_protect dependency should not require CSRF tokens."""
     client, mode, _db_session = auth_client

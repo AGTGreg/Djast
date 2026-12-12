@@ -12,7 +12,7 @@ explicitly declare ``csrf_protect`` as a FastAPI dependency::
 This is the correct pattern for an API framework that authenticates via
 Bearer tokens (which are immune to CSRF).  CSRF protection is only
 meaningful for endpoints that rely on cookie-based authentication
-(e.g., the refresh-token endpoint).
+(e.g., an endpoint your app adds that reads a cookie).
 
 Utility helpers (``generate_csrf_token``, ``set_csrf_cookie``,
 ``delete_csrf_cookie``) remain available for endpoints that issue or
@@ -38,7 +38,7 @@ def set_csrf_cookie(response: Response, token: str) -> None:
         httponly=False,
         secure=settings.DEBUG is False,
         samesite="lax",
-        path=f"{settings.APP_PREFIX}/auth",
+        path="/",
     )
 
 
@@ -46,7 +46,7 @@ def delete_csrf_cookie(response: Response) -> None:
     """Delete the CSRF cookie."""
     response.delete_cookie(
         key=settings.CSRF_COOKIE_NAME,
-        path=f"{settings.APP_PREFIX}/auth",
+        path="/",
     )
 
 
@@ -55,8 +55,8 @@ async def csrf_protect(request: Request) -> None:
 
     Use as a per-endpoint dependency on routes that authenticate via cookies::
 
-        @router.post("/refresh", dependencies=[Depends(csrf_protect)])
-        async def refresh_token(...):
+        @router.post("/my-endpoint", dependencies=[Depends(csrf_protect)])
+        async def my_endpoint(...):
             ...
 
     Validates that the ``X-CSRF-Token`` header matches the ``csrf_token``
