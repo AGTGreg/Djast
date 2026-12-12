@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 00:00 — Stage-2 whole-stack review and fix pass [tags: audit, admin, docs]
+**Done:** Fresh Opus review over 8816f29..55cf3b0: no Critical, 1 Important, 8 Minor. Fixed on `fix/stage-2-review`: admin `field_options` listing `(str, Enum)` members now sends their values (`registry.py`, new test), `docs/admin.md` line; `docs/conventions.md` SPA rule matches Task 2.31 (re-graded to Important). Checked every pinned package has a Linux arm64 or pure-Python wheel. Suite 550/545. Deferred minors and rulings are in the ledger, for the owner.
+**Open state:** Branch `fix/stage-2-review`, local, stacked on 2.31. Nothing pushed. Owner to decide how the stacked PRs land.
+**Commits:** 07609cd
+
 ## 2026-12-12 23:37 — Task 2.31: SPA guide builds into a committed build_output/ [tags: docs, deploy]
 **Done:** `docs/building_an_spa.md`: Vite `outDir: 'build_output'`, commit it and check with `git check-ignore`; hooks use `build_output` and the main one warns when it is missing; §6 nginx example replaced by one paragraph; Reference updated. `template/app/.dockerignore`: `**/node_modules/`, `**/.vite/`; migrations comment says `migrate` exits 1. Scratch project: `build_output` tracked; build context drops both folders (old file kept them) and keeps both bundles. Own instance: hook warns without a bundle; `/myapp/` and a client route serve its `index.html`. Suite 549/544.
 **Open state:** Branch `docs/spa-build-output`, local, stacked on 2.30. Stage 2 (Tasks 2.1-2.31) implemented; whole-stack review pending.
