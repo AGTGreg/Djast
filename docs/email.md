@@ -92,6 +92,8 @@ await send_email(
 )
 ```
 
+`send_email` returns `True` or raises. Sent directly, a failed send raises the backend's error in your code: catch it there if the request should still succeed. With `EMAIL_USE_TASKIQ=True`, the error is raised in the worker and the task retries.
+
 ---
 
 ## Template Emails
@@ -139,7 +141,7 @@ message = EmailMessage(
 )
 
 backend = get_email_backend()
-success = await backend.send_message(message)
+await backend.send_message(message)  # True, or raises on failure
 ```
 
 ---
@@ -173,4 +175,6 @@ Then set `EMAIL_BACKEND` to the dotted path of your class:
 EMAIL_BACKEND=myapp.utils.email_backend.MyBackend
 ```
 
-The `send_messages` method has a default implementation that loops over messages and calls `send_message`. Override it if your backend supports batch sending.
+`send_message` returns `True` or raises on failure, never `False`: a queued send retries only when the task raises, so a backend that returns `False` loses the email silently.
+
+The `send_messages` method has a default implementation that calls `send_message` for each message, stops at the first failure and raises it. Override it if your backend supports batch sending.

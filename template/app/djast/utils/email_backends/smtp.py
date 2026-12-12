@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import smtplib
 from io import BytesIO
 from typing import Any
 
@@ -68,11 +67,11 @@ class SMTPEmailBackend(BaseEmailBackend):
         )
 
     async def send_message(self, message: EmailMessage) -> bool:
-        """Send a single email via SMTP.  Return ``True`` on success."""
+        """Send a single email via SMTP.  Return ``True``; raise on failure."""
         try:
             schema = self._build_schema(message)
             await self._mailer.send_message(schema)
-            return True
-        except (smtplib.SMTPException, ConnectionError, TimeoutError, OSError):
+        except Exception:
             logger.exception("Failed to send email to %s", message.to)
-            return False
+            raise
+        return True

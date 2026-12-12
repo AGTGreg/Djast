@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-034 — Email backends return `True` or raise, never `False` (2026-12-13)
+**Status:** standing
+**Decision:** `BaseEmailBackend.send_message` returns `True` or raises on failure. The SMTP backend logs every failure with its traceback and raises it; the send task no longer wraps the call; the default `send_messages` stops at the first failure and raises it. Custom backends in generated projects must raise on failure.
+**Why:** A backend that returned `False` on a dropped connection or a timeout made a queued email look sent: taskiq retries only when the task raises, so the email was lost without a retry. Sent directly, the caller got a `False` that is easy to ignore. Raising lets the retry middleware act and makes a direct-send failure visible. Accepted costs: a server that accepts the message and then drops the connection on `QUIT` can produce up to `TASKIQ_RETRY_MAX_ATTEMPTS` copies, and a permanent 5xx still retries.
+**Alternatives considered:** Keep `False` and have the task raise on it (two contracts to explain, and direct sends still fail silently); retry only some error types (guesswork about which SMTP errors are transient).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-033 — `makemigrations` refuses a partial model set; models packages take the app prefix (2026-12-12)
 **Status:** standing
 **Decision:** `import_app_models()` imports `<app>.models` for every app that has `models.py` or a `models/` package, and raises `ImportError("Cannot import <app>.models: ...")` if one fails. `makemigrations` calls it before anything else, the shell uses it, and the `migrations/env.py` template calls it, so `migrate` stops too in projects created from now on. A class in `<app>/models/<file>.py` gets the table `<app>_<model>`.
