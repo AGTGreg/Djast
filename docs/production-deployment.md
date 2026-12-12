@@ -210,6 +210,8 @@ Handles SSL termination, static file serving, reverse proxying, and security hea
 - `/static/` served directly from the shared volume with 30-day cache and `immutable` header
 - `/media/` served directly with 7-day cache
 - Files never touch the Python app — Nginx serves them from disk
+- Both carry the site's security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS)
+- `/media/` also sends `Content-Security-Policy: sandbox`: a file opened from it runs no scripts and gets an opaque origin ([Uploads](#uploads))
 
 **Proxying:**
 - WebSocket support via `Upgrade` header detection
@@ -241,6 +243,14 @@ map $uri $site_auth {
 auth_basic           $site_auth;
 auth_basic_user_file /etc/nginx/.htpasswd;
 ```
+
+#### Uploads
+
+Treat every uploaded file as untrusted.
+
+- Store uploads under `/vol/app/media/` with a name the app chooses and an extension from an allowlist; never reuse the uploader's file name.
+- Serve them only through nginx's `/media/` location, which adds the sandbox header. Never mount them in the app in production.
+- The sandbox can stop a browser from showing a PDF inline. A type that must display inline gets its own nginx location without the sandbox, and only for files the app generated itself.
 
 ### PostgreSQL
 
