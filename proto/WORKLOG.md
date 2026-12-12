@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 04:40 — Task 2.24: production lists the email link URLs and warns on localhost [tags: core, deploy, docs]
+**Done:** `djast/settings.py.jinja`: with `DEBUG` off, a startup WARNING per link URL (and OAuth redirect URLs when a provider is on) whose host is localhost, 127.0.0.1 or `yourdomain.com`. `prod.env.example.jinja`: the two URLs get their own "required once the app sends email" section. `djast/tests/test_settings_guards.py`: four tests (three failed first). Docs: security checklist, `production-deployment.md` step 1 and reference table, `auth.md`. Rendered and compiled in a scratch project. Suite 546/541.
+**Open state:** Branch `fix/prod-email-link-urls`, local, stacked on 2.23.
+**Commits:** 8a03f04
+
 ## 2026-12-13 04:10 — Task 2.23: a login no longer voids an email verification link [tags: auth]
 **Done:** `auth/utils/tokens.py`: `_make_hash_value` adds the login timestamp to reset tokens only; verification tokens keep password, `is_active`, address and verified flag. Tests: two in `test_tokens.py` (one guard) and one end-to-end in `test_verification.py` (failed first with 400). `docs/auth.md`: signed state and "a login does not invalidate a verification link". Suite 542/537.
 **Open state:** Branch `fix/verification-link-survives-login`, local, stacked on 2.22.
