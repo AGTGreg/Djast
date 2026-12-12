@@ -261,3 +261,21 @@ def test_email_is_lowercased_on_every_assignment():
     user.email = "MIXED@Case.org"            # how the admin's update sets it
     assert user.email == "mixed@case.org"
     assert EmailAddress(email="Jane@X.com", user_id=1).email == "jane@x.com"
+
+
+def test_auth_table_indexes_match_their_queries():
+    from auth.models import OAuthAccount, RefreshToken
+
+    def indexed(model):
+        return {
+            tuple(c.name for c in ix.columns) for ix in model.__table__.indexes
+        }
+
+    refresh = indexed(RefreshToken)
+    assert ("user_id",) in refresh
+    for unused in ("issued_at", "used_at", "revoked_at", "replaced_by_key"):
+        assert (unused,) not in refresh
+    assert ("key",) in refresh
+    assert ("expires_at",) in refresh
+    assert ("primary",) not in indexed(EmailAddress)
+    assert ("provider",) not in indexed(OAuthAccount)
