@@ -2,10 +2,7 @@
 Comprehensive tests for djast.db.models.Manager class.
 
 This module tests the Django-style async Manager exposed on Base.objects.
-All tests use an in-memory SQLite database for isolation and speed.
-
-Run tests with:
-    pytest djast/tests/model_manager.py -v
+The tests use the suite's test database, so they follow TEST_DATABASE_URL.
 """
 from __future__ import annotations
 
@@ -13,11 +10,10 @@ import pytest
 import pytest_asyncio
 from typing import Optional
 
-from sqlalchemy import String
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy import String, event
 from sqlalchemy.orm import Mapped, mapped_column
 
-from djast.db.models import Manager, Model, Base
+from djast.db.models import Manager, Model
 
 
 # -----------------------------------------------------------------------------
@@ -39,29 +35,23 @@ class SampleUser(Model):
 # -----------------------------------------------------------------------------
 
 @pytest_asyncio.fixture
-async def engine():
-    """Create an in-memory SQLite engine for testing."""
-    engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:",
-        echo=False,
-        future=True,
-    )
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    yield engine
-    await engine.dispose()
+async def session(schema, db_session):
+    """The suite's test session, rolled back after each test."""
+    yield db_session
+    await db_session.rollback()
 
 
-@pytest_asyncio.fixture
-async def session(engine):
-    """Create an async session for testing."""
-    async_session_factory = async_sessionmaker(
-        engine,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
-    async with async_session_factory() as session:
-        yield session
+def _miss_first_get(monkeypatch) -> list[dict]:
+    """Make Manager.get miss once, as if another transaction had just inserted the row."""
+    real_get = Manager.get
+    calls: list[dict] = []
+
+    async def get(self, **kwargs):
+        calls.append(kwargs)
+        return None if len(calls) == 1 else await real_get(self, **kwargs)
+
+    monkeypatch.setattr(Manager, "get", get)
+    return calls
 
 
 @pytest_asyncio.fixture
@@ -272,6 +262,26 @@ class TestManagerQueryOperations:
 
         assert user is not None
         assert user.name == "Alice"
+
+    @pytest.mark.asyncio
+    async def test_get_fetches_one_row_when_several_match(self, populated_session):
+        """get() asks the database for one row, even when several match."""
+        statements: list[str] = []
+
+        def record(conn, cursor, statement, parameters, context, executemany):
+            statements.append(statement)
+
+        engine = populated_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            user = await SampleUser.objects(populated_session).get(is_active=True)
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+        assert user.name in {"Alice", "Bob"}
+        queries = [st for st in statements if "sample_user" in st]
+        assert len(queries) == 1
+        assert "LIMIT" in queries[0].upper()
 
     @pytest.mark.asyncio
     async def test_filter_returns_matching_rows(self, populated_session):
@@ -636,7 +646,41 @@ class TestManagerEdgeCases:
             await manager.create(name="Test", email="test@example.com")
 
     @pytest.mark.asyncio
-    async def test_concurrent_get_or_create_scenario(self, manager):
+    async def test_get_or_create_returns_the_existing_row_after_a_unique_conflict(
+        self, manager, monkeypatch,
+    ):
+        await manager.create(name="Prior", email="prior@example.com")
+        winner = await manager.create(name="Winner", email="race@example.com")
+        calls = _miss_first_get(monkeypatch)
+
+        user, created = await manager.get_or_create(
+            email="race@example.com", defaults={"name": "Loser"}
+        )
+
+        assert created is False
+        assert (user.id, user.name) == (winner.id, "Winner")
+        assert len(calls) == 2
+        assert await manager.exists(email="prior@example.com")
+
+    @pytest.mark.asyncio
+    async def test_update_or_create_updates_the_existing_row_after_a_unique_conflict(
+        self, manager, monkeypatch,
+    ):
+        await manager.create(name="Prior", email="prior@example.com")
+        winner = await manager.create(name="Winner", email="race@example.com")
+        calls = _miss_first_get(monkeypatch)
+
+        user, created = await manager.update_or_create(
+            email="race@example.com", defaults={"name": "Loser"}
+        )
+
+        assert created is False
+        assert (user.id, user.name) == (winner.id, "Loser")
+        assert len(calls) == 2
+        assert await manager.exists(email="prior@example.com")
+
+    @pytest.mark.asyncio
+    async def test_get_or_create_twice_returns_the_first_row(self, manager):
         """Test get_or_create idempotency (basic scenario)."""
         # Create the same user twice using get_or_create
         user1, created1 = await manager.get_or_create(

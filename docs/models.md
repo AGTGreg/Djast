@@ -87,7 +87,8 @@ async def authors_summary(session: AsyncSession = Depends(get_async_session)):
     # Get all rows
     authors = await Author.objects(session).all()
 
-    # Get a single row by any field(s) — returns None if not found
+    # Get the row matching a unique field (or fields): None if not found.
+    # If several match you get one of them; use filter() for those.
     author = await Author.objects(session).get(id=1)
     author = await Author.objects(session).get(email="jane@example.com")
 
@@ -132,7 +133,9 @@ async def import_authors(session: AsyncSession = Depends(get_async_session)):
         defaults={"name": "Jane"}
     )
 
-    # Update or create — updates if exists, creates if not
+    # Update or create — updates if exists, creates if not.
+    # Look up by fields that identify one row. With several matches,
+    # update_or_create updates one of them.
     author, created = await Author.objects(session).update_or_create(
         email="jane@example.com",
         defaults={"name": "Jane Doe"}
