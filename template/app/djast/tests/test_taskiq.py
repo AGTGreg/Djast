@@ -2,6 +2,7 @@ import asyncio
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import aiosmtplib
 import pytest
 
 from djast.settings import settings
@@ -213,6 +214,20 @@ class TestSendEmailTask:
         assert msg.cc == []
         assert msg.bcc == []
         assert msg.reply_to == []
+
+    @pytest.mark.asyncio
+    async def test_backend_error_propagates(self):
+        """The retry middleware sees a backend failure."""
+        mock_backend = MagicMock(spec=BaseEmailBackend)
+        mock_backend.send_message = AsyncMock(
+            side_effect=aiosmtplib.SMTPServerDisconnected("Connection lost")
+        )
+
+        with patch("djast.tasks.get_email_backend", return_value=mock_backend):
+            from djast.tasks import send_email_task
+
+            with pytest.raises(aiosmtplib.SMTPServerDisconnected):
+                await send_email_task(subject="T", to=["u@example.com"])
 
 
 # ---------------------------------------------------------------------------

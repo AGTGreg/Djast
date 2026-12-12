@@ -3,8 +3,10 @@ import os
 import tempfile
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import aiosmtplib
 import pytest
 import pytest_asyncio
+from fastapi_mail.errors import ConnectionErrors
 
 from djast.settings import settings
 from djast.utils.email import (
@@ -379,7 +381,16 @@ class TestSMTPEmailBackendConfig:
             mock_fastmail.send_message.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_send_message_returns_false_on_error(self):
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            aiosmtplib.SMTPServerDisconnected("Connection lost"),
+            aiosmtplib.SMTPTimeoutError("Timed out"),
+            ConnectionErrors("bad login"),
+        ],
+        ids=["disconnected", "timeout", "connection-errors"],
+    )
+    async def test_send_message_raises_on_error(self, exc, caplog):
         mock_settings = MagicMock()
         mock_settings.EMAIL_HOST = "smtp.example.com"
         mock_settings.EMAIL_PORT = 587
@@ -390,7 +401,7 @@ class TestSMTPEmailBackendConfig:
         mock_settings.DEFAULT_FROM_EMAIL = "noreply@example.com"
 
         mock_fastmail = MagicMock()
-        mock_fastmail.send_message = AsyncMock(side_effect=ConnectionError("SMTP down"))
+        mock_fastmail.send_message = AsyncMock(side_effect=exc)
 
         with patch(
             "djast.utils.email_backends.smtp.ConnectionConfig"
@@ -406,5 +417,11 @@ class TestSMTPEmailBackendConfig:
                 body="Hello",
                 from_email="sender@example.com",
             )
-            result = await backend.send_message(msg)
-            assert result is False
+            with pytest.raises(type(exc)):
+                await backend.send_message(msg)
+
+        assert any(
+            r.name == "djast.utils.email_backends.smtp"
+            and "Failed to send email to" in r.getMessage()
+            for r in caplog.records
+        )

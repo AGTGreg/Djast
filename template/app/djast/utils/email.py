@@ -36,6 +36,9 @@ class BaseEmailBackend(ABC):
     Subclass this and implement ``send_message`` / ``send_messages`` to create
     a custom email backend.  Set ``settings.EMAIL_BACKEND`` to the dotted
     import path of your subclass to activate it.
+
+    ``send_message`` returns ``True`` or raises on failure, never ``False``:
+    a queued send retries only when the task raises.
     """
 
     def __init__(self, settings: Any) -> None:
@@ -43,10 +46,13 @@ class BaseEmailBackend(ABC):
 
     @abstractmethod
     async def send_message(self, message: EmailMessage) -> bool:
-        """Send a single email.  Return ``True`` on success."""
+        """Send a single email.  Return ``True``; raise on failure."""
 
     async def send_messages(self, messages: list[EmailMessage]) -> int:
-        """Send multiple emails.  Return the number of successful sends."""
+        """Send each email in turn and return the number sent.
+
+        Stops at the first failure and raises it.
+        """
         sent = 0
         for message in messages:
             if await self.send_message(message):
@@ -164,6 +170,9 @@ async def send_email(
     task.  Emails with attachments are **not supported** through Taskiq — a
     ``ValueError`` is raised if attachments are provided while the setting is
     enabled.
+
+    Returns ``True``.  Sent directly, a backend failure raises here; through
+    Taskiq it raises in the worker and the task retries.
     """
     # Taskiq path: dispatch to task queue (non-console backends only)
     if settings.EMAIL_USE_TASKIQ and not _is_console_backend():

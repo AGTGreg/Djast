@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 01:10 — Task 2.15: email backends return True or raise [tags: core, tasks]
+**Done:** `djast/utils/email_backends/smtp.py` logs and re-raises every send failure instead of returning `False`; `djast/tasks.py` drops its duplicate try/except (and the unused logger); `djast/utils/email.py` docstrings and `docs/email.md` state the contract. Tests: three parametrized cases in `test_email.py` (failed first) and a guard in `test_taskiq.py`. DEC-034. Suite 528/523.
+**Open state:** Branch `fix/smtp-raise-on-failure`, local, stacked on 2.14. Release note: code checking `if not await send_email(...)` must catch exceptions; custom backends must raise.
+**Commits:** 6955a23
+
 ## 2026-12-13 00:55 — Task 2.14: console email backend prints the whole HTML body [tags: core]
 **Done:** `djast/utils/email_backends/console.py`: the 500-character cut and its "(truncated)" line are gone; the whole HTML body follows the size line. `djast/tests/test_email.py`: one test (failed first). `docs/email.md`: the Console row says development only, links and tokens printed. Suite 525/520.
 **Open state:** Branch `fix/console-email-full-body`, local, stacked on 2.13.
