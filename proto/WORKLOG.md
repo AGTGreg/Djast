@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 20:04 — Stage 2 full tasks written (2.1-2.31) [tags: workspace, audit]
+**Done:** `proto/docs/djast-fix-plan-round-3.md`: full tasks for 2.1-2.31 under the stage-2 table, Review Focus lines 6-10 and the v0.2.0 release notes; the Architecture line records stage 1 merged. Each task names the functions and sections it changes on `master` 8816f29. Two review minors fold into Tasks 2.29 and 2.31 (`proto/IDEAS.md` entry updated).
+**Open state:** Branch `chore/log-pr-56-merge` is local, not pushed; it is the base of the stage-2 stack. Before the stage-2 PRs are opened, the owner picks how stacked PRs land on `master`.
+**Commits:** 4156ae2
+
 ## 2026-12-12 19:50 — Stage 1 merged to master (#43-#56); branches deleted [tags: workspace]
 **Done:** #43 merged into `master` (74e2dd2). #44-#55 each merged into the branch below, not `master`: no branch was deleted between merges, so no PR moved its base. #56 brought `fix/prod-migrate-service` into `master` (8816f29). Each leftover merge commit changes no file, and both its parents are in `master`. All 13 stage-1 branches deleted on GitHub and locally.
 **Open state:** Stage 2's full tasks are not written yet.
