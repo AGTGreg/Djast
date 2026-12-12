@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-035 — `authenticate_user` commits its user lookup before the password hash (2026-12-13)
+**Status:** standing
+**Decision:** `authenticate_user` calls `session.commit()` right after it looks up the user, before any password hash runs. The `last_login` update and the refresh-token insert run in a second transaction, which the request commits or rolls back as before. It is the second framework function that commits mid-request, beside `refresh_access_token` (DEC-012); endpoints still never commit (DEC-010).
+**Why:** Without the commit the request holds its pooled database connection, inside an open transaction, for the whole password hash. Committing first returns the connection to the pool while the hash runs. `expire_on_commit=False` on Djast's session factory keeps the loaded user usable after the commit.
+**Alternatives considered:** Hash outside any session by restructuring the login views (larger change, every caller of `authenticate_user` must follow); a separate short-lived session for the lookup (two sessions per login, and the later writes need the user in the request's session).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-034 — Email backends return `True` or raise, never `False` (2026-12-13)
 **Status:** standing
 **Decision:** `BaseEmailBackend.send_message` returns `True` or raises on failure. The SMTP backend logs every failure with its traceback and raises it; the send task no longer wraps the call; the default `send_messages` stops at the first failure and raises it. Custom backends in generated projects must raise on failure.

@@ -555,6 +555,10 @@ async def authenticate_user(
 ) -> Tuple[str, str, "User"]:
     """ Authenticates a user and creates access and refresh tokens.
 
+    Commits the session after looking up the user. Call it with a session
+    built with ``expire_on_commit=False`` and with nothing pending that you
+    may want rolled back.
+
     Args:
         session (AsyncSession): Database session for querying.
         username (str): Username or Email of the user (depends on User.USERNAME_FIELD).
@@ -582,6 +586,9 @@ async def authenticate_user(
     await cleanup_expired_refresh_tokens(session)
 
     user = await User.objects(session).get(**{User.USERNAME_FIELD: username})
+    # Return the pooled connection while the hash runs; expire_on_commit=False
+    # keeps `user` loaded.
+    await session.commit()
 
     if not user:
         # Prevent timing attacks and user enumeration
