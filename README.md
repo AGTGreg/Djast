@@ -42,15 +42,25 @@ You'll be prompted for:
 | `author_name` | Author name | — |
 | `auth_user_model` | `django` (username) or `email` (email-based auth) | `django` |
 
-Copier generates the project in `my-project/`, with a unique `SECRET_KEY` and `DB_PASSWORD` in `dev.env`, ready to run:
+Copier generates the project in `my-project/`, with a unique `SECRET_KEY` and `DB_PASSWORD` in `dev.env`.
+
+Reusing a folder name you ran before? Run `docker compose down -v` in it before the
+first `up`: it deletes that folder's dev database, whose volume keeps the old password.
 
 ```bash
 cd my-project
 docker compose up --build
 ```
 
-Reusing a folder name you ran before? Run `docker compose down -v` in it before the
-first `up`: it deletes that folder's dev database, whose volume keeps the old password.
+In a second terminal, create the database tables and an admin user:
+
+```bash
+# New project only, once: this also creates Djast's auth tables.
+# AUTH_USER_MODEL_TYPE in dev.env must be final first.
+docker compose exec app python manage.py makemigrations "initial"
+docker compose exec app python manage.py migrate
+docker compose exec app python manage.py createsuperuser
+```
 
 ### Update a project
 
@@ -88,14 +98,14 @@ app/
 
 ## CLI
 
-All commands run from the `app/` directory:
+All commands run inside the app container:
 
 ```bash
-python manage.py startapp <name>       # Scaffold a new app
-python manage.py makemigrations [msg]  # Generate a migration (detects renames, warns on drops)
-python manage.py migrate               # Apply migrations
-python manage.py shell                 # IPython shell with models, session, and settings loaded
-python manage.py createsuperuser       # Create an admin user
+docker compose exec app python manage.py startapp <name>       # Scaffold a new app
+docker compose exec app python manage.py makemigrations [msg]  # Generate a migration (detects renames, warns on drops)
+docker compose exec app python manage.py migrate               # Apply migrations
+docker compose exec app python manage.py shell                 # IPython shell with models, session, and settings loaded
+docker compose exec app python manage.py createsuperuser       # Create an admin user
 ```
 
 ## Models
