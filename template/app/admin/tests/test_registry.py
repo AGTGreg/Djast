@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 import pytest_asyncio
 from datetime import datetime
 from typing import Optional
@@ -675,3 +676,66 @@ def test_explicit_field_options_win_over_enum_members(fresh_registry):
     field = next(f for f in entry.fields if f.name == "colour")
     assert field.type == "select"
     assert field.options == ["red"]
+
+
+class Priority(enum.IntEnum):
+    LOW = 1
+    HIGH = 2
+
+
+class Level(enum.Enum):
+    LOW = 1
+    HIGH = 2
+
+
+class _TestIntEnumItem(Model):
+    __tablename__ = "test_int_enum_item"
+
+    priority: Mapped[Priority] = mapped_column(
+        SAEnum(Priority, native_enum=False, length=8), default=Priority.LOW
+    )
+    level: Mapped[Level] = mapped_column(SAEnum(Level, native_enum=False, length=8))
+    level_opt: Mapped[Optional[Level]] = mapped_column(
+        SAEnum(Level, native_enum=False, length=8), nullable=True
+    )
+    rank: Mapped[int]
+
+
+class _IntEnumAdmin(ModelAdmin):
+    app_name = "TestApp"
+    field_options = {"rank": [1, 2]}
+
+
+def _int_enum_entry(registry, admin_class=_IntEnumAdmin):
+    registry.register(_TestIntEnumItem, admin_class=admin_class, app_name="TestApp")
+    return registry.get_model_entry("TestApp", "_TestIntEnumItem")
+
+
+def test_int_enum_options_are_text_so_the_schema_validates(fresh_registry):
+    from admin.registry import AdminSite
+    from admin.schemas import SchemaResponse
+
+    entry = _int_enum_entry(fresh_registry)
+    options = {f.name: f.options for f in entry.fields}
+    assert options["priority"] == ["1", "2"]
+    assert options["level"] == ["1", "2"]
+    assert options["rank"] == ["1", "2"]
+    SchemaResponse.model_validate(fresh_registry.get_schema())
+
+    class _ExcludeOptional(_IntEnumAdmin):
+        exclude_fields = {"level_opt"}
+
+    _int_enum_entry(AdminSite(), _ExcludeOptional)
+
+
+def test_an_enum_with_int_values_saves_the_option_text(fresh_registry):
+    entry = _int_enum_entry(fresh_registry)
+    payload = {"priority": "2", "level": "2", "level_opt": None, "rank": 1}
+    for schema in (entry.write_schema, entry.update_schema):
+        saved = schema.model_validate(payload)
+        assert (saved.priority, saved.level, saved.level_opt) == (
+            Priority.HIGH, Level.HIGH, None
+        )
+        assert schema.model_validate({**payload, "level_opt": "1"}).level_opt is Level.LOW
+        with pytest.raises(ValidationError):
+            schema.model_validate({**payload, "level": "3"})

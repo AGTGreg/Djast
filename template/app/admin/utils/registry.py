@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, Field, JsonValue, create_model
+from pydantic import AfterValidator, Field, JsonValue, create_model, field_validator
 from pydantic_core import PydanticCustomError
 from sqlalchemy import inspect as sa_inspect
 
@@ -92,17 +92,23 @@ def _resolve_admin_type(col: ColumnMeta, admin_config: ModelAdmin) -> str:
     if col.is_json:
         return "json"
 
-    if isinstance(col.python_type, type) and issubclass(col.python_type, enum.Enum):
+    if _enum_class(col):
         return "select"
 
     return _PYTHON_TYPE_MAP.get(col.python_type, "string")
 
 
-def _enum_options(col: ColumnMeta) -> list[str] | None:
-    """Choices for an Enum column, or None when the column is not an Enum."""
+def _enum_class(col: ColumnMeta) -> type[enum.Enum] | None:
+    """The column's Enum class, or None when the column is not an Enum."""
     if isinstance(col.python_type, type) and issubclass(col.python_type, enum.Enum):
-        return [member.value for member in col.python_type]
+        return col.python_type
     return None
+
+
+def _enum_options(col: ColumnMeta) -> list | None:
+    """Choices for an Enum column, or None when the column is not an Enum."""
+    enum_cls = _enum_class(col)
+    return [member.value for member in enum_cls] if enum_cls else None
 
 
 def _reject_json_null(value: Any) -> Any:
@@ -150,6 +156,10 @@ def _introspect_fields(
     fields: list[FieldMeta] = []
 
     for col in model_class.columns_meta(exclude):
+        options = (
+            (admin_config.field_options or {}).get(col.name)
+            or _enum_options(col)
+        )
         editable = not (
             col.primary_key
             # The database fills it: a server default with no plain default=.
@@ -166,10 +176,8 @@ def _introspect_fields(
             editable=editable,
             required=not col.primary_key and not col.nullable,
             default=col.default_value,
-            options=(
-                (admin_config.field_options or {}).get(col.name)
-                or _enum_options(col)
-            ),
+            # Sent as text: the form's select values are strings.
+            options=[str(o) for o in options] if options else None,
         ))
 
     return fields
@@ -304,6 +312,31 @@ class AdminSite:
                 f"{model_class.__name__}AdminSchema",
                 __base__=base_schema,
                 **optional,
+            )
+        # Enum options arrive as text ("2"); map them back to the member
+        # whose value has that text. Built from schema_exclude: a validator
+        # naming a field the schema lacks fails at startup.
+        enums = {
+            col.name: enum_cls
+            for col in model_class.columns_meta(schema_exclude)
+            if (enum_cls := _enum_class(col))
+        }
+        if enums:
+            def member_from_text(cls, v, info):
+                if isinstance(v, str):
+                    for member in enums[info.field_name]:
+                        if str(member.value) == v:
+                            return member
+                return v
+
+            base_schema = create_model(
+                f"{model_class.__name__}AdminSchema",
+                __base__=base_schema,
+                __validators__={
+                    "_enum_from_form": field_validator(*enums, mode="before")(
+                        member_from_text
+                    ),
+                },
             )
         blank_defaults = {
             col.name: (None,) if col.is_json else (None, "")
