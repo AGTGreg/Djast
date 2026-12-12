@@ -140,7 +140,8 @@ async def import_authors(session: AsyncSession = Depends(get_async_session)):
     authors = [Author(name=f"Author {i}", email=f"a{i}@example.com") for i in range(10)]
     await Author.objects(session).bulk_create(authors, refresh=True)
 
-    # Delete all matching rows — returns the count of deleted rows
+    # Delete all matching rows in one SQL DELETE — returns the count of deleted rows.
+    # No delete listeners or ORM cascades run; delete records one by one for those.
     deleted = await Post.objects(session).delete_all(author_id=1)
 
     # No commit() here: get_async_session commits when the endpoint returns,

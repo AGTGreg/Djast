@@ -5,7 +5,7 @@ import math
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete as sa_delete, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from admin.utils.registry import ModelAdminEntry
@@ -223,7 +223,11 @@ async def bulk_delete_records(
     entry: ModelAdminEntry,
     ids: list[int | str],
 ) -> int:
-    """Delete multiple records by primary key. Returns count deleted."""
+    """Delete multiple records by primary key. Returns count deleted.
+
+    Each record goes through ``session.delete``, like a single delete, so
+    delete listeners and ORM cascades run. One refusal stops the batch.
+    """
     if not ids:
         return 0
     model = entry.model_class
@@ -231,10 +235,16 @@ async def bulk_delete_records(
     cast_ids = [v for i in ids if (v := _cast_pk(pk_col, i)) is not None]
     if not cast_ids:
         return 0
-    stmt = sa_delete(model).where(pk_col.in_(cast_ids))
-    result = await session.execute(stmt)
+    records = (
+        await session.scalars(
+            select(model).where(pk_col.in_(cast_ids)).order_by(pk_col)
+        )
+    ).all()
+    with session.no_autoflush:
+        for record in records:
+            await session.delete(record)
     await session.flush()
-    return result.rowcount
+    return len(records)
 
 
 # ---------------------------------------------------------------------------
