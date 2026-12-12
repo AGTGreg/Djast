@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 20:35 — Task 2.3: admin bulk delete through the session [tags: admin]
+**Done:** `admin/utils/crud.py` `bulk_delete_records`: loads the records and deletes each with `session.delete`, so delete listeners and ORM cascades run; one refusal stops the batch. New `admin/tests/test_bulk_delete.py` (3 tests, failed first on SQLite and Postgres). `docs/admin.md` bulk-delete row; `docs/models.md` `delete_all` comment. Suite 439/434.
+**Open state:** Branch `fix/admin-bulk-delete-through-session`, local, stacked on 2.2.
+**Commits:** f5d103a
+
 ## 2026-12-12 20:15 — Task 2.2: admin Enum options as text [tags: admin]
 **Done:** `admin/utils/registry.py`: options are sent as text; `_enum_class`; a `before` validator built from `schema_exclude` maps the text back to the Enum member on the write and update schemas. `docs/admin.md`: the Enum paragraph. Tests `test_int_enum_options_are_text_so_the_schema_validates` and `test_an_enum_with_int_values_saves_the_option_text` failed first; suite 436/431.
 **Open state:** Branch `fix/admin-enum-options-as-text`, local, stacked on 2.1.
