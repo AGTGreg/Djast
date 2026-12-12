@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 03:10 — Task 2.19: unexpected auth errors are logged [tags: auth, tasks]
+**Done:** `auth/views.py`: signup, login and token refresh log their generic 500s with a traceback; forgot-password logs an unsent reset email (user id only). `auth/utils/auth_backend.py`: `create_user` logs an unsent verification email. Conflict with an existing test (the refresh-reuse Redis failure is logged by type only): the reuse branch now raises a fixed-message `RuntimeError` from None, so no Redis text reaches the view's traceback. `djast/taskiq.py`: retry docstring matches 2.18's grace period. Tests: five new cases (failed first). Suite 537/532.
+**Open state:** Branch `fix/log-auth-failures`, local, stacked on 2.18.
+**Commits:** f16b7b1, ee9ad9f, 9a32d41
+
 ## 2026-12-13 02:35 — Task 2.18: production worker gets 60 s to finish its tasks [tags: deploy, tasks]
 **Done:** `template/docker-compose.prod.yml` and `template/docker-compose.dokploy.yml.jinja`: `stop_grace_period: 60s` on `taskiq-worker` (config renders `1m0s`; scheduler unchanged). Scratch-project probe: a 30 s task finished on `stop` (exit 0); with 10 s it was killed (exit 137). `docs/taskiq.md`: "Delivery guarantee" (at-most-once, idempotent retries, `RedisStreamBroker` opt-in) and the retry-wait bullet. DEC-037. Suite 532/527.
 **Open state:** Branch `fix/worker-grace-period`, local, stacked on 2.17. `_DelayedRetryMiddleware`'s docstring still says a stopped worker drops a waiting retry (ledgered for the final review).
