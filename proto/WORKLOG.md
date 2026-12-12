@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-12 21:15 — Task 2.5: admin shows the server's error message [tags: admin]
+**Done:** `admin/frontend/src/api/client.ts` `handleResponse`: a 422 detail list becomes its messages; the raw detail is kept. `DetailScreen.tsx` and `ChangePasswordModal.tsx` show `err.message`; `main.tsx` gains an error boundary with a Reload button. `build_output/` rebuilt. Browser checks (no frontend test runner): weak password, a missing lazy chunk, a 120-character password, a 422 toast; all four failed on the old bundle and pass on the new one. Suite 447/442. Parked in IDEAS: `index.html` has no cache header.
+**Open state:** Branch `fix/admin-error-messages`, local, stacked on 2.4.
+**Commits:** 5fbcd3d
+
 ## 2026-12-12 20:50 — Task 2.4: admin route auth test [tags: admin]
 **Done:** `admin/tests/test_views.py`: `_gated_admin_routes()` lists every admin route except config and login (8 today); `test_every_admin_route_refuses_anonymous_and_non_staff_users` checks 401 and 403 on each. It passes on current code; swapping one handler's dependency for `get_current_user` made exactly that case fail. Test-only. Suite 447/442.
 **Open state:** Branch `test/admin-route-auth-tests`, local, stacked on 2.3.
