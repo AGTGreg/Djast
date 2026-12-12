@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
 # Variables
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONUNBUFFERED=1
 ENV APP_HOME=/app
 
 # Create a user
@@ -21,14 +21,11 @@ RUN chown -R appuser:appuser ${APP_HOME}
 RUN chown -R appuser:appuser /vol
 RUN chmod -R 755 /vol/app
 
-# Install system packages
-RUN apt-get update \
-    && apt-get install -y --fix-missing build-essential libpq-dev gcc
-
-# Install system and pip dependencies.
-COPY ./requirements.txt ${APP_HOME}/requirements.txt
-RUN pip install --upgrade pip
-RUN pip install -r requirements.txt
+# Install the pinned pip dependencies (docs/conventions.md, "Dependencies").
+# No compiler: every pinned package ships a wheel or is pure Python.
+COPY ./requirements.txt ./constraints.txt ${APP_HOME}/
+# The variable, unlike --no-cache-dir, also reaches the build of sdist packages.
+RUN PIP_NO_CACHE_DIR=1 pip install -r requirements.txt -c constraints.txt
 
 # Copy application code
 COPY . ${APP_HOME}

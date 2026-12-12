@@ -181,3 +181,18 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 - **Start the dev server** (`fastapi dev main.py`) and verify end-to-end. Docker: `docker compose up --build`.
 
 Testing rules and fixtures: [Testing](testing.md).
+
+### Dependencies
+
+`app/requirements.txt` holds the version ranges the app supports. `app/constraints.txt` holds the exact version of every installed package; the image installs from both. Commit the two files together.
+
+- **Add a package:** add it to `requirements.txt`, rebuild (`docker compose up --build`), run the tests, then freeze:
+  ```bash
+  docker compose exec -T app pip freeze > app/constraints.txt
+  ```
+  If pip reports a conflict with a pinned version, upgrade instead.
+- **Upgrade, or after a `copier update` conflict in `constraints.txt`:** empty the file (`: > app/constraints.txt`), rebuild with `docker compose build --no-cache app`, start it, run the tests, then freeze as above.
+- **The image has no compiler.** If pip cannot build a package that has no wheel, add this line before the `pip install` line in `app/Dockerfile`:
+  ```dockerfile
+  RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
+  ```
