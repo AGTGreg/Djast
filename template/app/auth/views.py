@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import (
@@ -45,6 +46,8 @@ from auth import exceptions as auth_exceptions
 
 from djast.rate_limit import limiter
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
 
 
@@ -88,6 +91,7 @@ async def signup(
         )
 
     except Exception:
+        logger.exception("Unexpected error during signup.")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred while creating the user."
@@ -137,6 +141,7 @@ async def login(
     except auth_exceptions.InvalidCredentials:
         raise auth_exceptions.credentials_exception()
     except Exception:
+        logger.exception("Unexpected error during login.")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred during authentication."
@@ -180,6 +185,7 @@ async def refresh_token(
     except auth_exceptions.UserDoesNotExist:
         raise auth_exceptions.credentials_exception()
     except Exception:
+        logger.exception("Unexpected error during token refresh.")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred while refreshing the token."
@@ -391,9 +397,11 @@ async def forgot_password(
 
     try:
         await auth_backend.send_password_reset_email(user, email_addr.email)
-    except (auth_exceptions.EmailCooldown, Exception):
-        # Silently swallow errors to avoid revealing user existence
+    # Errors never change the answer, to avoid revealing user existence.
+    except auth_exceptions.EmailCooldown:
         pass
+    except Exception:
+        logger.exception("Password reset email for user %s was not sent.", user.id)
 
     return BaseResponse(message=response_msg)
 

@@ -1,11 +1,14 @@
 """Failure paths must log enough to diagnose, and no more than that."""
 import logging
+from unittest.mock import AsyncMock
 
 import pytest
 
 from auth import exceptions as auth_exceptions
+from auth.tests.helpers import auth_prefix, new_user_payload, strong_password
 from auth.utils import auth_backend, oauth
 from auth.schemas import TokenData
+from djast.settings import settings
 
 
 class _Boom(Exception):
@@ -69,3 +72,92 @@ async def test_blacklist_failure_is_logged_before_failing_closed(
 
     assert result is True, "must still fail closed"
     assert "blacklist" in caplog.text.lower()
+
+
+def _error_record(caplog, logger_name, exc_type):
+    return next(
+        (
+            r for r in caplog.records
+            if r.name == logger_name
+            and r.levelno == logging.ERROR
+            and r.exc_info
+            and r.exc_info[0] is exc_type
+        ),
+        None,
+    )
+
+
+@pytest.mark.parametrize(
+    "path, target, detail",
+    [
+        ("signup", "create_user", "An error occurred while creating the user."),
+        ("token", "authenticate_user", "An error occurred during authentication."),
+        ("refresh", "refresh_access_token", "An error occurred while refreshing the token."),
+    ],
+    ids=["signup-create_user", "token-authenticate_user", "refresh-refresh_access_token"],
+)
+async def test_unexpected_auth_errors_are_logged_with_a_traceback(
+    auth_client, caplog, monkeypatch, path, target, detail,
+):
+    client, mode, _db = auth_client
+    monkeypatch.setattr(
+        auth_backend, target, AsyncMock(side_effect=RuntimeError("boom"))
+    )
+    payload, login_form = new_user_payload(mode, password=strong_password())
+    url = f"{auth_prefix()}/{path}"
+
+    with caplog.at_level(logging.ERROR):
+        if path == "signup":
+            resp = await client.post(url, json=payload)
+        elif path == "token":
+            resp = await client.post(url, data=login_form)
+        else:
+            resp = await client.post(url, headers={"Cookie": "refresh_token=x"})
+
+    assert resp.status_code == 500
+    assert resp.json()["detail"] == detail
+    assert _error_record(caplog, "auth.views", RuntimeError)
+
+
+async def test_unsent_reset_email_is_logged(auth_client, caplog, monkeypatch):
+    client, mode, _db = auth_client
+    payload, _login_form = new_user_payload(mode, password=strong_password())
+    signup = await client.post(f"{auth_prefix()}/signup", json=payload)
+    assert signup.status_code == 201, signup.text
+    monkeypatch.setattr(auth_backend, "check_email_cooldown", AsyncMock())
+    monkeypatch.setattr(
+        "djast.utils.email.send_template_email",
+        AsyncMock(side_effect=ConnectionError("smtp down")),
+    )
+
+    with caplog.at_level(logging.ERROR):
+        resp = await client.post(
+            f"{auth_prefix()}/forgot-password", json={"email": payload["email"]}
+        )
+
+    assert resp.status_code == 200
+    assert resp.json()["message"] == (
+        "If an account with that email exists, a reset link has been sent."
+    )
+    assert _error_record(caplog, "auth.views", ConnectionError)
+    assert payload["email"] not in caplog.text
+
+
+async def test_unsent_signup_verification_email_is_logged(
+    auth_client, caplog, monkeypatch,
+):
+    client, mode, _db = auth_client
+    monkeypatch.setattr(settings, "EMAIL_VERIFICATION", "optional")
+    monkeypatch.setattr(auth_backend, "check_email_cooldown", AsyncMock())
+    monkeypatch.setattr(
+        "djast.utils.email.send_template_email",
+        AsyncMock(side_effect=ConnectionError("smtp down")),
+    )
+    payload, _login_form = new_user_payload(mode, password=strong_password())
+
+    with caplog.at_level(logging.ERROR):
+        resp = await client.post(f"{auth_prefix()}/signup", json=payload)
+
+    assert resp.status_code == 201, resp.text
+    assert _error_record(caplog, "auth.utils.auth_backend", ConnectionError)
+    assert payload["email"] not in caplog.text
