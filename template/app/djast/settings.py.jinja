@@ -128,6 +128,11 @@ class Settings(BaseSettings):
     # off only when users cannot create accounts with an address they do not
     # own, for example when only admins create accounts.
     OAUTH_LINK_REQUIRE_VERIFIED_EMAIL: bool = True
+    # Join an existing account on a social login only when the provider is
+    # authoritative for the address, the provider reports it verified, and
+    # the account already has that address verified. False requires the
+    # logged-in link flow.
+    OAUTH_AUTO_LINK_VERIFIED_EMAIL: bool = True
 
     # TTL for OAuth authorization codes stored in Redis (seconds)
     OAUTH_CODE_TTL: int = 60
