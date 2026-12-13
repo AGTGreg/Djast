@@ -5,8 +5,9 @@ import logging
 import secrets
 from datetime import timedelta
 from httpx import AsyncClient, ASGITransport
-from sqlalchemy import func, select
+from sqlalchemy import String, func, inspect, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.orm import Mapped, mapped_column
 from ulid import ULID
 
 import auth.exceptions
@@ -17,6 +18,7 @@ import auth.schemas
 import auth.utils.auth_backend
 import auth.utils.oauth
 import main
+from djast.db.models import Model
 from djast.settings import settings
 from djast.utils import timezone as dj_timezone
 
@@ -1455,3 +1457,37 @@ async def test_signup_django_valid_username_accepted(auth_client):
     }
     resp = await client.post(f"{_auth_prefix()}/signup", json=payload)
     assert resp.status_code == 201, resp.text
+
+
+async def test_login_name_longer_than_its_column_writes_no_redis_key(auth_client):
+    """No account can hold a login name longer than its column, so such a
+    login is refused before the failed-login count writes to Redis."""
+    client, mode, _db_session = auth_client
+    User = auth.models.User
+    limit = inspect(User).columns[User.USERNAME_FIELD].type.length
+    field = "email" if mode == "email" else "username"
+    backend = auth.utils.auth_backend
+
+    async def attempt_keys(name: str) -> list:
+        await backend.redis_client.flushdb()
+        resp = await client.post(
+            f"{_auth_prefix()}/token", data={field: name, "password": "Wrong-pass-1!"}
+        )
+        assert resp.status_code == 401, resp.text
+        return await backend.redis_client.keys(f"{backend._LOGIN_ATTEMPT_PREFIX}*")
+
+    assert len(await attempt_keys("a" * limit)) == 1
+    assert await attempt_keys("a" * (limit + 1)) == []
+
+
+class _RenamedLoginColumn(Model):
+    __tablename__ = "test_renamed_login_column"
+    USERNAME_FIELD = "login"
+
+    login: Mapped[str] = mapped_column("login_name", String(40))
+
+
+def test_login_name_limit_reads_a_column_stored_under_another_name():
+    """A login field may map to a column with a different database name."""
+    backend = auth.utils.auth_backend
+    assert backend._max_login_name_length(_RenamedLoginColumn) == 40

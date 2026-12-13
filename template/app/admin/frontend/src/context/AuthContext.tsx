@@ -11,6 +11,7 @@ import { useSchema } from './SchemaContext';
 interface AuthContextValue {
   isLoggedIn: boolean;
   username: string;
+  userId: number | null;
   authType: 'django' | 'email';
   loading: boolean;
   login: (identifier: string, password: string) => Promise<void>;
@@ -28,6 +29,7 @@ export function useAuth() {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
+  const [userId, setUserId] = useState<number | null>(null);
   const [authType, setAuthType] = useState<'django' | 'email'>('django');
   const [loading, setLoading] = useState(true);
   const { refresh: refreshSchema } = useSchema();
@@ -47,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const user = await fetchCurrentUser();
         if (cancelled) return;
         setUsername(user.username || user.email);
+        setUserId(user.id);
         setIsLoggedIn(true);
         await refreshSchema();
       } catch {
@@ -66,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await apiLogin(formData);
     const user = await fetchCurrentUser();
     setUsername(user.username || user.email);
+    setUserId(user.id);
     setIsLoggedIn(true);
     await refreshSchema();
   }, [authType, refreshSchema]);
@@ -79,10 +83,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(null);
     setIsLoggedIn(false);
     setUsername('');
+    setUserId(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn, username, authType, loading, login, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn, username, userId, authType, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -45,6 +45,7 @@ from auth.utils import oauth as oauth_utils
 from auth import exceptions as auth_exceptions
 
 from djast.rate_limit import limiter
+from djast.utils.csrf import reject_cross_site
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +101,11 @@ async def signup(
         return CreateUserResponse(user_id=new_user.id)
 
 
-@router.post("/token", response_model=AccessToken)
+@router.post(
+    "/token",
+    response_model=AccessToken,
+    dependencies=[Depends(reject_cross_site)],
+)
 @limiter.limit(settings.AUTH_RATE_LIMIT_LOGIN)
 async def login(
     request: Request,
@@ -392,7 +397,8 @@ async def forgot_password(
         return BaseResponse(message=response_msg)
 
     user = await User.objects(session).get(id=email_addr.user_id, is_active=True)
-    if not user:
+    # Mail only the address the account holds now.
+    if not user or User.normalize_email(user.email) != email_addr.email:
         return BaseResponse(message=response_msg)
 
     try:
@@ -445,15 +451,18 @@ async def reset_password(
         )
 
     await user.save(session)
-    # The reset link reached the mailbox, which proves the address (DEC-014).
+    # The reset link reached the mailbox, which proves the address (DEC-014):
+    # the one the account holds, the only one forgot-password mails.
     email_addr = await EmailAddress.objects(session).get(
-        user_id=user.id, primary=True,
+        user_id=user.id, email=User.normalize_email(user.email),
     )
     if email_addr and not email_addr.verified:
         await email_addr.update(session, verified=True)
     await auth_backend.logout_user_all_devices(
         session=session, user_id=user.id,
     )
+    # A reset unlinks every provider: the user links them again.
+    await OAuthAccount.objects(session).delete_all(user_id=user.id)
 
     return BaseResponse(message="Password reset successfully.")
 

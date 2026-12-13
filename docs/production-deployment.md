@@ -67,7 +67,7 @@ cp /path/to/your/cert.pem nginx/ssl/cert.pem
 cp /path/to/your/key.pem nginx/ssl/key.pem
 ```
 
-The Nginx config expects `cert.pem` and `key.pem` at these exact paths. Use certificates from Let's Encrypt (Certbot), Cloudflare Origin, or any other provider.
+The Nginx config expects `cert.pem` and `key.pem` at these exact paths. Use certificates from Let's Encrypt (Certbot), Cloudflare Origin, or any other provider. Behind Cloudflare's proxy, also configure nginx `real_ip` ([Proxy Headers](#proxy-headers)).
 
 ### 3. Build and start
 
@@ -210,6 +210,8 @@ Handles SSL termination, static file serving, reverse proxying, and security hea
 - `/static/` served directly from the shared volume with 30-day cache and `immutable` header
 - `/media/` served directly with 7-day cache
 - Files never touch the Python app — Nginx serves them from disk
+- Both carry the site's security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS)
+- `/media/` also sends `Content-Security-Policy: sandbox`: a file opened from it runs no scripts and gets an opaque origin ([Uploads](#uploads))
 
 **Proxying:**
 - WebSocket support via `Upgrade` header detection
@@ -242,6 +244,14 @@ auth_basic           $site_auth;
 auth_basic_user_file /etc/nginx/.htpasswd;
 ```
 
+#### Uploads
+
+Treat every uploaded file as untrusted.
+
+- Store uploads under `/vol/app/media/` with a name the app chooses and an extension from an allowlist; never reuse the uploader's file name.
+- Serve them only through nginx's `/media/` location, which adds the sandbox header. Never mount them in the app in production.
+- Show uploaded videos inside an app page, in a `<video>` element. Chrome does not play a video opened at its own `/media/` address: the sandbox gives that page an opaque origin, and Chrome blocks the video request. A type that must display on its own gets its own nginx location without the sandbox, and only for files the app generated itself.
+
 ### PostgreSQL
 
 Production database. Credentials are set in `prod.env` — both `DB_*` variables (for the app) and `POSTGRES_*` variables (for the container) must match. Data is persisted in the `postgres_data` named volume.
@@ -257,7 +267,12 @@ Used for four purposes, each on a separate database:
 | 3 | TaskIQ broker (task queue) | `TASKIQ_BROKER_URL` |
 | 4 | TaskIQ result backend | `TASKIQ_RESULT_BACKEND_URL` |
 
-Redis runs with append-only persistence and a 256MB memory limit with LRU eviction. Data is persisted in the `redis_data` named volume.
+Redis runs with append-only persistence and a 256 MB memory cap (`--maxmemory 256mb`) under the `noeviction` policy. Data is persisted in the `redis_data` named volume.
+
+- At the cap, Redis refuses new writes with an error and deletes no key.
+- Every key Djast writes expires on its own, except queued tasks, which leave the queue when a worker takes them.
+- A project that stores more raises `--maxmemory` in both production compose files, and the Redis container's memory limit (`512M`) with it.
+- A cache that should drop old entries gets its own Redis service with `allkeys-lru`, never this one: here an evicted key is lost auth state or a lost task.
 
 ---
 
@@ -271,7 +286,16 @@ from granian.utils.proxies import wrap_asgi_with_proxy_headers
 app = wrap_asgi_with_proxy_headers(app, trusted_hosts=settings.PROXY_TRUSTED_HOSTS)
 ```
 
-The default `PROXY_TRUSTED_HOSTS="*"` is safe because port 8000 is only exposed internally (Nginx is the only service that can reach it). If you expose the app port directly, restrict this to your proxy's IP or CIDR.
+The default `PROXY_TRUSTED_HOSTS="*"` works because only nginx reaches port 8000, and nginx forwards the address it sees (`proxy_set_header X-Forwarded-For $remote_addr`), never a value the client sent. If you expose the app port directly, restrict this to your proxy's IP or CIDR.
+
+**Behind a CDN or load balancer**, nginx sees the proxy's address, so every client would share it for rate limiting. Tell nginx which proxy to trust, in the `server` block of `nginx/nginx.conf`:
+
+- Cloudflare's proxy: one `set_real_ip_from <range>;` line for each range listed at https://www.cloudflare.com/ips/, plus `real_ip_header CF-Connecting-IP;`.
+- A load balancer: `set_real_ip_from <its address>;` plus `real_ip_header X-Forwarded-For;`.
+
+nginx then sets `$remote_addr` to the client's address and forwards that.
+
+**On Dokploy**, Traefik sits in front of nginx and sets `X-Forwarded-For`, and nginx appends to it. Leave Traefik's `forwardedHeaders` options (`insecure`, `trustedIPs`) unset, so Traefik drops a value the client sent.
 
 ---
 

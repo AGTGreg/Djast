@@ -85,7 +85,7 @@ Response (201):
 {"user_id": 1}
 ```
 
-Signup can be disabled entirely by setting `ALLOW_SIGNUP=false`.
+Signup can be disabled entirely by setting `ALLOW_SIGNUP=false`. Social logins then create no account either; an account that already exists still signs in with its linked provider.
 
 ### Login
 
@@ -173,7 +173,7 @@ Verification status is tracked in the `EmailAddress` model (table: `auth_email_a
 - If `EMAIL_VERIFICATION` is not `"none"`, a verification email is sent automatically.
 - A new social account's address is verified: one is created only when the provider vouches for the address (see [Account linking](#account-linking)).
 - A completed password reset marks the address verified, since the reset link reached the mailbox.
-- Accounts made with `python manage.py createsuperuser` or created in the admin panel get no `EmailAddress` record. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To fix that, add an `EmailAddress` row for the account in the admin panel (under Auth) with its address and `verified` checked.
+- Accounts made with `python manage.py createsuperuser` or created in the admin panel get no `EmailAddress` record. For them `/resend-verification` answers 400 `No email address to verify.`, and forgot-password sends no mail (it still gives its usual answer). To fix that, add an `EmailAddress` row for the account in the admin panel (under Auth) with its address and `verified` checked. The row must hold the same address as the account: when the two differ, forgot-password mails neither.
 - Email addresses are stored and compared in lowercase, the whole address: someone who signs up as `Jane@Example.com` logs in and resets the password as `jane@example.com`.
 
 Verification tokens are HMAC-based (no database storage). They encode the user ID and a timestamp, signed with a hash of the user's current state (password, address, verification status). This means tokens:
@@ -228,6 +228,8 @@ Response (200) — always the same, regardless of whether the email exists:
 
 This prevents user enumeration. A 5-minute cooldown between reset emails is enforced silently.
 
+The link goes only to the address the account holds now, and it stops working when that address changes.
+
 ### Reset the password
 
 ```bash
@@ -239,8 +241,9 @@ curl -X POST http://localhost:8001/api/v1/auth/reset-password \
 After a successful reset:
 - The new password must meet the same strength requirements as signup.
 - All existing sessions are revoked.
-- The address is marked verified: the reset link reached the mailbox, which proves it.
+- The account's current address is marked verified: the reset link reached that mailbox, which proves it.
 - The reset token becomes invalid (the password hash changed, so the HMAC no longer matches).
+- Every linked OAuth provider is unlinked. The user links them again from their account; the reset-success page should say so.
 
 Reset tokens expire after `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` (default: 1 hour).
 
@@ -248,7 +251,7 @@ Reset tokens expire after `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` (default: 1 hour
 
 Both verification and reset emails use Jinja2 templates in `app/templates/email/`:
 - `verify_email.html` — verification button/link, project name, expiry notice.
-- `reset_password.html` — reset button/link, project name, expiry notice, security warning.
+- `reset_password.html` — reset button/link, project name, the username (Django mode, where the login takes it), expiry notice, security warning.
 
 Override the directory via `EMAIL_TEMPLATE_DIR`.
 
@@ -289,6 +292,7 @@ When disabled, the OAuth endpoints return 404. Existing password auth is complet
 4. Backend exchanges the code for an access token, fetches the user's profile (email, name), and either:
    - Finds an existing `OAuthAccount` link → returns that user.
    - Finds an existing account with the same email → redirects with `error=account_exists` and creates nothing: only that account's logged-in user can link the provider ([Account linking](#account-linking)).
+   - Redirects with `error=signup_disabled` when `ALLOW_SIGNUP` is false, and creates nothing.
    - Creates a new user with an unusable password + a new `OAuthAccount` record, only when the provider vouches for the address; otherwise redirects with `error=email_not_authoritative`.
 5. Backend issues JWT tokens and stores them behind a one-time authorization code in Redis (TTL: `OAUTH_CODE_TTL`, default 60 seconds).
 6. Backend redirects to `OAUTH_LOGIN_REDIRECT_URL?code={one-time-code}`. No tokens appear in the URL.
@@ -335,6 +339,7 @@ URL. Read `error` before `code`.
 | `wrong_browser` | The flow finished in another browser than the one that started it. |
 | `no_verified_email` | The provider gave no verified email address. |
 | `account_exists` | An account already holds the provider's email address. Log in to it, then link this provider from your account. |
+| `signup_disabled` | Registration is closed (`ALLOW_SIGNUP=false`). An account that already exists still signs in with its linked provider. |
 | `email_not_authoritative` | Google cannot confirm who owns this email address. Sign up with a password instead. |
 | `account_inactive` | The account is deactivated. |
 | `verify_email_first` | A link: the user's email address is not verified. |
@@ -367,7 +372,7 @@ The `POST` answers 400 and sets no cookie when the password is missing (`Enter y
 
 The callback links nothing and redirects to `OAUTH_LINK_REDIRECT_URL?error=<code>&provider=<name>` when:
 
-- The user's address is not verified: `verify_email_first`. Without this, someone who signed up with another person's address could link their own provider and keep signing in after the real owner takes the account back with a password reset.
+- The user's address is not verified: `verify_email_first`. Without this, someone who signed up with another person's address could link their own provider to that account.
 - The provider returns no email address (GitHub: no verified one): `no_verified_email`.
 - The link is finished in another browser than the one that started it: `wrong_browser`. This stops a link URL sent to someone else from attaching their provider account to the sender's user.
 - That provider identity is already linked to another account: `identity_linked_elsewhere`.
@@ -377,7 +382,7 @@ A cancel at the provider comes back the same way, with `access_denied`. Linking 
 
 The browser has to keep the cookie the API sets on the `POST`. As for the refresh cookie, the frontend and the API must be on the same site (`app.example.com` and `api.example.com` work). When they are on different origins, set `CORS_ALLOW_CREDENTIALS=true` and list the frontend's origin in `CORS_ALLOW_ORIGINS`.
 
-A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback redirects with `error=email_not_authoritative`. A Google login whose email Google reports as unverified is refused with `error=no_verified_email`. A provider identity that is already linked signs in as before, whatever the state of its address.
+A social login creates a new account only when the provider vouches for the address. Google does for a Gmail address and for a Google Workspace account, which Google marks with `hd`. GitHub does for any address in its list of verified emails. Otherwise the callback redirects with `error=email_not_authoritative`. A Google login whose email Google reports as unverified is refused with `error=no_verified_email`. A provider identity that is already linked signs in as before, whatever the state of its address, until a password reset unlinks it.
 
 A user can link several providers, one identity per provider. Each link is an `OAuthAccount` row (table: `auth_o_auth_account`). `GET /api/v1/auth/oauth/links` lists the logged-in user's links, so a settings page can offer Link or Unlink per provider:
 
@@ -512,6 +517,8 @@ Passwords are hashed with PBKDF2-SHA256 (1,200,000 iterations), compatible with 
 - Path-scoped to `{APP_PREFIX}/auth` — not sent to other endpoints
 
 **CSRF protection** — Opt-in double-submit cookie pattern. Because all authenticated endpoints use Bearer tokens (immune to CSRF), CSRF is not enforced globally. Endpoints authenticating via cookies can opt in with `Depends(csrf_protect)`. See [Security](security.md) for details.
+
+**Cross-site login requests** — `/token` and `/admin/login/` refuse a browser request marked `Sec-Fetch-Site: cross-site` with 403, unless its `Origin` is listed in `CORS_ALLOW_ORIGINS` (`"*"` exempts nobody). See [Security](security.md#cross-site-login-requests).
 
 **Expired token cleanup** — Stale `RefreshToken` records are cleaned up opportunistically during authentication. A per-worker cooldown (30 seconds) and a Redis-backed global lock (default: 3600 seconds) prevent excessive cleanup runs. No cron job needed.
 

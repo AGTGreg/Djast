@@ -39,8 +39,9 @@ class TokenGenerator:
 
         Includes mutable user state so the token invalidates on password
         change, verification, or deactivation. Reset tokens (no
-        ``email_address``) also invalidate on login; verification tokens
-        do not, so a login leaves a sent verification link working.
+        ``email_address``) also invalidate on login and when the account's
+        address changes; verification tokens do not invalidate on login, so
+        a login leaves a sent verification link working.
         """
         login_timestamp = ""
         if email_address is None and user.last_login is not None:
@@ -56,6 +57,8 @@ class TokenGenerator:
         if email_address is not None:
             parts.append(email_address.email)
             parts.append(str(email_address.verified))
+        else:
+            parts.append(getattr(user, "email", "") or "")
 
         return ":".join(parts)
 

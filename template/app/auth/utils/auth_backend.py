@@ -14,7 +14,7 @@ from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
-from sqlalchemy import update, delete
+from sqlalchemy import delete, inspect, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from ulid import ULID
 
@@ -123,6 +123,13 @@ async def cleanup_expired_refresh_tokens(session: AsyncSession) -> int:
 
 # Per-account brute force protection ==========================================
 _LOGIN_ATTEMPT_PREFIX = "login_attempts:"
+def _max_login_name_length(model) -> int:
+    """No account can hold a longer login name than its column; 254 covers a
+    column without a length."""
+    return inspect(model).columns[model.USERNAME_FIELD].type.length or 254
+
+
+_MAX_LOGIN_NAME_LENGTH = _max_login_name_length(User)
 
 
 async def _check_account_lockout(username: str) -> None:
@@ -225,6 +232,9 @@ async def send_password_reset_email(user: User, email: str) -> None:
         template_name="reset_password.html",
         context={
             "reset_url": reset_url,
+            # Django mode logs in with the username; a provider-made one is
+            # generated, so the mail says it.
+            "username": getattr(user, "username", ""),
             "project_name": settings.PROJECT_NAME,
             "expiry_minutes": settings.PASSWORD_RESET_TOKEN_EXPIRE_SECONDS // 60,
         },
@@ -583,6 +593,9 @@ async def authenticate_user(
         # One spelling per account: the lookup and the failed-login count
         # below must use the same value.
         username = User.normalize_email(username)
+
+    if len(username) > _MAX_LOGIN_NAME_LENGTH:
+        raise auth_exceptions.InvalidCredentials("Invalid credentials.")
 
     await _check_account_lockout(username)
     await cleanup_expired_refresh_tokens(session)

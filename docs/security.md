@@ -138,7 +138,7 @@ Override the regex to customize:
 PASSWORD_VALIDATION_REGEX='^[\x20-\x7E]{12,100}$'
 ```
 
-**Input length defense**: Passwords longer than 100 characters are rejected at the schema boundary before hashing. This prevents denial-of-service via extremely long passwords that would be expensive to hash.
+**Input length defense**: Passwords longer than 100 characters are rejected at the schema boundary before hashing. This prevents denial-of-service via extremely long passwords that would be expensive to hash. A login name longer than its column (150 characters for usernames, 254 for emails) is refused with 401 before any lookup.
 
 **Unusable passwords**: Users created via OAuth have a password value prefixed with `!` followed by 40 random characters. This value never matches any hash, so these users cannot log in with a password until they explicitly set one via `/auth/set-password`.
 
@@ -154,7 +154,16 @@ Djast provides **opt-in** double-submit cookie CSRF protection. Because all auth
 2. Comparison uses `secrets.compare_digest()` (constant-time) to prevent timing attacks.
 3. Mismatched or missing tokens return 403.
 
-No built-in auth endpoints currently use `csrf_protect` — they all authenticate via Bearer tokens, which are immune to CSRF. The CSRF utilities are available for developers who add cookie-authenticated endpoints to their apps.
+No built-in endpoint uses `csrf_protect`: they authenticate via Bearer tokens, which are immune to CSRF. The CSRF utilities are available for developers who add cookie-authenticated endpoints to their apps. The two login endpoints use `reject_cross_site` instead ([Cross-site login requests](#cross-site-login-requests)).
+
+### Cross-site login requests
+
+`POST /auth/token` and `POST /admin/login/` declare the `reject_cross_site` dependency (in `djast/utils/csrf.py`). It answers 403 `Cross-site request refused.` to a browser request marked `Sec-Fetch-Site: cross-site`, unless its `Origin` is listed in `CORS_ALLOW_ORIGINS`.
+
+- A frontend on another site that posts to a login endpoint lists its exact origin in `CORS_ALLOW_ORIGINS`. A `"*"` in that list exempts nobody.
+- Requests without the header (curl, mobile apps), same-origin, same-site (`app.example.com` calling `api.example.com`) and `none` pass.
+- Browsers that send no Fetch Metadata (Safari before 16.4, Firefox before 90, Chrome before 76) are not checked.
+- `POST /auth/refresh` does not need it: its cookie is `SameSite=Lax`, which browsers leave off cross-site POSTs.
 
 ### Why opt-in, not opt-out?
 
@@ -241,7 +250,7 @@ Authentication is designed to prevent user enumeration via timing differences:
 
 ## Rate Limiting
 
-All auth endpoints are rate-limited via SlowAPI with Redis storage. Limits are per-IP using `X-Forwarded-For` (proxy-aware).
+All auth endpoints are rate-limited via SlowAPI with Redis storage. Limits are per IP: the address nginx sees ([Proxy Headers](production-deployment.md#proxy-headers)).
 
 | Endpoint | Default limit |
 |----------|--------------|
@@ -296,7 +305,7 @@ This prevents token leakage via browser history, referrer headers, or server log
 
 **Bound to the browser**: The authorize redirect (or the link start) sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax). The callback and the code exchange refuse a browser whose cookie does not match, so a sign-in or link URL sent to someone else cannot sign them in to the sender's account or attach their provider account to the sender's user. A refused callback redirects to the frontend with a fixed error code (`?error=<code>&provider=<name>`), never the provider's error text: [Callback errors](auth.md#callback-errors).
 
-**No automatic linking**: A social login never joins an existing account. When an account already holds the provider's email address, the callback creates nothing and redirects to the frontend with `?error=account_exists`; the user logs in and links the provider from their account. Linking needs a verified address on the account and must finish in the browser that started it. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified. Details: [Account linking](auth.md#account-linking).
+**No automatic linking**: A social login never joins an existing account. When an account already holds the provider's email address, the callback creates nothing and redirects to the frontend with `?error=account_exists`; the user logs in and links the provider from their account. Linking needs a verified address on the account and must finish in the browser that started it. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified and removes every linked OAuth provider; the user links them again. Details: [Account linking](auth.md#account-linking).
 
 ---
 
@@ -347,8 +356,9 @@ Before deploying to production:
 - [ ] Database is PostgreSQL (not SQLite)
 - [ ] Redis is running and accessible (required for rate limiting, token blacklist, brute-force protection)
 - [ ] HTTPS is configured (required for `Secure` cookies)
+- [ ] Behind a CDN or load balancer (Cloudflare's proxy included), nginx `real_ip` is configured ([Proxy Headers](production-deployment.md#proxy-headers)); otherwise every client shares the proxy's addresses for rate limiting
 - [ ] `OAUTH_LOGIN_REDIRECT_URL` and `OAUTH_LINK_REDIRECT_URL` point to your production frontend (if using OAuth)
-- [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider and keep signing in after the real owner resets the password.
+- [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider to that account.
 - [ ] OAuth client secrets are set via environment variables (never committed to source)
 - [ ] Rate limits are adjusted for expected traffic
 - [ ] `ACCOUNT_LOGIN_MAX_ATTEMPTS` and `ACCOUNT_LOGIN_LOCKOUT_SECONDS` suit your users: anyone who knows a login name can lock that account
