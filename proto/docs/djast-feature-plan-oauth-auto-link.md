@@ -517,3 +517,17 @@ If `gh` is not authenticated, report the compare URL and stop there.
 - **Type consistency:** the setting name is the same in settings, tests, docs and the env example; `account_inactive` and `provider_already_linked` are existing error codes.
 - **Review Focus:** every line has a test in Task 1 or Task 2.
 - **Proportion:** the plan names the exact test cases and the one code branch; the body is left to the executor.
+
+---
+
+## Release notes for v0.3.0
+
+**Release type:** MINOR. This release contains the `v0.2.1` fixes plus the verified-email OAuth auto-link feature.
+
+**OAuth auto-linking.** `OAUTH_AUTO_LINK_VERIFIED_EMAIL` (default `true`) joins an existing account on a social login when the provider is authoritative for the address, the provider reports it verified, the account has that exact address marked verified, the account is active, and it has no other identity on that provider. Every other case keeps the logged-in link flow and the `account_exists` answer. The setting does not loosen when `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false`; auto-linking always needs a verified local address. With `EMAIL_VERIFICATION="none"` no address is verified, so the feature stays dormant. Set the setting to `false` to keep the manual-only behaviour.
+
+**Fixes from v0.2.1.** Email failure logs name the exception type and traceback frames, not the recipient or the SMTP text; the taskiq worker follows the same rule. The OAuth callback caps its `error` query parameter at 64 characters. A failed verification resend answers 503 with CORS headers instead of an unhandled 500. Three review tests cover bulk-delete survival, staff privilege-flag values and the read-only Enum registration. Docs updated. The database driver error log stays parked.
+
+**Existing projects:** run `copier update`. No migration is needed. Review `OAUTH_AUTO_LINK_VERIFIED_EMAIL` in the updated `prod.env.example` and set it to `false` if the project must keep manual linking. The v0.2.1 fixes need no configuration change.
+
+**Constraints:** refreshed on a no-cache build; the freeze matches the committed `template/app/constraints.txt`.
