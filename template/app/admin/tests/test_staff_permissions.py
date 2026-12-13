@@ -86,6 +86,10 @@ async def test_staff_cannot_write_another_record(auth_client, method, path, body
     if body and "ids" in body:
         body = {"ids": [other_id]}
 
+    other = await _fresh(session, other_id)
+    assert other is not None
+    before = other.password
+
     kwargs = {"headers": headers} | ({"json": body} if body is not None else {})
     resp = await getattr(client, method)(f"{_admin()}/{path}", **kwargs)
 
@@ -93,6 +97,7 @@ async def test_staff_cannot_write_another_record(auth_client, method, path, body
     assert resp.json()["detail"] == "Superuser access required."
     other = await _fresh(session, other_id)
     assert other is not None and other.is_staff is False
+    assert other.password == before
 
 
 async def test_staff_can_change_their_own_ordinary_fields(auth_client):
@@ -117,6 +122,28 @@ async def test_staff_cannot_change_their_own_privilege_flags(auth_client, flag):
     body[flag] = not body[flag]
 
     resp = await client.put(f"{_admin()}/Auth/User/{own_id}/", json=body, headers=headers)
+
+    assert resp.status_code == 403, resp.text
+    own = await _fresh(session, own_id)
+    assert [getattr(own, f) for f in _FLAGS] == [True, False, True]
+
+
+@pytest.mark.parametrize("flag,value", [
+    ("is_superuser", 1),
+    ("is_superuser", "true"),
+    ("is_staff", None),
+])
+async def test_non_boolean_privilege_flag_values_are_refused(
+    auth_client, flag, value,
+):
+    client, mode, session = auth_client
+    own_id, headers = await _user(client, mode, session, staff=True)
+    body = await _form_body(client, headers, own_id)
+    body[flag] = value
+
+    resp = await client.put(
+        f"{_admin()}/Auth/User/{own_id}/", json=body, headers=headers
+    )
 
     assert resp.status_code == 403, resp.text
     own = await _fresh(session, own_id)

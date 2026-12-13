@@ -84,8 +84,11 @@ async def test_a_listener_refusal_stops_the_batch(orders):
     session.add(paid)
     await session.flush()
     ids = [unpaid.id, paid.id]
+    await session.commit()
     session.expunge_all()
 
     with pytest.raises(ValueError, match="A paid order cannot be deleted."):
         await bulk_delete_records(session, entry, ids)
     assert DELETED == []
+    await session.rollback()
+    assert await _count(session, _TestOrder) == 2
