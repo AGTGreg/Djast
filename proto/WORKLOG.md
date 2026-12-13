@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 12:46 — v0.2.1 security-minors plan written [tags: workspace]
+**Done:** `proto/docs/djast-fix-plan-v0.2.1.md` plans the six parked findings (SMTP log, database driver text, OAuth callback cap, verification-resend 503, three test gaps, documentation) on branch `fix/v0.2.1-security-minors`; STATE Next points to the review.
+**Open state:** Awaiting the owner's plan review; no code changed.
+**Focus:** Planning only; the Milestone is not set until the owner approves.
+**Commits:** 7e55399
+
 ## 2026-12-13 03:47 — v0.2.0 released [tags: workspace]
 **Done:** The owner merged #90 (round-3 records) and #91 (release notes) into `master` (fcf1b81; its tree matches the release branch head 4f43b58), and GitHub deleted both branches. Tagged `v0.2.0` on fcf1b81 and pushed the tag. `copier copy gh:AGTGreg/Djast` now generates `v0.2.0` straight into the destination folder (`_commit: v0.2.0`, checked). The round-2 Milestone is complete; STATE updated. The next Milestone and the `IDEAS.md` sweep went to the owner as a proposal.
 **Open state:** The owner's choice of the next Milestone. The owner's own project still needs the `v0.2.0` changes.
