@@ -4,6 +4,9 @@ Protocol: `AGENTS.md` → "IDEAS.md protocol" (capture format, promote/reject li
 
 ---
 
+## Small fixes from the stage-3 review (2026-12-13)
+Admin staff tests: send the flags as `1`, `"true"` and `null`, and assert a refused set-password leaves the hash unchanged; the admin frontend: reset `canWrite` to false when a schema fetch starts or fails; `djast/utils/csrf.py`: the module docstring names `reject_cross_site`; `docs/production-deployment.md`: say `/media/` files cannot be framed, and shorten the Redis `noeviction` line; `docs/building_an_spa.md`: mount the dev media folder with `check_dir=False` and give dev a media volume; `docs/admin.md`: point to `auth.md` on editing a user's address. From the whole-branch review of stage 3; minors, not fixed.
+
 ## Small fixes from the stage-2 review (2026-12-13)
 `/auth/resend-verification`: catch a direct-send email failure and answer a handled error (the unhandled 500 carries no CORS headers); a test that a read-only Enum column still registers in the admin; the bulk-delete refusal test should assert the rows survive; `docs/admin.md` and DEC-030: a nullable JSON column with `default=dict` left empty stores JSON `null`; the admin list shows a `NULL` boolean as "No" (the detail screen shows "—"). From the stage-2 review of 2026-12-13; the owner parked them.
 

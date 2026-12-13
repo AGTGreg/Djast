@@ -4,6 +4,70 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-047 — Round-3 stage 3 ships without a published advisory (2026-12-13)
+**Status:** standing
+**Decision:** The stage-3 changes (DEC-040 to DEC-046) merged into `master` on 2026-12-13 as ddd96bf through a draft GitHub security advisory. The owner closed the advisory without publishing it. The changes ship in `v0.2.0`, whose release notes list what a project must act on.
+**Why:** The owner, 2026-12-13: the only project known to run Djast is the owner's own.
+**Alternatives considered:** Publish the advisory, which tells users nobody knows about to upgrade.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-046 — `/media/` is served with a strict `Content-Security-Policy: sandbox` (2026-12-13)
+**Status:** standing
+**Decision:** Both nginx configs serve `/media/` with `Content-Security-Policy: sandbox` and no `allow-*` token, and repeat the server's four security headers in `/static/` and `/media/`. Files there run no scripts and get an opaque origin. Uploaded videos are shown inside a page: Chrome does not play a video opened at its own `/media/` address (checked 2026-12-13), and `docs/production-deployment.md` says so.
+**Why:** Uploads are untrusted content on the app's own domain. The owner chose the strict header on 2026-12-13, after a Chrome check of both options.
+**Alternatives considered:** `sandbox allow-same-origin`: a directly opened video plays, but the page keeps the app's origin, so the browser sends the app's cookies with its requests. `Content-Disposition: attachment`: every file downloads instead of showing.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-045 — In the admin, only superusers change records; staff change only their own user record (2026-12-13)
+**Status:** standing
+**Decision:** Every admin write route checks the writer. A superuser changes every record and sets passwords. A staff user who is not a superuser views every record and may only update their own `User` record, without changing its `is_staff`, `is_superuser` or `is_active`; anything else answers 403 "Superuser access required.". `/admin/schema/` returns `can_write`, and the frontend hides Add, Delete, Save and the password action when it is false. `docs/admin.md` says a field a project adds to `User` is an ordinary field.
+**Why:** The owner chose this simple form on 2026-12-12: no per-model permissions yet. Django developers read `is_staff` as "may sign in to the admin", not as full control of every account.
+**Alternatives considered:** A per-model setting that lets staff write app models; an allowlist of fields staff may change on their own record (the docs ask projects to keep rights fields off `User` instead); a warning in the docs only.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-044 — A completed password reset removes every linked provider; amends DEC-019 (2026-12-13)
+**Status:** standing
+**Decision:** `reset_password` deletes the user's `OAuthAccount` rows in the same transaction as the new password, after it revokes the sessions. The user links providers again. The reset mail shows the username, so a user who only ever signed in with a provider learns it.
+**Why:** DEC-018 treats a password reset as the way the real owner takes an account back. After it, the account signs in only with the password the owner just chose. The owner chose this on 2026-12-11.
+**Alternatives considered:** Keep the links and revoke only the sessions.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-043 — Password reset goes only to the account's current address; amends DEC-014 (2026-12-13)
+**Status:** standing
+**Decision:** `forgot-password` mails a link only when the address asked for is the user's current `email` (normalised). The reset token includes that address, so changing it voids every outstanding link, as Django's token does. A completed reset marks verified the `EmailAddress` row of the current address. Reset links sent before the upgrade stop working once.
+**Why:** `User.email` and the `EmailAddress` rows can differ (the admin edits `User.email` only), and a reset link must prove control of the address the account uses now.
+**Alternatives considered:** Keep `User.email` and the `EmailAddress` rows in step on every write: a larger change, left for later.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-042 — Social login follows `ALLOW_SIGNUP` (2026-12-13)
+**Status:** standing
+**Decision:** With `ALLOW_SIGNUP=false`, the OAuth callback creates no new account; it sends the browser to the frontend with the error code `signup_disabled`. An identity that is already linked still signs in, and a signed-in user can still link a provider. One flag covers both kinds of signup.
+**Why:** `docs/auth.md` promises that `ALLOW_SIGNUP=false` disables signup entirely, and social login is a signup path. The owner chose one flag on 2026-12-12.
+**Alternatives considered:** A separate setting for social signup.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-041 — The login endpoints refuse cross-site browser posts (2026-12-13)
+**Status:** standing
+**Decision:** `reject_cross_site` (`djast/utils/csrf.py`) runs on `POST /auth/token` and `POST /admin/login/`. It answers 403 "Cross-site request refused." when `Sec-Fetch-Site` is `cross-site` and the `Origin` is not in `CORS_ALLOW_ORIGINS` (exact match; `*` exempts nobody). A request without the header passes.
+**Why:** A login sets the refresh cookie, so it should start only from the app's own pages or an origin the project lists, as DEC-020 already requires for OAuth. Fetch Metadata needs no token and no frontend change.
+**Alternatives considered:** A CSRF token on the login form, which needs a cookie before login and a frontend change; JSON-only login, which breaks form clients.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-040 — Production Redis refuses writes when full (2026-12-13)
+**Status:** standing
+**Decision:** Both production compose files start Redis with `--maxmemory-policy noeviction` instead of `allkeys-lru`; the memory limit and AOF stay. At the limit, Redis answers writes with an error instead of deleting keys.
+**Why:** One Redis instance holds the token blacklist, lockout counters, OAuth state, rate-limit counters and the task queue. None of it is a cache, so an error in the logs is better than a key that silently disappears.
+**Alternatives considered:** A `volatile-*` policy: every auth key has a TTL and the queue has none, so it would delete the auth keys first. A second Redis for caches: not needed until a project adds one.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-039 — Stacked PRs merge bottom-up into `master`; merged branches are deleted (2026-12-13)
 **Status:** standing
 **Decision:** The stage-2 PRs open as a stack, each based on the branch below it. They merge one at a time from the bottom, each straight into `master`. The GitHub repository deletes a head branch when its PR merges (turned on 2026-12-13), so GitHub re-points the next PR at `master`.
