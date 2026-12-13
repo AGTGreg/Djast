@@ -6,7 +6,7 @@
 
 ## Next
 
-1. Owner: review and merge the `fix/v0.2.1-security-minors` PR. After the merge, decide whether to tag `v0.2.1` (PATCH). The database driver error log stays parked (owner, 2026-12-13).
+1. Owner: decide whether to tag `v0.2.1` (PATCH). No code work is open; the database driver error log stays parked (owner, 2026-12-13).
 2. `v0.2.0` released 2026-12-13 (tag on fcf1b81). Release notes: the [round-3 plan](docs/djast-fix-plan-round-3.md) ("Release notes for v0.2.0"); the earlier changes that projects must act on are under Standing.
 
 ## Goal
@@ -35,8 +35,8 @@ v0.2.1 security minors ([plan](docs/djast-fix-plan-v0.2.1.md)), approved by the 
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
 - The OAuth changes (#39, #40) change behaviour for `v0.2.0` (MINOR): social login no longer joins an existing account by email; a logged-in user with a verified address (a setting, on by default) and their password, if they have one, links a provider; every OAuth flow must finish in the browser that started it. A project's frontend needs a Link button, a page at `OAUTH_LINK_REDIRECT_URL`, and must open `/authorize` as a navigation.
-- Branch `fix/v0.2.1-security-minors` ready: five fixes in commits `121d997` (email log), `1c1f4a2` (OAuth cap), `603be70` (resend 503), `928f8f6` (three tests), `aa9fc70` (docs), plus `b3afac0` from the fresh review (taskiq worker logs the type, not the SMTP text; two test assertions tightened); DEC-048 and DEC-049. Final full suite: SQLite 594/4 and 589/9, Postgres 594/4 and 589/9 passed (django/email; skipped are mode-specific). The database driver error log stays parked (owner, 2026-12-13).
+- `fix/v0.2.1-security-minors` merged as #93 (`f8e1318`): five fixes in `121d997` (email log), `1c1f4a2` (OAuth cap), `603be70` (resend 503), `928f8f6` (three tests), `aa9fc70` (docs), plus `b3afac0` from the fresh review (taskiq worker logs the type, not the SMTP text; two test assertions tightened); DEC-048 and DEC-049. Final full suite: SQLite 594/4 and 589/9, Postgres 594/4 and 589/9 passed (django/email; skipped are mode-specific). Remote and local branches deleted. The database driver error log stays parked (owner, 2026-12-13).
 
 ## Waiting on
 
-- Owner: review and merge the `fix/v0.2.1-security-minors` PR; after the merge, decide whether to tag `v0.2.1` (PATCH).
+- Owner: decide whether to tag `v0.2.1` (PATCH).

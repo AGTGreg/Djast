@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 15:50 — #93 merged; branches cleaned [tags: workspace]
+**Done:** The owner merged #93 into `master` (`f8e1318`). GitHub auto-deleted the remote `fix/v0.2.1-security-minors`; the local branch is deleted; only `master` remains. `v0.2.1` is not tagged.
+**Open state:** Owner decides whether to tag `v0.2.1` (PATCH). The database driver error log stays parked.
+**Commits:** f8e1318
+
 ## 2026-12-13 15:40 — Fresh review: taskiq email log fixed [tags: auth, docs]
 **Done:** The fresh whole-branch review found the taskiq worker re-raised the SMTP error, so the worker log could quote the recipient and `docs/email.md`'s "never" was false. `tasks.py` now logs type and frames and raises `RuntimeError("Email send failed.") from None`; `test_taskiq.py` covers it. Tightened the resend user-id assertion and the read-only Enum options assertion; docs qualify the 503 as direct-send only.
 **Open state:** PR still not open (`gh` is not authenticated); branch pushed with the fixes. Final full suite: SQLite and Postgres, both modes, 594/4 and 589/9 passed.
