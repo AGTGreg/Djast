@@ -601,7 +601,7 @@ async def oauth_callback(
     session: Annotated[AsyncSession, Depends(get_async_session)],
     code: str | None = Query(None, max_length=2048),
     state: str | None = Query(None, max_length=256),
-    error: str | None = Query(None),
+    error: str | None = Query(None, max_length=64),
 ) -> RedirectResponse:
     """Handle the OAuth callback: sign the user in, or finish a link.
 
