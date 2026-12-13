@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 16:12 — OAuth auto-link plan written [tags: auth, workspace]
+**Done:** The owner approved verified-email auto-linking and the default on. `proto/docs/djast-feature-plan-oauth-auto-link.md` plans the setting, the six safe conditions, the refusal tests, docs, a fresh review before the full suite, and the records. STATE carries the new `v0.3.0` Milestone.
+**Open state:** Implementation starts on `feat/oauth-auto-link-verified-email`; no code changed yet.
+**Commits:** f3eb2f6
+
 ## 2026-12-13 15:50 — #93 merged; branches cleaned [tags: workspace]
 **Done:** The owner merged #93 into `master` (`f8e1318`). GitHub auto-deleted the remote `fix/v0.2.1-security-minors`; the local branch is deleted; only `master` remains. `v0.2.1` is not tagged.
 **Open state:** Owner decides whether to tag `v0.2.1` (PATCH). The database driver error log stays parked.
