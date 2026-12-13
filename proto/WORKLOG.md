@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 03:35 — v0.2.0 release PR: constraints checked, release notes [tags: workspace]
+**Done:** Branch `release/v0.2.0`, stacked on the stage-3 log branch (DEC-039). Refreshed `template/app/constraints.txt` per DEC-038: emptied it, generated a project, built it with `--no-cache` and ran the full suite in both modes (586 and 581 passed). The freeze matches the committed file exactly, so the file is unchanged. The build ran in its own compose project and port, because the shared `/tmp/djast-dev` instance is running. Added the stage-3 lines to the release notes in `proto/docs/djast-fix-plan-round-3.md`.
+**Open state:** The log PR and this PR are not merged; tag `v0.2.0` after both merge, then record the release.
+**Commits:** 8f5c5aa
+
 ## 2026-12-13 03:29 — Round-3 stage 3 merged (ddd96bf) [tags: auth, admin, deploy, docs, audit]
 **Done:** Stage 3 merged into `master` as ddd96bf (nine branches, one merge). nginx forwards only the client address it sees (real_ip recipes in `docs/production-deployment.md`); `/media/` gets `Content-Security-Policy: sandbox` and both file locations repeat the security headers (DEC-046); production Redis uses `noeviction` (DEC-040); a login name longer than its column is refused before Redis; `/token` and `/admin/login/` refuse cross-site posts (DEC-041); social login obeys `ALLOW_SIGNUP` (DEC-042); a password reset goes only to the current address and removes linked providers (DEC-043, DEC-044); only superusers change admin records (DEC-045). The owner closed the advisory unpublished (DEC-047). The 33 merged stage-2 branches are deleted. Checked: full suite in both modes on SQLite and Postgres (586 and 581 passed), nginx container checks, Chrome checks of `/media/` and admin login, one whole-branch review; its fixes are in, its minors are parked in `IDEAS.md`.
 **Open state:** `v0.2.0` not tagged: the release PR (constraints refresh, release notes) is next. The owner's own project still needs these changes. The advisory's temporary private fork still exists; deleting it is the owner's call.
