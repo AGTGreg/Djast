@@ -368,7 +368,7 @@ The `POST` answers 400 and sets no cookie when the password is missing (`Enter y
 
 The callback links nothing and redirects to `OAUTH_LINK_REDIRECT_URL?error=<code>&provider=<name>` when:
 
-- The user's address is not verified: `verify_email_first`. Without this, someone who signed up with another person's address could link their own provider and keep signing in after the real owner takes the account back with a password reset.
+- The user's address is not verified: `verify_email_first`. Without this, someone who signed up with another person's address could link their own provider to that account.
 - The provider returns no email address (GitHub: no verified one): `no_verified_email`.
 - The link is finished in another browser than the one that started it: `wrong_browser`. This stops a link URL sent to someone else from attaching their provider account to the sender's user.
 - That provider identity is already linked to another account: `identity_linked_elsewhere`.
