@@ -345,12 +345,26 @@ longer than 64 characters with 422.
 | `account_inactive` | The account is deactivated. |
 | `verify_email_first` | A link: the user's email address is not verified. |
 | `identity_linked_elsewhere` | A link: that provider identity is linked to another account. |
-| `provider_already_linked` | A link: the user already has another identity on that provider. |
+| `provider_already_linked` | The user already has another identity on that provider (a link, or a login that would add a second identity). |
 | `oauth_failed` | Anything else: the provider refused, or the code exchange or profile fetch failed. |
 
 ### Account linking
 
-A social login never joins an existing account. When an account already holds the provider's email address, the callback redirects with `error=account_exists` and creates nothing.
+A social login joins an existing account only when both sides prove the
+address: the provider is authoritative for it (`@gmail.com`, a Google
+Workspace account with `hd`, or a GitHub address marked verified), the
+provider reports it verified, and the account already has that exact address
+marked verified. Then the provider identity is linked and the user is signed
+in. In every other case the callback creates nothing and refuses the join;
+the user logs in and links the provider manually. An unverified provider
+address answers `no_verified_email`, an inactive account `account_inactive`,
+and a second identity on the provider `provider_already_linked`; everything
+else answers `account_exists`.
+
+`OAUTH_AUTO_LINK_VERIFIED_EMAIL` (default `true`) turns the automatic join
+off. It needs a verified address on the account, so a project with
+`EMAIL_VERIFICATION="none"` never auto-links. The manual setting
+`OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` does not loosen the automatic rule.
 
 A logged-in user links a provider themselves, for example from a settings page:
 
@@ -611,6 +625,7 @@ All settings are in `app/djast/settings.py` and can be overridden via environmen
 | `OAUTH_LOGIN_REDIRECT_URL` | `"http://localhost:3000/auth/callback"` | Frontend redirect after OAuth callback; gets `?code=<one-time-code>`, or `?error=<code>&provider=<name>` |
 | `OAUTH_LINK_REDIRECT_URL` | `"http://localhost:3000/settings/accounts"` | Frontend redirect after a logged-in user links a provider; gets `?provider=<name>`, or `?error=<code>&provider=<name>` |
 | `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` | `true` | Linking a provider needs a verified address. Turn off only when users cannot sign up with an address they do not own ([security](security.md)) |
+| `OAUTH_AUTO_LINK_VERIFIED_EMAIL` | `true` | Join an existing account on a social login when both addresses are verified. Off requires the logged-in link flow. Never loosened by `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` |
 | `OAUTH_ALLOW_SET_PASSWORD` | `true` | Allow OAuth-only users to set a password |
 | `OAUTH_CODE_TTL` | `60` | One-time OAuth code TTL in seconds |
 | `EMAIL_VERIFICATION` | `"none"` | Verification mode: `"mandatory"`, `"optional"`, `"none"` |

@@ -454,7 +454,7 @@ async def _me_id(client: AsyncClient, token: str) -> int:
 
 
 @pytest.mark.asyncio
-async def test_oauth_refuses_to_link_an_unverified_account(oauth_client, db_session):
+async def test_oauth_refuses_to_auto_link_an_unverified_account(oauth_client, db_session):
     client, mode = oauth_client
     user_id = await _signup_with_email(client, mode, "victim@gmail.com")
 
@@ -471,15 +471,107 @@ async def test_oauth_refuses_to_link_an_unverified_account(oauth_client, db_sess
 
 
 @pytest.mark.asyncio
+async def test_oauth_refuses_to_auto_link_an_inactive_account(oauth_client, db_session):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "jane@gmail.com")
+    await _verify_email(db_session, user_id)
+    user = await User.objects(db_session).get(id=user_id)
+    await user.update(db_session, is_active=False)
+
+    state = await _store_oauth_state("google", browser=client)
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-jane", "email": "jane@gmail.com",
+        "email_verified": True, "name": "Jane",
+    })
+
+    _assert_refused(resp, "account_inactive")
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_oauth_refuses_to_auto_link_an_unverified_provider_email(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "jane@gmail.com")
+    await _verify_email(db_session, user_id)
+
+    state = await _store_oauth_state("google", browser=client)
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-jane", "email": "jane@gmail.com",
+        "email_verified": False, "name": "Jane",
+    })
+
+    _assert_refused(resp, "no_verified_email")
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_oauth_refuses_a_second_identity_on_the_same_provider(
+    oauth_client, db_session,
+):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "jane@gmail.com")
+    await _verify_email(db_session, user_id)
+    await OAuthAccount.objects(db_session).create(
+        user_id=user_id, provider="google", provider_user_id="g-old",
+        provider_email="jane@gmail.com",
+    )
+
+    state = await _store_oauth_state("google", browser=client)
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-new", "email": "jane@gmail.com",
+        "email_verified": True, "name": "Jane",
+    })
+
+    _assert_refused(resp, "provider_already_linked")
+    rows = await OAuthAccount.objects(db_session).filter(user_id=user_id)
+    assert len(rows) == 1
+
+
+@pytest.mark.asyncio
+async def test_auto_link_still_requires_verification_when_manual_linking_does_not(
+    oauth_client, db_session, monkeypatch,
+):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "victim@gmail.com")
+    monkeypatch.setattr(settings, "OAUTH_LINK_REQUIRE_VERIFIED_EMAIL", False)
+
+    state = await _store_oauth_state("google", browser=client)
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-victim", "email": "victim@gmail.com",
+        "email_verified": True, "name": "Victim",
+    })
+
+    _assert_refused(resp, "account_exists")
+    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_auto_link_works_with_signup_closed(
+    oauth_client, db_session, monkeypatch,
+):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "jane@gmail.com")
+    await _verify_email(db_session, user_id)
+    monkeypatch.setattr(settings, "ALLOW_SIGNUP", False)
+
+    token = await _do_oauth_flow(client, "google", profile={
+        "sub": "g-jane", "email": "jane@gmail.com",
+        "email_verified": True, "name": "Jane",
+    })
+
+    assert await _me_id(client, token) == user_id
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("local,provider_email,hd", [
     ("Jane@Gmail.com", "jane@gmail.com", None),
     ("jane@corp.example", "JANE@corp.example", "corp.example"),
 ])
-async def test_oauth_never_links_an_existing_account_automatically(
+async def test_oauth_auto_links_a_verified_account(
     oauth_client, db_session, local, provider_email, hd,
 ):
-    """Even a verified address the provider vouches for: linking is the
-    logged-in user's choice (DEC-017)."""
     client, mode = oauth_client
     user_id = await _signup_with_email(client, mode, local)
     await _verify_email(db_session, user_id)
@@ -488,11 +580,12 @@ async def test_oauth_never_links_an_existing_account_automatically(
                "email_verified": True, "name": "Jane"}
     if hd:
         profile["hd"] = hd
-    state = await _store_oauth_state("google", browser=client)
-    resp = await _do_oauth_callback(client, "google", state, profile=profile)
 
-    _assert_refused(resp, "account_exists")
-    assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
+    token = await _do_oauth_flow(client, "google", profile=profile)
+
+    assert await _me_id(client, token) == user_id
+    account = await OAuthAccount.objects(db_session).get(user_id=user_id)
+    assert account is not None and account.provider == "google"
     assert await User.objects(db_session).count() == 1
 
 
@@ -515,17 +608,35 @@ async def test_oauth_refuses_to_link_when_google_is_not_authoritative(
 
 
 @pytest.mark.asyncio
-async def test_github_never_links_an_existing_account_automatically(
-    oauth_client, db_session,
-):
+async def test_github_auto_links_a_verified_account(oauth_client, db_session):
     client, mode = oauth_client
     user_id = await _signup_with_email(client, mode, "github_user@example.com")
     await _verify_email(db_session, user_id)
 
-    state = await _store_oauth_state("github", browser=client)
-    resp = await _do_oauth_callback(client, "github", state)
+    token = await _do_oauth_flow(client, "github")
 
-    _assert_refused(resp, "account_exists", provider="github")
+    assert await _me_id(client, token) == user_id
+    account = await OAuthAccount.objects(db_session).get(user_id=user_id)
+    assert account is not None and account.provider == "github"
+    assert await User.objects(db_session).count() == 1
+
+
+@pytest.mark.asyncio
+async def test_oauth_auto_link_can_be_turned_off(
+    oauth_client, db_session, monkeypatch,
+):
+    client, mode = oauth_client
+    user_id = await _signup_with_email(client, mode, "jane@gmail.com")
+    await _verify_email(db_session, user_id)
+    monkeypatch.setattr(settings, "OAUTH_AUTO_LINK_VERIFIED_EMAIL", False)
+
+    state = await _store_oauth_state("google", browser=client)
+    resp = await _do_oauth_callback(client, "google", state, profile={
+        "sub": "g-jane", "email": "jane@gmail.com",
+        "email_verified": True, "name": "Jane",
+    })
+
+    _assert_refused(resp, "account_exists")
     assert await OAuthAccount.objects(db_session).get(user_id=user_id) is None
 
 
@@ -1416,6 +1527,7 @@ async def test_closed_signup_still_sends_an_account_holder_to_link(
     user_id = await _signup_with_email(client, mode, "holder@gmail.com")
     await _verify_email(db_session, user_id)
     monkeypatch.setattr(settings, "ALLOW_SIGNUP", False)
+    monkeypatch.setattr(settings, "OAUTH_AUTO_LINK_VERIFIED_EMAIL", False)
 
     state = await _store_oauth_state("google", browser=client)
     resp = await _do_oauth_callback(client, "google", state, profile={

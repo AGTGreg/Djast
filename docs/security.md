@@ -305,7 +305,7 @@ This prevents token leakage via browser history, referrer headers, or server log
 
 **Bound to the browser**: The authorize redirect (or the link start) sets the state in an `oauth_state` cookie (HttpOnly, SameSite=Lax). The callback and the code exchange refuse a browser whose cookie does not match, so a sign-in or link URL sent to someone else cannot sign them in to the sender's account or attach their provider account to the sender's user. A refused callback redirects to the frontend with a fixed error code (`?error=<code>&provider=<name>`), never the provider's error text: [Callback errors](auth.md#callback-errors).
 
-**No automatic linking**: A social login never joins an existing account. When an account already holds the provider's email address, the callback creates nothing and redirects to the frontend with `?error=account_exists`; the user logs in and links the provider from their account. Linking needs a verified address on the account and must finish in the browser that started it. A social login creates a new account only when the provider vouches for the address, and a Google login with an unverified email is refused. A completed password reset marks the address verified and removes every linked OAuth provider; the user links them again. Details: [Account linking](auth.md#account-linking).
+**Automatic linking when both sides verify**: A social login joins an existing account only when the provider is authoritative for the address (Google: a Gmail address or a Workspace account with `hd`; GitHub: a verified address), the provider reports it verified, the account has that exact address marked verified, the account is active, and it has no other identity on that provider. Then the provider identity is linked and the user is signed in. Every other case creates nothing and keeps the manual fallback; the refusal code is `account_exists` unless a specific condition names another (`no_verified_email`, `account_inactive`, `provider_already_linked`). `OAUTH_AUTO_LINK_VERIFIED_EMAIL` (default `true`) turns the automatic join off; it never bypasses the local verification, even when `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false`. This closes the pre-hijacking route: an attacker who pre-registers the address cannot verify it (OIDC Core §5.7; Sudhodanan & Paverd, USENIX Security 2022). Residual risks are address reassignment, a shared mailbox, and an app that adds 2FA without deciding whether a provider login bypasses it. A completed password reset verifies the address and removes every linked OAuth provider; the user links them again. Details: [Account linking](auth.md#account-linking).
 
 ---
 
@@ -340,6 +340,7 @@ All settings are in `app/djast/settings.py`, overridable via environment variabl
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Access token lifetime |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token lifetime |
 | `REFRESH_TOKEN_REUSE_GRACE_SECONDS` | `5` | Grace period for concurrent refresh requests. `0` turns it off: any second use of a refresh token revokes every session |
+| `OAUTH_AUTO_LINK_VERIFIED_EMAIL` | `true` | Join an existing account on a social login only when the provider is authoritative for the address, the provider reports it verified, and the account has that address verified |
 | `OAUTH_CODE_TTL` | `60` | One-time OAuth authorization code TTL (seconds) |
 
 ---
@@ -359,6 +360,7 @@ Before deploying to production:
 - [ ] Behind a CDN or load balancer (Cloudflare's proxy included), nginx `real_ip` is configured ([Proxy Headers](production-deployment.md#proxy-headers)); otherwise every client shares the proxy's addresses for rate limiting
 - [ ] `OAUTH_LOGIN_REDIRECT_URL` and `OAUTH_LINK_REDIRECT_URL` point to your production frontend (if using OAuth)
 - [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider to that account.
+- [ ] `OAUTH_AUTO_LINK_VERIFIED_EMAIL` matches your product: on joins a provider login only when both addresses are verified; off requires the logged-in link flow.
 - [ ] OAuth client secrets are set via environment variables (never committed to source)
 - [ ] Rate limits are adjusted for expected traffic
 - [ ] `ACCOUNT_LOGIN_MAX_ATTEMPTS` and `ACCOUNT_LOGIN_LOCKOUT_SECONDS` suit your users: anyone who knows a login name can lock that account

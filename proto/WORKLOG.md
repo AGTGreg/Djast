@@ -4,6 +4,16 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 17:12 — Verified-email OAuth auto-linking ready [tags: auth, docs, workspace]
+**Done:** Branch `feat/oauth-auto-link-verified-email`: `OAUTH_AUTO_LINK_VERIFIED_EMAIL` (default on) joins an existing account only when the provider is authoritative, the provider reports the address verified, the account has that address verified, it is active, and it has no other identity on that provider. Every other case keeps the manual flow. Tests cover all conditions, the opt-out, closed signup and the manual setting; docs and the env example updated; DEC-050.
+**Open state:** PR not opened (`gh` is not authenticated); compare URL https://github.com/AGTGreg/Djast/pull/new/feat/oauth-auto-link-verified-email. A fresh review subagent failed with insufficient balance; a self-review fixed a stale docstring (`4407aa6`). Full suite on a fresh instance: SQLite/Postgres, both modes, 600/4 and 595/9 passed. `v0.3.0` not tagged.
+**Commits:** fd6a074, 91dd55a, c93f92b, 4407aa6
+
+## 2026-12-13 16:12 — OAuth auto-link plan written [tags: auth, workspace]
+**Done:** The owner approved verified-email auto-linking and the default on. `proto/docs/djast-feature-plan-oauth-auto-link.md` plans the setting, the six safe conditions, the refusal tests, docs, a fresh review before the full suite, and the records. STATE carries the new `v0.3.0` Milestone.
+**Open state:** Implementation starts on `feat/oauth-auto-link-verified-email`; no code changed yet.
+**Commits:** f3eb2f6
+
 ## 2026-12-13 15:50 — #93 merged; branches cleaned [tags: workspace]
 **Done:** The owner merged #93 into `master` (`f8e1318`). GitHub auto-deleted the remote `fix/v0.2.1-security-minors`; the local branch is deleted; only `master` remains. `v0.2.1` is not tagged.
 **Open state:** Owner decides whether to tag `v0.2.1` (PATCH). The database driver error log stays parked.

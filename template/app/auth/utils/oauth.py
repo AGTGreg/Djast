@@ -470,9 +470,9 @@ async def get_or_create_oauth_user(
     """Find or create a user for the given OAuth identity.
 
     1. If OAuthAccount exists for (provider, provider_user_id) → return linked user.
-    2. If an account already holds the email → refuse: never link
-       automatically, never create a second account. The user logs in and
-       links the provider (DEC-017).
+    2. If an account already holds the email → auto-link when the setting
+       and the verification conditions allow; otherwise refuse. Never
+       create a second account. The manual link flow is the fallback.
     3. If ALLOW_SIGNUP is false → refuse: social logins create no account
        either.
     4. Create a new User (with unusable password) + OAuthAccount, only when
@@ -514,11 +514,42 @@ async def get_or_create_oauth_user(
             code="no_verified_email",
         )
 
-    # 2. An account already holds this address: refuse. Only its logged-in
-    #    user may link a provider to it (DEC-017).
-    if await EmailAddress.objects(session).get(email=email) or (
-        await User.objects(session).get(email=email)
-    ):
+    # 2. An account already holds this address.
+    email_row = await EmailAddress.objects(session).get(email=email)
+    user_by_email = await User.objects(session).get(email=email)
+    if email_row or user_by_email:
+        if (
+            settings.OAUTH_AUTO_LINK_VERIFIED_EMAIL
+            and email_authoritative
+            and email_row is not None
+            and email_row.verified
+        ):
+            existing = await User.objects(session).get(
+                id=email_row.user_id, is_active=True
+            )
+            if existing is None:
+                raise auth_exceptions.OAuthError(
+                    "Account is deactivated.", code="account_inactive"
+                )
+            if await OAuthAccount.objects(session).get(
+                provider=provider, user_id=existing.id
+            ):
+                raise auth_exceptions.OAuthError(
+                    "This account is already linked to this provider. "
+                    "Sign in with that account or unlink it first.",
+                    code="provider_already_linked",
+                )
+            await OAuthAccount.objects(session).create(
+                user_id=existing.id,
+                provider=provider,
+                provider_user_id=provider_user_id,
+                provider_email=email,
+            )
+            logger.info(
+                "OAuth identity auto-linked for user %s with %s",
+                existing.id, provider,
+            )
+            return existing
         raise auth_exceptions.OAuthError(
             "An account with this email address already exists. "
             "Log in to it, then link this provider from your account.",
