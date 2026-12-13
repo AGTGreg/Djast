@@ -723,3 +723,12 @@ There is no frontend test runner: the browser checks are the tests (precedent: t
 - Commit `migrations/` and `alembic.ini` before deploying: production runs `migrate` itself (1.13).
 - Set `GRANIAN_WORKERS`, `DB_POOL_SIZE` and `DB_MAX_OVERFLOW` in `prod.env` if you tuned them.
 - OAuth frontend pages read `?error=` (1.9).
+- Stage 3 (ddd96bf):
+  - nginx sends `X-Forwarded-For $remote_addr`. Behind a CDN or load balancer, configure nginx's `real_ip` first (`docs/production-deployment.md`, "Proxy Headers").
+  - nginx serves `/media/` with `Content-Security-Policy: sandbox`, and `/static/` and `/media/` repeat the security headers: show uploaded videos inside a page, and frame no file from those folders (DEC-046).
+  - Production Redis uses `noeviction`: a full Redis answers writes with an error. Watch its memory (DEC-040).
+  - `/token` and `/admin/login/` refuse cross-site browser posts unless the `Origin` is in `CORS_ALLOW_ORIGINS` (DEC-041).
+  - With `ALLOW_SIGNUP=false`, social login creates no new account; the frontend gets `?error=signup_disabled` (DEC-042).
+  - A password reset goes only to the account's current address, and reset links sent before the upgrade stop working once (DEC-043). A completed reset removes the user's linked providers (DEC-044).
+  - In the admin, only superusers change records; other staff change only their own user record. Give `is_superuser` to anyone who manages records (DEC-045).
+- Projects generated from `v0.1.0` have no `.copier-answers.yml`, so `copier update` cannot update them: generate a fresh `v0.2.0` project and copy the changes over.
