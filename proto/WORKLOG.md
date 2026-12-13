@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 18:19 — v0.3.0 released [tags: workspace]
+**Done:** The owner merged #95 (`9c8ea1b`); the remote release branch was deleted. Tagged `v0.3.0` on `9c8ea1b` and pushed. `copier copy gh:AGTGreg/Djast` now generates `v0.3.0` (`_commit: v0.3.0`, checked) and carries `OAUTH_AUTO_LINK_VERIFIED_EMAIL=true`. Constraints refreshed on a no-cache build; suite 600/4 and 595/9 passed (django/email). Local release branch deleted.
+**Open state:** Owner chooses the next Milestone. The database driver error log stays parked.
+**Commits:** 9c8ea1b
+
 ## 2026-12-13 17:12 — Verified-email OAuth auto-linking ready [tags: auth, docs, workspace]
 **Done:** Branch `feat/oauth-auto-link-verified-email`: `OAUTH_AUTO_LINK_VERIFIED_EMAIL` (default on) joins an existing account only when the provider is authoritative, the provider reports the address verified, the account has that address verified, it is active, and it has no other identity on that provider. Every other case keeps the manual flow. Tests cover all conditions, the opt-out, closed signup and the manual setting; docs and the env example updated; DEC-050.
 **Open state:** PR not opened (`gh` is not authenticated); compare URL https://github.com/AGTGreg/Djast/pull/new/feat/oauth-auto-link-verified-email. A fresh review subagent failed with insufficient balance; a self-review fixed a stale docstring (`4407aa6`). Full suite on a fresh instance: SQLite/Postgres, both modes, 600/4 and 595/9 passed. `v0.3.0` not tagged.
