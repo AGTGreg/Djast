@@ -4,6 +4,28 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 15:40 — Fresh review: taskiq email log fixed [tags: auth, docs]
+**Done:** The fresh whole-branch review found the taskiq worker re-raised the SMTP error, so the worker log could quote the recipient and `docs/email.md`'s "never" was false. `tasks.py` now logs type and frames and raises `RuntimeError("Email send failed.") from None`; `test_taskiq.py` covers it. Tightened the resend user-id assertion and the read-only Enum options assertion; docs qualify the 503 as direct-send only.
+**Open state:** PR still not open (`gh` is not authenticated); branch pushed with the fixes. Final full suite: SQLite and Postgres, both modes, 594/4 and 589/9 passed.
+**Commits:** b3afac0
+
+## 2026-12-13 13:55 — v0.2.1 security minors ready on one branch [tags: auth, admin, docs, workspace]
+**Done:** Branch `fix/v0.2.1-security-minors` carries five fixes: `log_exception` keeps SMTP text and the recipient out of logs (DEC-048); the OAuth callback caps `error` at 64; a failed verification resend answers 503 with CORS (DEC-049); three review tests cover bulk-delete survival, staff flag values and a read-only Enum; the docs and CSRF docstring are updated. The database driver error log stays parked.
+**Open state:** Branch pushed; the GitHub PR is not opened (`gh` is not installed/authenticated on this machine after the restart). PR link: https://github.com/AGTGreg/Djast/pull/new/fix/v0.2.1-security-minors. `v0.2.1` not tagged.
+**Commits:** 121d997, 1c1f4a2, 603be70, 928f8f6, aa9fc70
+
+## 2026-12-13 12:52 — Plan narrowed to five findings [tags: workspace]
+**Done:** The owner skipped finding 2 (database driver error log); `proto/docs/djast-fix-plan-v0.2.1.md` now plans the five kept findings, and the database entry stays in `IDEAS.md`. STATE now carries the approved v0.2.1 Milestone.
+**Open state:** Implementation starts on `fix/v0.2.1-security-minors`; no code changed yet.
+**Focus:** Planning only; the Milestone is set, implementation is next.
+**Commits:** 29ce8c5
+
+## 2026-12-13 12:46 — v0.2.1 security-minors plan written [tags: workspace]
+**Done:** `proto/docs/djast-fix-plan-v0.2.1.md` plans the six parked findings (SMTP log, database driver text, OAuth callback cap, verification-resend 503, three test gaps, documentation) on branch `fix/v0.2.1-security-minors`; STATE Next points to the review.
+**Open state:** Awaiting the owner's plan review; no code changed.
+**Focus:** Planning only; the Milestone is not set until the owner approves.
+**Commits:** 7e55399
+
 ## 2026-12-13 03:47 — v0.2.0 released [tags: workspace]
 **Done:** The owner merged #90 (round-3 records) and #91 (release notes) into `master` (fcf1b81; its tree matches the release branch head 4f43b58), and GitHub deleted both branches. Tagged `v0.2.0` on fcf1b81 and pushed the tag. `copier copy gh:AGTGreg/Djast` now generates `v0.2.0` straight into the destination folder (`_commit: v0.2.0`, checked). The round-2 Milestone is complete; STATE updated. The next Milestone and the `IDEAS.md` sweep went to the owner as a proposal.
 **Open state:** The owner's choice of the next Milestone. The owner's own project still needs the `v0.2.0` changes.

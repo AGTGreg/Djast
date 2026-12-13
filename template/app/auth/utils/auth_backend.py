@@ -21,6 +21,7 @@ from ulid import ULID
 from djast.settings import settings
 from djast.database import get_async_session
 from djast.utils import timezone as dj_timezone
+from djast.utils.logging import log_exception
 from auth.models import User, RefreshToken, EmailAddress
 from auth.schemas import TokenData, UserCreate
 from auth import exceptions as auth_exceptions
@@ -551,10 +552,13 @@ async def create_user(session: AsyncSession, user_data: UserCreate) -> User:
                 await send_verification_email(new_user, email_addr)
             except auth_exceptions.EmailCooldown:
                 pass
-            except Exception:
+            except Exception as exc:
                 # Email send failure must never block signup
-                logger.exception(
-                    "Verification email for user %s was not sent.", new_user.id
+                log_exception(
+                    logger,
+                    "Verification email for user %s was not sent.",
+                    exc,
+                    new_user.id,
                 )
 
     return new_user

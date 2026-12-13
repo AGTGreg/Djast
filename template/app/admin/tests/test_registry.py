@@ -763,3 +763,35 @@ def test_an_enum_with_int_values_saves_the_option_text(fresh_registry):
         assert schema.model_validate({**payload, "level_opt": "1"}).level_opt is Level.LOW
         with pytest.raises(ValidationError):
             schema.model_validate({**payload, "level": "3"})
+
+
+class _ReadOnlyEnumItem(Model):
+    __tablename__ = "test_readonly_enum_item"
+
+    colour: Mapped[Colour] = mapped_column(
+        SAEnum(Colour, native_enum=False, length=16),
+        server_default=Colour.RED.value,
+    )
+
+
+def test_a_read_only_enum_column_still_registers(fresh_registry):
+    from admin.registry import AdminSite
+    from admin.schemas import SchemaResponse
+
+    class _ReadOnlyEnumAdmin(ModelAdmin):
+        app_name = "TestApp"
+        field_options = {"colour": [Colour.RED]}
+
+    site = AdminSite()
+    site.register(
+        _ReadOnlyEnumItem,
+        admin_class=_ReadOnlyEnumAdmin,
+        app_name="TestApp",
+    )
+    entry = site.get_model_entry("TestApp", "_ReadOnlyEnumItem")
+    field = next(f for f in entry.fields if f.name == "colour")
+
+    assert field.type == "select"
+    assert field.options == [Colour.RED.value]
+    assert field.editable is False
+    SchemaResponse.model_validate(site.get_schema())

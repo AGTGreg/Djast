@@ -17,6 +17,11 @@ meaningful for endpoints that rely on cookie-based authentication
 Utility helpers (``generate_csrf_token``, ``set_csrf_cookie``,
 ``delete_csrf_cookie``) remain available for endpoints that issue or
 clear CSRF cookies.
+
+The module also provides ``reject_cross_site``: a FastAPI dependency that
+refuses a browser request marked ``Sec-Fetch-Site: cross-site`` unless its
+origin is listed in ``CORS_ALLOW_ORIGINS``. The login endpoints use it; see
+``docs/security.md``, "Cross-site login requests".
 """
 import secrets
 

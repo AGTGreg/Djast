@@ -1440,3 +1440,14 @@ async def test_closed_signup_still_lets_a_user_link(oauth_client, db_session, mo
         provider="google", provider_user_id="g-link",
     )
     assert account.user_id == user_id
+
+
+async def test_callback_caps_the_error_parameter(oauth_client):
+    client, _ = oauth_client
+    path = f"{_auth_prefix()}/oauth/google/callback"
+
+    at_limit = await client.get(path, params={"error": "x" * 64})
+    too_long = await client.get(path, params={"error": "x" * 65})
+
+    assert at_limit.status_code == 302
+    assert too_long.status_code == 422

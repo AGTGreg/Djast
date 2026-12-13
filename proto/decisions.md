@@ -4,6 +4,22 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-049 — A failed verification resend answers 503 (2026-12-13)
+**Status:** standing
+**Decision:** `/auth/resend-verification` keeps its 429 answer for the email cooldown. Any other send failure is logged with the user id and the exception type, then answered with 503 and `Could not send the verification email. Try again later.`
+**Why:** An unhandled 500 is produced outside `CORSMiddleware`, so the browser sees a network error and cannot read the message. A 503 is a handled service failure that carries the CORS headers.
+**Alternatives considered:** A handled 500 (less precise); a 202 answer that pretends the mail was queued (false when the direct backend raised).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
+## DEC-048 — Email failures are logged by type and frames, never by exception text (2026-12-13)
+**Status:** standing
+**Decision:** `djast.utils.logging.log_exception` logs an error message, the exception's type name and its traceback frames. The SMTP backend, signup-verification and password-reset failure paths use it. The exception's own text never enters those log lines, so neither the recipient argument nor an SMTP server's quoted address reaches the log.
+**Why:** An SMTP server can quote the recipient address in its error text, and the previous `logger.exception` also logged the `to` argument. The caller logs the user id instead. What would change our mind: a logging filter that reliably redacts a provider-specific message without losing the useful frames.
+**Alternatives considered:** Log only "Failed to send email" with no type or frames (less diagnosable); log a hash of the recipient (still correlatable); keep the recipient and rely on log access control (the log travels further than the address should).
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-047 — Round-3 stage 3 ships without a published advisory (2026-12-13)
 **Status:** standing
 **Decision:** The stage-3 changes (DEC-040 to DEC-046) merged into `master` on 2026-12-13 as ddd96bf through a draft GitHub security advisory. The owner closed the advisory without publishing it. The changes ship in `v0.2.0`, whose release notes list what a project must act on.

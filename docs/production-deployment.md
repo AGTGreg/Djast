@@ -211,7 +211,7 @@ Handles SSL termination, static file serving, reverse proxying, and security hea
 - `/media/` served directly with 7-day cache
 - Files never touch the Python app — Nginx serves them from disk
 - Both carry the site's security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS)
-- `/media/` also sends `Content-Security-Policy: sandbox`: a file opened from it runs no scripts and gets an opaque origin ([Uploads](#uploads))
+- `/media/` also sends `Content-Security-Policy: sandbox`: a file opened from it runs no scripts, gets an opaque origin, and cannot be framed ([Uploads](#uploads))
 
 **Proxying:**
 - WebSocket support via `Upgrade` header detection
@@ -267,7 +267,7 @@ Used for four purposes, each on a separate database:
 | 3 | TaskIQ broker (task queue) | `TASKIQ_BROKER_URL` |
 | 4 | TaskIQ result backend | `TASKIQ_RESULT_BACKEND_URL` |
 
-Redis runs with append-only persistence and a 256 MB memory cap (`--maxmemory 256mb`) under the `noeviction` policy. Data is persisted in the `redis_data` named volume.
+Redis runs with append-only persistence, a 256 MB memory cap (`--maxmemory 256mb`) and the `noeviction` policy; data is persisted in the `redis_data` volume.
 
 - At the cap, Redis refuses new writes with an error and deletes no key.
 - Every key Djast writes expires on its own, except queued tasks, which leave the queue when a worker takes them.

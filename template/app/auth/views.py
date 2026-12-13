@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from djast.settings import settings
 from djast.database import get_async_session
+from djast.utils.logging import log_exception
 from auth.models import User, OAuthAccount, EmailAddress
 from auth.schemas import (
     UserRead,
@@ -370,6 +371,17 @@ async def resend_verification(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Please wait before requesting another verification email.",
         )
+    except Exception as exc:
+        log_exception(
+            logger,
+            "Verification email for user %s was not sent.",
+            exc,
+            user.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not send the verification email. Try again later.",
+        )
 
     return BaseResponse(message="Verification email sent.")
 
@@ -406,8 +418,10 @@ async def forgot_password(
     # Errors never change the answer, to avoid revealing user existence.
     except auth_exceptions.EmailCooldown:
         pass
-    except Exception:
-        logger.exception("Password reset email for user %s was not sent.", user.id)
+    except Exception as exc:
+        log_exception(
+            logger, "Password reset email for user %s was not sent.", exc, user.id
+        )
 
     return BaseResponse(message=response_msg)
 
@@ -598,7 +612,7 @@ async def oauth_callback(
     session: Annotated[AsyncSession, Depends(get_async_session)],
     code: str | None = Query(None, max_length=2048),
     state: str | None = Query(None, max_length=256),
-    error: str | None = Query(None),
+    error: str | None = Query(None, max_length=64),
 ) -> RedirectResponse:
     """Handle the OAuth callback: sign the user in, or finish a link.
 

@@ -87,6 +87,13 @@ def _error_record(caplog, logger_name, exc_type):
     )
 
 
+def _error_text(caplog, logger_name):
+    return "\n".join(
+        r.getMessage() for r in caplog.records
+        if r.name == logger_name and r.levelno == logging.ERROR
+    )
+
+
 @pytest.mark.parametrize(
     "path, target, detail",
     [
@@ -127,7 +134,7 @@ async def test_unsent_reset_email_is_logged(auth_client, caplog, monkeypatch):
     monkeypatch.setattr(auth_backend, "check_email_cooldown", AsyncMock())
     monkeypatch.setattr(
         "djast.utils.email.send_template_email",
-        AsyncMock(side_effect=ConnectionError("smtp down")),
+        AsyncMock(side_effect=ConnectionError(f"smtp rejected {payload['email']}")),
     )
 
     with caplog.at_level(logging.ERROR):
@@ -139,7 +146,9 @@ async def test_unsent_reset_email_is_logged(auth_client, caplog, monkeypatch):
     assert resp.json()["message"] == (
         "If an account with that email exists, a reset link has been sent."
     )
-    assert _error_record(caplog, "auth.views", ConnectionError)
+    text = _error_text(caplog, "auth.views")
+    assert "ConnectionError" in text
+    assert "File " in text
     assert payload["email"] not in caplog.text
 
 
@@ -147,17 +156,19 @@ async def test_unsent_signup_verification_email_is_logged(
     auth_client, caplog, monkeypatch,
 ):
     client, mode, _db = auth_client
+    payload, _login_form = new_user_payload(mode, password=strong_password())
     monkeypatch.setattr(settings, "EMAIL_VERIFICATION", "optional")
     monkeypatch.setattr(auth_backend, "check_email_cooldown", AsyncMock())
     monkeypatch.setattr(
         "djast.utils.email.send_template_email",
-        AsyncMock(side_effect=ConnectionError("smtp down")),
+        AsyncMock(side_effect=ConnectionError(f"smtp rejected {payload['email']}")),
     )
-    payload, _login_form = new_user_payload(mode, password=strong_password())
 
     with caplog.at_level(logging.ERROR):
         resp = await client.post(f"{auth_prefix()}/signup", json=payload)
 
     assert resp.status_code == 201, resp.text
-    assert _error_record(caplog, "auth.utils.auth_backend", ConnectionError)
+    text = _error_text(caplog, "auth.utils.auth_backend")
+    assert "ConnectionError" in text
+    assert "File " in text
     assert payload["email"] not in caplog.text
