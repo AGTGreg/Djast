@@ -371,6 +371,17 @@ async def resend_verification(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Please wait before requesting another verification email.",
         )
+    except Exception as exc:
+        log_exception(
+            logger,
+            "Verification email for user %s was not sent.",
+            exc,
+            user.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not send the verification email. Try again later.",
+        )
 
     return BaseResponse(message="Verification email sent.")
 

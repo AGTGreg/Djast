@@ -440,3 +440,43 @@ async def test_django_user_no_email_bypasses_verification(auth_client):
         assert "access_token" in resp.json()
     finally:
         settings.EMAIL_VERIFICATION = old_val
+
+
+@pytest.mark.asyncio
+async def test_resend_verification_answers_a_handled_error_when_the_send_fails(
+    auth_client, caplog, monkeypatch,
+):
+    import logging
+
+    client, mode, _session = auth_client
+    user_id, payload, login_form = await _signup(client, mode)
+    login = await client.post(f"{_auth_prefix()}/token", data=login_form)
+    assert login.status_code == 200, login.text
+    token = _extract_access_token(login.json())
+
+    secret = "smtp rejected " + payload["email"]
+    monkeypatch.setattr(
+        "auth.utils.auth_backend.check_email_cooldown", AsyncMock()
+    )
+    monkeypatch.setattr(
+        "djast.utils.email.send_template_email",
+        AsyncMock(side_effect=ConnectionError(secret)),
+    )
+
+    with caplog.at_level(logging.ERROR):
+        resp = await client.post(
+            f"{_auth_prefix()}/resend-verification",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Origin": "http://localhost:5173",
+            },
+        )
+
+    assert resp.status_code == 503
+    assert resp.json()["detail"] == (
+        "Could not send the verification email. Try again later."
+    )
+    assert resp.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert payload["email"] not in caplog.text
+    assert str(user_id) in caplog.text
+    assert "ConnectionError" in caplog.text
