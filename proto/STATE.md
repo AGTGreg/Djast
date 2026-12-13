@@ -6,7 +6,7 @@
 
 ## Next
 
-1. Owner: choose the next Milestone. Every item of the round-2 Milestone is done; the proposal (draft Milestone and `IDEAS.md` sweep) went to the owner on 2026-12-13.
+1. Owner: review the v0.2.1 security-minors plan ([plan](docs/djast-fix-plan-v0.2.1.md)). It narrows the 2026-12-13 proposal to the six parked findings. On approval, set the Milestone and implement on `fix/v0.2.1-security-minors`.
 2. `v0.2.0` released 2026-12-13 (tag on fcf1b81). Release notes: the [round-3 plan](docs/djast-fix-plan-round-3.md) ("Release notes for v0.2.0"); the earlier changes that projects must act on are under Standing.
 
 ## Goal
@@ -37,4 +37,4 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 
 ## Waiting on
 
-- Owner: the next Milestone (proposal of 2026-12-13).
+- Owner: review the v0.2.1 security-minors plan and confirm the Milestone (plan of 2026-12-13).
