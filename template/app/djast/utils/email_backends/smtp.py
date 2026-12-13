@@ -8,6 +8,7 @@ from fastapi import UploadFile
 from fastapi_mail import ConnectionConfig, FastMail, MessageSchema, MessageType
 
 from djast.utils.email import BaseEmailBackend, EmailMessage
+from djast.utils.logging import log_exception
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +72,7 @@ class SMTPEmailBackend(BaseEmailBackend):
         try:
             schema = self._build_schema(message)
             await self._mailer.send_message(schema)
-        except Exception:
-            logger.exception("Failed to send email to %s", message.to)
+        except Exception as exc:
+            log_exception(logger, "Failed to send email.", exc)
             raise
         return True

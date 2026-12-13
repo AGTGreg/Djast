@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from djast.settings import settings
 from djast.database import get_async_session
+from djast.utils.logging import log_exception
 from auth.models import User, OAuthAccount, EmailAddress
 from auth.schemas import (
     UserRead,
@@ -406,8 +407,10 @@ async def forgot_password(
     # Errors never change the answer, to avoid revealing user existence.
     except auth_exceptions.EmailCooldown:
         pass
-    except Exception:
-        logger.exception("Password reset email for user %s was not sent.", user.id)
+    except Exception as exc:
+        log_exception(
+            logger, "Password reset email for user %s was not sent.", exc, user.id
+        )
 
     return BaseResponse(message=response_msg)
 

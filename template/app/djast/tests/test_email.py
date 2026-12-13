@@ -387,8 +387,9 @@ class TestSMTPEmailBackendConfig:
             aiosmtplib.SMTPServerDisconnected("Connection lost"),
             aiosmtplib.SMTPTimeoutError("Timed out"),
             ConnectionErrors("bad login"),
+            ConnectionErrors("550 rejected user@example.com"),
         ],
-        ids=["disconnected", "timeout", "connection-errors"],
+        ids=["disconnected", "timeout", "connection-errors", "recipient-quoted"],
     )
     async def test_send_message_raises_on_error(self, exc, caplog):
         mock_settings = MagicMock()
@@ -420,8 +421,10 @@ class TestSMTPEmailBackendConfig:
             with pytest.raises(type(exc)):
                 await backend.send_message(msg)
 
-        assert any(
-            r.name == "djast.utils.email_backends.smtp"
-            and "Failed to send email to" in r.getMessage()
-            for r in caplog.records
+        log = "\n".join(
+            r.getMessage() for r in caplog.records
+            if r.name == "djast.utils.email_backends.smtp"
         )
+        assert "Failed to send email." in log
+        assert "user@example.com" not in caplog.text
+        assert type(exc).__name__ in log
