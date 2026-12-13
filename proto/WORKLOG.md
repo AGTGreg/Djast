@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 13:55 — v0.2.1 security minors ready on one branch [tags: auth, admin, docs, workspace]
+**Done:** Branch `fix/v0.2.1-security-minors` carries five fixes: `log_exception` keeps SMTP text and the recipient out of logs (DEC-048); the OAuth callback caps `error` at 64; a failed verification resend answers 503 with CORS (DEC-049); three review tests cover bulk-delete survival, staff flag values and a read-only Enum; the docs and CSRF docstring are updated. The database driver error log stays parked.
+**Open state:** Branch pushed; the GitHub PR is not opened (`gh` is not installed/authenticated on this machine after the restart). PR link: https://github.com/AGTGreg/Djast/pull/new/fix/v0.2.1-security-minors. `v0.2.1` not tagged.
+**Commits:** 121d997, 1c1f4a2, 603be70, 928f8f6, aa9fc70
+
 ## 2026-12-13 12:52 — Plan narrowed to five findings [tags: workspace]
 **Done:** The owner skipped finding 2 (database driver error log); `proto/docs/djast-fix-plan-v0.2.1.md` now plans the five kept findings, and the database entry stays in `IDEAS.md`. STATE now carries the approved v0.2.1 Milestone.
 **Open state:** Implementation starts on `fix/v0.2.1-security-minors`; no code changed yet.
