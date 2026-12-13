@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 03:47 — v0.2.0 released [tags: workspace]
+**Done:** The owner merged #90 (round-3 records) and #91 (release notes) into `master` (fcf1b81; its tree matches the release branch head 4f43b58), and GitHub deleted both branches. Tagged `v0.2.0` on fcf1b81 and pushed the tag. `copier copy gh:AGTGreg/Djast` now generates `v0.2.0` straight into the destination folder (`_commit: v0.2.0`, checked). The round-2 Milestone is complete; STATE updated. The next Milestone and the `IDEAS.md` sweep went to the owner as a proposal.
+**Open state:** The owner's choice of the next Milestone. The owner's own project still needs the `v0.2.0` changes.
+**Commits:** fcf1b81
+
 ## 2026-12-13 03:35 — v0.2.0 release PR: constraints checked, release notes [tags: workspace]
 **Done:** Branch `release/v0.2.0`, stacked on the stage-3 log branch (DEC-039). Refreshed `template/app/constraints.txt` per DEC-038: emptied it, generated a project, built it with `--no-cache` and ran the full suite in both modes (586 and 581 passed). The freeze matches the committed file exactly, so the file is unchanged. The build ran in its own compose project and port, because the shared `/tmp/djast-dev` instance is running. Added the stage-3 lines to the release notes in `proto/docs/djast-fix-plan-round-3.md`.
 **Open state:** The log PR and this PR are not merged; tag `v0.2.0` after both merge, then record the release.
