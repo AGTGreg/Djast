@@ -4,6 +4,12 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 12:52 — Plan narrowed to five findings [tags: workspace]
+**Done:** The owner skipped finding 2 (database driver error log); `proto/docs/djast-fix-plan-v0.2.1.md` now plans the five kept findings, and the database entry stays in `IDEAS.md`. STATE now carries the approved v0.2.1 Milestone.
+**Open state:** Implementation starts on `fix/v0.2.1-security-minors`; no code changed yet.
+**Focus:** Planning only; the Milestone is set, implementation is next.
+**Commits:** 29ce8c5
+
 ## 2026-12-13 12:46 — v0.2.1 security-minors plan written [tags: workspace]
 **Done:** `proto/docs/djast-fix-plan-v0.2.1.md` plans the six parked findings (SMTP log, database driver text, OAuth callback cap, verification-resend 503, three test gaps, documentation) on branch `fix/v0.2.1-security-minors`; STATE Next points to the review.
 **Open state:** Awaiting the owner's plan review; no code changed.
