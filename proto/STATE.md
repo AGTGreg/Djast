@@ -6,7 +6,7 @@
 
 ## Next
 
-1. Owner: review the v0.2.1 security-minors plan ([plan](docs/djast-fix-plan-v0.2.1.md)). It narrows the 2026-12-13 proposal to the six parked findings. On approval, set the Milestone and implement on `fix/v0.2.1-security-minors`.
+1. Implement the five kept findings on `fix/v0.2.1-security-minors` per the [plan](docs/djast-fix-plan-v0.2.1.md). The owner skipped the database driver error log on 2026-12-13; it stays parked.
 2. `v0.2.0` released 2026-12-13 (tag on fcf1b81). Release notes: the [round-3 plan](docs/djast-fix-plan-round-3.md) ("Release notes for v0.2.0"); the earlier changes that projects must act on are under Standing.
 
 ## Goal
@@ -15,17 +15,18 @@ FastAPI for Django developers: an open-source web framework, distributed as a Co
 
 ## Roadmap position
 
-No stages.
+v0.2.x: polish after the round-3 fixes.
 
 ## Milestone
 
-Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12-03.
+v0.2.1 security minors ([plan](docs/djast-fix-plan-v0.2.1.md)), approved by the owner 2026-12-13; the database log finding stays parked.
 
-- [x] Stage A: generation, env files, docs, commit timing (A1–A5)
-- [x] Stage B: SQL echo and logged parameters, rate limits with Redis down (B1–B2)
-- [x] Stage C: admin patches, API docs switch, smoke test list (C1–C6)
-- [x] Stage D: Dokploy compose file (D1) — built and checked locally (543a362); the real-deploy check was dropped by the owner 2026-12-12 (DEC-023)
-- [x] All PRs merged and `v0.2.0` tagged — merged 2026-12-07 (#24, 79c48ca); round-3 fixes merged 2026-12-13 (ddd96bf); tagged 2026-12-13 on fcf1b81 (DEC-022, DEC-038)
+- [ ] SMTP failure log keeps the recipient out
+- [ ] OAuth callback caps its `error` parameter
+- [ ] Failed verification resend answers 503 with CORS
+- [ ] Three review test gaps covered
+- [ ] Full suite green in both modes on SQLite and Postgres
+- [ ] Docs updated (media framing, CSRF docstring, email log, resend 503, OAuth cap)
 
 ## Standing
 
@@ -34,7 +35,8 @@ Round 2 fixes ([plan](docs/djast-fix-plan-2026-12.md)), set by the owner 2026-12
 - Known framework defects from a downstream project are triaged in [djast-fix-plan-2026-12.md](docs/djast-fix-plan-2026-12.md): re-checked 2026-12-03 (template code unchanged since `c89aadf`).
 - DEC-010 (commit before the response) and DEC-011 (in-memory rate-limit fallback) merged with round 2.
 - The OAuth changes (#39, #40) change behaviour for `v0.2.0` (MINOR): social login no longer joins an existing account by email; a logged-in user with a verified address (a setting, on by default) and their password, if they have one, links a provider; every OAuth flow must finish in the browser that started it. A project's frontend needs a Link button, a page at `OAUTH_LINK_REDIRECT_URL`, and must open `/authorize` as a navigation.
+- Branch `fix/v0.2.1-security-minors` holds the plan (7e55399) and the five kept fixes; the database driver error log stays parked (owner, 2026-12-13).
 
 ## Waiting on
 
-- Owner: review the v0.2.1 security-minors plan and confirm the Milestone (plan of 2026-12-13).
+- Owner: review and merge the `fix/v0.2.1-security-minors` PR once the branch is ready; after the merge, decide whether to tag `v0.2.1` (PATCH).
