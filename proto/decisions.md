@@ -4,6 +4,14 @@ Protocol: `AGENTS.md` → "Decisions protocol" (`DEC-###` numbering, freeze rule
 
 ---
 
+## DEC-050 — OAuth auto-links an existing account only when both sides verify the address (2026-12-13)
+**Status:** standing; amends DEC-017
+**Decision:** A social login joins an existing account when `OAUTH_AUTO_LINK_VERIFIED_EMAIL` is on (default), the provider is authoritative for the address, the provider reports it verified, the account has that exact address marked verified, the account is active, and it has no other identity on that provider. Every other case keeps `account_exists`; the manual link flow remains. Auto-linking always requires the local verification, even when `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL=false`.
+**Why:** The owner wants the expectation most users have without reopening the pre-hijacking route (OIDC Core §5.7; Sudhodanan & Paverd, USENIX Security 2022). The conditions are the ones DEC-013 used. A password reset still removes linked providers (DEC-044), so recovery exists. What would change our mind: a real account-takeover report through a provider we treat as authoritative.
+**Alternatives considered:** Keep manual-only (DEC-017): safe but surprising; the user logs in and clicks Link. Auto-link on a bare email match: unsafe. Default off: no behavior change, but most projects never get the expected behavior.
+**Owner:** Greg (AGTGreg)
+**Looking back:** _blank at decision time — fill once the outcome is known._
+
 ## DEC-049 — A failed verification resend answers 503 (2026-12-13)
 **Status:** standing
 **Decision:** `/auth/resend-verification` keeps its 429 answer for the email cooldown. Any other send failure is logged with the user id and the exception type, then answered with 503 and `Could not send the verification email. Try again later.`

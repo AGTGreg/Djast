@@ -4,6 +4,9 @@ Protocol: `AGENTS.md` → "IDEAS.md protocol" (capture format, promote/reject li
 
 ---
 
+## Notify the user when a social login auto-links (2026-12-13)
+Auto-linking is silent; a mail to the verified address would reduce surprise. Parked to keep the first feature small; the log names the user id and provider.
+
 ## Small fixes from the stage-3 review (2026-12-13)
 The admin frontend: reset `canWrite` to false when a schema fetch starts or fails; `docs/building_an_spa.md`: mount the dev media folder with `check_dir=False` and give dev a media volume; `docs/admin.md`: point to `auth.md` on editing a user's address. From the whole-branch review of stage 3; the other minors were fixed on 2026-12-13.
 
