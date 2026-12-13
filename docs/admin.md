@@ -18,7 +18,7 @@ This account gets no `EmailAddress` record, so it cannot reset its password by e
 
 2. Open `/admin` in the browser and sign in with a user that has `is_staff=True` or `is_superuser=True`. The login form adapts automatically to `AUTH_USER_MODEL_TYPE` (username or email).
 
-**Who may change what.** A superuser (`is_superuser=True`) can create, change and delete every record and set passwords. A staff user who is not a superuser can view every record, and change only their own user record: not its `is_staff`, `is_superuser` or `is_active`, and not its password (they use `POST /auth/change-password`, which asks for the current one). For them the admin shows other records read-only and hides Add, Delete and the password action. Give `is_superuser` to anyone who must manage records.
+**Who may change what.** A superuser (`is_superuser=True`) can create, change and delete every record and set passwords. A staff user who is not a superuser can view every record, and change only their own user record: not its `is_staff`, `is_superuser` or `is_active`, and not its password (they use `POST /auth/change-password`, which asks for the current one). For them the admin shows other records read-only and hides Add, Delete and the password action. A field you add to `User` is an ordinary field, so staff can change it on their own record: keep a field that grants rights, such as a role, off the `User` model. Give `is_superuser` to anyone who must manage records.
 
 The admin panel works out of the box — no build step needed. The React frontend is pre-built and committed to the repo.
 
