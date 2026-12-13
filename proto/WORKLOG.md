@@ -4,6 +4,11 @@ Protocol: `AGENTS.md` → "WORKLOG.md protocol" (write moments, exact entry form
 
 ---
 
+## 2026-12-13 15:40 — Fresh review: taskiq email log fixed [tags: auth, docs]
+**Done:** The fresh whole-branch review found the taskiq worker re-raised the SMTP error, so the worker log could quote the recipient and `docs/email.md`'s "never" was false. `tasks.py` now logs type and frames and raises `RuntimeError("Email send failed.") from None`; `test_taskiq.py` covers it. Tightened the resend user-id assertion and the read-only Enum options assertion; docs qualify the 503 as direct-send only.
+**Open state:** PR still not open (`gh` is not authenticated); branch pushed with the fixes. Final full suite: SQLite and Postgres, both modes, 594/4 and 589/9 passed.
+**Commits:** b3afac0
+
 ## 2026-12-13 13:55 — v0.2.1 security minors ready on one branch [tags: auth, admin, docs, workspace]
 **Done:** Branch `fix/v0.2.1-security-minors` carries five fixes: `log_exception` keeps SMTP text and the recipient out of logs (DEC-048); the OAuth callback caps `error` at 64; a failed verification resend answers 503 with CORS (DEC-049); three review tests cover bulk-delete survival, staff flag values and a read-only Enum; the docs and CSRF docstring are updated. The database driver error log stays parked.
 **Open state:** Branch pushed; the GitHub PR is not opened (`gh` is not installed/authenticated on this machine after the restart). PR link: https://github.com/AGTGreg/Djast/pull/new/fix/v0.2.1-security-minors. `v0.2.1` not tagged.
