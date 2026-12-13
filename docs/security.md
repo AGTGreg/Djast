@@ -358,7 +358,7 @@ Before deploying to production:
 - [ ] HTTPS is configured (required for `Secure` cookies)
 - [ ] Behind a CDN or load balancer (Cloudflare's proxy included), nginx `real_ip` is configured ([Proxy Headers](production-deployment.md#proxy-headers)); otherwise every client shares the proxy's addresses for rate limiting
 - [ ] `OAUTH_LOGIN_REDIRECT_URL` and `OAUTH_LINK_REDIRECT_URL` point to your production frontend (if using OAuth)
-- [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider and keep signing in after the real owner resets the password.
+- [ ] `OAUTH_LINK_REQUIRE_VERIFIED_EMAIL` stays `true`, unless users cannot sign up with an address they do not own. Turned off, someone who signs up with another person's address can link their own provider to that account.
 - [ ] OAuth client secrets are set via environment variables (never committed to source)
 - [ ] Rate limits are adjusted for expected traffic
 - [ ] `ACCOUNT_LOGIN_MAX_ATTEMPTS` and `ACCOUNT_LOGIN_LOCKOUT_SECONDS` suit your users: anyone who knows a login name can lock that account
