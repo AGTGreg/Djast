@@ -791,5 +791,7 @@ def test_a_read_only_enum_column_still_registers(fresh_registry):
     entry = site.get_model_entry("TestApp", "_ReadOnlyEnumItem")
     field = next(f for f in entry.fields if f.name == "colour")
 
+    assert field.type == "select"
+    assert field.options == [Colour.RED.value]
     assert field.editable is False
     SchemaResponse.model_validate(site.get_schema())

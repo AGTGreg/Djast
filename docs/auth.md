@@ -56,7 +56,7 @@ All endpoints are mounted at `{APP_PREFIX}/auth` (default: `/api/v1/auth`). Ever
 | POST | `/deactivate` | Yes | Deactivate account and revoke all sessions |
 | GET | `/users/me` | Yes | Get current user info |
 | POST | `/verify-email` | No | Verify email address with HMAC token |
-| POST | `/resend-verification` | Yes | Resend verification email (5-min cooldown; answers 503 when the send fails) |
+| POST | `/resend-verification` | Yes | Resend verification email (5-min cooldown; answers 503 when a direct send fails) |
 | POST | `/forgot-password` | No | Request a password reset email |
 | POST | `/reset-password` | No | Reset password with HMAC token |
 | GET | `/oauth/{provider}/authorize` | No | Redirect to OAuth provider |
@@ -196,7 +196,7 @@ curl -X POST http://localhost:8001/api/v1/auth/resend-verification \
   -H "Authorization: Bearer eyJ..."
 ```
 
-Returns 400 if already verified or no email address. Returns 429 if sent within the last 5 minutes (configurable via `EMAIL_COOLDOWN_SECONDS`). Returns 503 `Could not send the verification email. Try again later.` when the mail backend raises; the frontend may retry after the cooldown.
+Returns 400 if already verified or no email address. Returns 429 if sent within the last 5 minutes (configurable via `EMAIL_COOLDOWN_SECONDS`). Returns 503 `Could not send the verification email. Try again later.` when a direct send raises; with `EMAIL_USE_TASKIQ=True` the request only queues the mail, and a later worker failure is logged and retried.
 
 ### Mandatory verification and login
 

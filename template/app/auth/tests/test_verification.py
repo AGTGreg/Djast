@@ -477,6 +477,10 @@ async def test_resend_verification_answers_a_handled_error_when_the_send_fails(
         "Could not send the verification email. Try again later."
     )
     assert resp.headers["access-control-allow-origin"] == "http://localhost:5173"
+    text = "\n".join(
+        r.getMessage() for r in caplog.records
+        if r.name == "auth.views" and r.levelno == logging.ERROR
+    )
     assert payload["email"] not in caplog.text
-    assert str(user_id) in caplog.text
-    assert "ConnectionError" in caplog.text
+    assert f"Verification email for user {user_id} was not sent." in text
+    assert "ConnectionError" in text

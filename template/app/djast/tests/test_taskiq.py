@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -216,18 +217,25 @@ class TestSendEmailTask:
         assert msg.reply_to == []
 
     @pytest.mark.asyncio
-    async def test_backend_error_propagates(self):
-        """The retry middleware sees a backend failure."""
+    async def test_backend_error_is_logged_safely_and_reraised(self, caplog):
+        """The worker log gets the type and frames, not the SMTP text."""
+        address = "user@example.com"
         mock_backend = MagicMock(spec=BaseEmailBackend)
         mock_backend.send_message = AsyncMock(
-            side_effect=aiosmtplib.SMTPServerDisconnected("Connection lost")
+            side_effect=aiosmtplib.SMTPServerDisconnected(f"550 rejected {address}")
         )
 
         with patch("djast.tasks.get_email_backend", return_value=mock_backend):
             from djast.tasks import send_email_task
 
-            with pytest.raises(aiosmtplib.SMTPServerDisconnected):
-                await send_email_task(subject="T", to=["u@example.com"])
+            with caplog.at_level(logging.ERROR):
+                with pytest.raises(RuntimeError, match="Email send failed.") as failure:
+                    await send_email_task(subject="T", to=[address])
+
+        assert failure.value.__cause__ is None
+        assert address not in caplog.text
+        assert "SMTPServerDisconnected" in caplog.text
+        assert "File " in caplog.text
 
 
 # ---------------------------------------------------------------------------
