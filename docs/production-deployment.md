@@ -250,7 +250,7 @@ Treat every uploaded file as untrusted.
 
 - Store uploads under `/vol/app/media/` with a name the app chooses and an extension from an allowlist; never reuse the uploader's file name.
 - Serve them only through nginx's `/media/` location, which adds the sandbox header. Never mount them in the app in production.
-- The sandbox can stop a browser from showing a PDF inline. A type that must display inline gets its own nginx location without the sandbox, and only for files the app generated itself.
+- Show uploaded videos inside an app page, in a `<video>` element. Chrome does not play a video opened at its own `/media/` address: the sandbox gives that page an opaque origin, and Chrome blocks the video request. A type that must display on its own gets its own nginx location without the sandbox, and only for files the app generated itself.
 
 ### PostgreSQL
 
