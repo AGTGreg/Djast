@@ -157,6 +157,7 @@ SPA routes live at their own top-level prefix (e.g., `/myapp`). API routes live 
 - Use parameterised queries (SQLAlchemy handles this) — never interpolate user input into SQL.
 - Apply rate limiting to all public-facing endpoints, especially auth-related ones.
 - Keep secrets in environment variables, never in code. Reference them through `settings`.
+- Log email failures by exception type and traceback frames, never by the exception text; an SMTP server can quote a recipient address.
 
 ### Maintainability & Clean Code
 

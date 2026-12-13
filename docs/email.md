@@ -94,6 +94,8 @@ await send_email(
 
 `send_email` returns `True` or raises. Sent directly, a failed send raises the backend's error in your code: catch it there if the request should still succeed. With `EMAIL_USE_TASKIQ=True`, the error is raised in the worker and the task retries.
 
+A failed send is logged by exception type and traceback frames, not by the exception text; an SMTP server can quote the recipient address in it. The auth callers log the user id instead.
+
 ---
 
 ## Template Emails
