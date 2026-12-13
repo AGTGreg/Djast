@@ -14,7 +14,7 @@ from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
-from sqlalchemy import update, delete
+from sqlalchemy import delete, inspect, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from ulid import ULID
 
@@ -123,9 +123,13 @@ async def cleanup_expired_refresh_tokens(session: AsyncSession) -> int:
 
 # Per-account brute force protection ==========================================
 _LOGIN_ATTEMPT_PREFIX = "login_attempts:"
-# No account can hold a longer login name than its column; 254 covers a
-# column without a length.
-_MAX_LOGIN_NAME_LENGTH = User.__table__.c[User.USERNAME_FIELD].type.length or 254
+def _max_login_name_length(model) -> int:
+    """No account can hold a longer login name than its column; 254 covers a
+    column without a length."""
+    return inspect(model).columns[model.USERNAME_FIELD].type.length or 254
+
+
+_MAX_LOGIN_NAME_LENGTH = _max_login_name_length(User)
 
 
 async def _check_account_lockout(username: str) -> None:
