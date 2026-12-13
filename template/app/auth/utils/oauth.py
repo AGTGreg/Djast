@@ -470,9 +470,9 @@ async def get_or_create_oauth_user(
     """Find or create a user for the given OAuth identity.
 
     1. If OAuthAccount exists for (provider, provider_user_id) → return linked user.
-    2. If an account already holds the email → refuse: never link
-       automatically, never create a second account. The user logs in and
-       links the provider (DEC-017).
+    2. If an account already holds the email → auto-link when the setting
+       and the verification conditions allow; otherwise refuse. Never
+       create a second account. The manual link flow is the fallback.
     3. If ALLOW_SIGNUP is false → refuse: social logins create no account
        either.
     4. Create a new User (with unusable password) + OAuthAccount, only when
